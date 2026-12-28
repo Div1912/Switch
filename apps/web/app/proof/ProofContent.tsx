@@ -3,6 +3,12 @@ import { useState } from "react";
 import { Pills } from "../../lib/ui";
 const X = (h: string) => `https://stellar.expert/explorer/testnet/tx/${h}`;
 
+// Leaving a pool that has no cash (SeatSwap, sdk/seat-demo.ts).
+const SEAT: [string, string, string][] = [
+  ["The pool is emptied: a big borrower takes almost all of Pool A's cash", "01a9080f58293c39686859881b4f01f8029d200c865aa6cccf8d5fcae815132b", "71 USDC of cash left, so Blend refuses a 200 USDC withdrawal"],
+  ["The saver leaves anyway: a buyer takes the signed offer", "a46e764ae44b79f0c9fc471ea8f63ad68a3548e7535b6c6721d42bcccec0fb37", "199.98 USDC to the saver, paid by the buyer; the pool's cash did not move"],
+  ["SeatSwap deployed", "9db5a343e9c138e36aec72b150324445f743cbf5f88ae807315d066d480a3c12", "no admin, holds nothing between calls"],
+];
 // Every row is a real Stellar Testnet transaction. Failures were sent on purpose with one intent field changed,
 // so the router's own check reverts on chain (scripts/proof-failures.ts). Nothing moves in a reverted tx.
 const SUCCESS: [string, string, string][] = [
@@ -156,8 +162,12 @@ export function ProofContent() {
   const [tab, setTab] = useState(0);
   return (
     <>
-      <Pills tabs={["Pay & business", "Private cards", "Shared credit", "Borrow & pay", "Loan moves", "Fund & bridge", "Live or simulated"]} tab={tab} onTab={setTab} />
+      <Pills tabs={["Leave a pool", "Loan moves", "Borrow & pay", "Shared credit", "Private cards", "Pay & business", "Fund & bridge", "Live or simulated"]} tab={tab} onTab={setTab} />
       {tab === 0 && <div className="stack">
+        <Table title="Leaving a pool that has no cash (SeatSwap)" rows={SEAT} ok />
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Run it yourself on the first page or with <span className="mono">npm run demo:seat</span>: each run makes its own transactions.</p>
+      </div>}
+      {tab === 5 && <div className="stack">
         <Table title="Streaming salary, fiat payouts and business treasury (V5)" rows={V5_OK} ok />
         <Table title="Streaming salary: a draw that reverted on chain" rows={V5_FAILED} />
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
@@ -165,7 +175,7 @@ export function ProofContent() {
           Starting a new pay cycle early replaces the old one, and pay earned but not drawn is lost (the app asks first). Exchange rates by <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">Exchange Rate API</a>.
         </p>
       </div>}
-      {tab === 1 && <div className="stack">
+      {tab === 4 && <div className="stack">
         <Table title="Private cards (V4): zero-knowledge spends and the agent loop" rows={PRIVATE_OK} ok />
         <Table title="Private cards (V4): spends that reverted on chain" rows={PRIVATE_FAILED} />
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
@@ -173,18 +183,18 @@ export function ProofContent() {
           The verifier and circuit are unaudited, the trusted setup had one contributor, and the Testnet reference oracle is the same Reflector adapter the pool uses.
         </p>
       </div>}
-      {tab === 2 && <div className="stack">
+      {tab === 3 && <div className="stack">
         <Table title="Shared Credit (V3): delegated credit lines that succeeded" rows={DELEGATE_OK} ok />
         <Table title="Shared Credit (V3): spends that reverted on chain" rows={DELEGATE_FAILED} />
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           V3 vault <span className="mono">{DELEGATE_VAULT}</span>. The live demo line is revoked after the last revert and 20 of 50 USDC is used. The vault is one shared position: the sponsor carries the liquidation risk, the delegate pays the XLM network fee, and the Testnet reference oracle is the same Reflector adapter the pool uses.
         </p>
       </div>}
-      {tab === 3 && <div className="stack">
+      {tab === 2 && <div className="stack">
         <Table title="Pay, borrow and repay (CreditPayRouter) that succeeded" rows={CREDIT_OK} ok />
         <Table title="Payments that reverted on chain and rolled everything back" rows={CREDIT_FAILED} />
       </div>}
-      {tab === 4 && <div className="stack">
+      {tab === 1 && <div className="stack">
         <Table title="Migrations that succeeded" rows={SUCCESS} ok />
         <Table title="Migrations that reverted on chain (as they should)" rows={FAILED} />
         <section className="card">
@@ -210,10 +220,10 @@ export function ProofContent() {
           <table className="cmp"><tbody>{REFUSED.map(([what, how]) => <tr key={what}><td>{what}</td><td className="muted">{how}</td></tr>)}</tbody></table>
         </section>
       </div>}
-      {tab === 5 && <div className="stack">
+      {tab === 6 && <div className="stack">
         <Table title="Swap, buy and bridge (V6)" rows={FUND_OK} ok />
       </div>}
-      {tab === 6 && <div className="stack">
+      {tab === 7 && <div className="stack">
         <section className="card">
           <div className="card-head"><h2>Ecosystem tools: Reflector + ZK on Soroban + Passkey Kit + Gaian v2</h2></div>
           <table className="cmp"><tbody>{TOOLS.map(([tool, use]) => <tr key={tool}><td><b>{tool}</b></td><td className="muted">{use}</td></tr>)}</tbody></table>
