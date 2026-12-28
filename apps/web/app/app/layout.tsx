@@ -18,14 +18,15 @@ import { initials } from "../../lib/profile-shape";
 
 keepCardLink(); // a shared card link must be read before the login guard can redirect
 
+// Leaving comes first. Pay, credit lines, private cards, business and Fund & Swap still work: they are on the Profile page.
 const NAV = [
   { href: "/app", label: "Overview", icon: "home" },
+  { href: "/offer", label: "Leave a pool", icon: "logout" },
   { href: "/app/borrow", label: "Borrow", icon: "borrow" },
   { href: "/app/repay", label: "Repay", icon: "repay" },
-  { href: "/app/pay", label: "Pay", icon: "pay" },
   { href: "/app/switch", label: "Switch pool", icon: "switch" },
-  { href: "/app/cards", label: "Credit lines", icon: "credit" },
   { href: "/app/activity", label: "Activity", icon: "activity" },
+  { href: "/app/proof", label: "Proof", icon: "proof" },
 ];
 const isOn = (path: string, href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
 
@@ -204,7 +205,7 @@ function Shell({ children }: { children: ReactNode }) {
   const [railOpen, setRailOpen] = useState(false);
   const railRef = useRef<HTMLElement>(null);
   const risky = radar && [...radar.a, ...radar.b].some((s) => s.level === "alert");
-  const here = [...NAV, { href: "/app/proof", label: "Proof", icon: "proof" }, { href: "/app/private", label: "Private cards", icon: "privatecard" }, { href: "/app/business", label: "Business", icon: "home" }, { href: "/app/fund", label: "Fund & Swap", icon: "switch" }, { href: "/app/profile", label: "Profile", icon: "user" }].find((n) => isOn(path, n.href));
+  const here = [...NAV, { href: "/app/pay", label: "Pay", icon: "pay" }, { href: "/app/cards", label: "Credit lines", icon: "credit" }, { href: "/app/private", label: "Private cards", icon: "privatecard" }, { href: "/app/business", label: "Business", icon: "home" }, { href: "/app/fund", label: "Fund & Swap", icon: "switch" }, { href: "/app/profile", label: "Profile", icon: "user" }].find((n) => isOn(path, n.href));
   const hue = address ? (address.charCodeAt(1) * 7 + address.charCodeAt(5) * 13) % 360 : 250;
 
   useEffect(() => {
@@ -236,36 +237,12 @@ function Shell({ children }: { children: ReactNode }) {
           <span className="ri-txt"><span>SWITCH</span></span>
         </Link>
         <nav aria-label="Main">
-          {NAV.slice(0, 4).map((n) => (
-            <Link key={n.href} href={n.href} className="ri" aria-label={n.label} aria-current={isOn(path, n.href) ? "page" : undefined}>
-              <span className="ri-ic"><Icon name={n.icon} /></span>
-              <span className="ri-txt"><span>{n.label}</span></span>
-            </Link>
-          ))}
-          <hr />
-          {NAV.slice(4, 6).map((n) => (
+          {NAV.map((n) => (
             <Link key={n.href} href={n.href} className="ri" aria-label={n.label} aria-current={isOn(path, n.href) ? "page" : undefined}>
               <span className="ri-ic"><Icon name={n.icon} />{n.href === "/app/switch" && risky && <span className="alert-dot" />}</span>
               <span className="ri-txt"><span>{n.label}</span></span>
             </Link>
           ))}
-          <Link href="/app/private" className="ri" aria-label="Private cards" aria-current={isOn(path, "/app/private") ? "page" : undefined}>
-            <span className="ri-ic"><Icon name="privatecard" /></span>
-            <span className="ri-txt"><span>Private cards</span></span>
-          </Link>
-          <hr />
-          <Link href="/app/activity" className="ri" aria-label="Activity" aria-current={isOn(path, "/app/activity") ? "page" : undefined}>
-            <span className="ri-ic"><Icon name="activity" /></span>
-            <span className="ri-txt"><span>Activity</span></span>
-          </Link>
-          <Link href="/app/business" className="ri" aria-label="Business treasury" aria-current={isOn(path, "/app/business") ? "page" : undefined}>
-            <span className="ri-ic"><Icon name="business" /></span>
-            <span className="ri-txt"><span>Business</span></span>
-          </Link>
-          <Link href="/app/proof" className="ri" aria-label="Proof on Testnet" aria-current={isOn(path, "/app/proof") ? "page" : undefined}>
-            <span className="ri-ic"><Icon name="proof" /></span>
-            <span className="ri-txt"><span>Proof</span></span>
-          </Link>
         </nav>
         <Link href="/app/profile" className="rail-me" title="Profile and settings" aria-label="Profile and settings" aria-current={isOn(path, "/app/profile") ? "page" : undefined}>
           <span className="ri-ic"><span className="me"><Avatar3D hue={hue} /></span></span>

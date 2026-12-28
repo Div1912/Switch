@@ -111,6 +111,16 @@ export default function ProfilePage() {
       </section>
 
       <section className="card">
+        <div className="card-head"><h2>More tools</h2></div>
+        <div className="prof-set">
+          {([["Pay", "Pay a name, an address or a bank QR.", "/app/pay"], ["Credit lines", "Let someone spend up to a limit you set.", "/app/cards"], ["Private cards", "Cards whose limit and balance stay hidden.", "/app/private"],
+            ["Business", "Payroll, vendors and statements.", "/app/business"], ["Fund and swap", "Swap, buy through an anchor, or bridge USDC.", "/app/fund"], ["Musical chairs", "The loan move as a game with friends.", "/chairs"]] as const).map(([t, d, href]) => (
+            <div key={href}><span><b>{t}</b><small>{d}</small></span><Link href={href} className="btn btn-ghost btn-sm">Open</Link></div>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
         <div className="card-head"><h2>Settings</h2></div>
         <div className="prof-set">
           <div><span><b>Appearance</b><small>Light or dark theme for this device.</small></span><ThemeToggle /></div>

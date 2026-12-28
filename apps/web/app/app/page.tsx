@@ -173,21 +173,6 @@ export default function Overview() {
               <span style={{ textAlign: "right" }}><b className="num" style={{ display: "block" }}>{r.bal === undefined ? <Skel w={90} h={16} /> : amt(r.bal, 7, 2)}</b><span className="muted num" style={{ fontSize: 13 }}>{r.bal === undefined ? "" : r.usd === null ? (px ? "price unavailable" : "price loading…") : `$${usdText(r.usd)}`}</span></span>
             </div>
           ))}
-          <div className="wact" aria-label="Wallet actions">
-            {[{ href: "/app/fund?tab=buy", icon: "buy", t: "Buy", d: "From an anchor" },
-              { href: "/app/fund", icon: "swap", t: "Swap", d: "XLM ⇄ USDC" },
-              { href: "/app/fund?tab=bridge", icon: "bridge", t: "Bridge", d: "Circle CCTP" }].map((a) => (
-              <Link key={a.t} href={a.href} className="wact-tile">
-                <span className="wact-ico"><Icon name={a.icon} /></span>
-                <b>{a.t}</b><small>{a.d}</small>
-              </Link>
-            ))}
-          </div>
-          <Link href="/app/fund?tab=swap&mode=repay" className="wact-repay">
-            <span className="wact-ico"><Icon name="repay" /></span>
-            <span><b>Repay a loan from your wallet</b><small>Pay with XLM or Circle USDC</small></span>
-            <span className="wact-go"><Icon name="chevron" /></span>
-          </Link>
         </section>
 
         <section className="card">
@@ -212,11 +197,10 @@ export default function Overview() {
       </div>
 
       <div className="qrow">
+        <Link href="/offer"><Icon name="logout" />Leave a pool</Link>
         <Link href="/app/borrow"><Icon name="borrow" />Borrow</Link>
         <Link href="/app/repay"><Icon name="repay" />Repay</Link>
-        <Link href="/app/pay"><Icon name="pay" />Pay</Link>
         <Link href="/app/switch"><Icon name="switch" />Switch pool</Link>
-        <Link href="/app/cards"><Icon name="credit" />Credit lines</Link>
       </div>
 
       <section className={`banner ${next.tone}`}>

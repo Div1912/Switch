@@ -97,7 +97,7 @@ function Make() {
       </div>
       <section className="card" style={{ display: "grid", gap: 14 }}>
         {!deposits && <button className="btn btn-primary" style={{ justifySelf: "start" }} disabled={busy} onClick={start}>{busy ? "Reading your deposits…" : "Show my deposits"}</button>}
-        {deposits?.length === 0 && <p style={{ margin: 0 }}>This wallet has no deposit in Pool A or Pool B yet. Add one in <Link href="/app/borrow">the app</Link>, or see it work with no wallet: <span className="mono">npm run demo:seat</span>.</p>}
+        {deposits?.length === 0 && <p style={{ margin: 0 }}>This wallet has no deposit in Pool A or Pool B yet. Add one in <Link href="/app/borrow">the app</Link>, or <Link href="/try">see it work with no wallet</Link>.</p>}
         {!!deposits?.length && d && (
           <>
             <label style={{ display: "grid", gap: 6 }}>Deposit
