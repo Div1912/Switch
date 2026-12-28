@@ -12,11 +12,12 @@ export function MainnetScan() {
   const exits = scan.activity.filter((a) => BigInt(a.repaidUsd) > 0n || BigInt(a.collateralOutUsd) > 0n);
   const repaid = scan.activity.reduce((t, a) => t + BigInt(a.repaidUsd), 0n).toString();
   const collOut = scan.activity.reduce((t, a) => t + BigInt(a.collateralOutUsd), 0n).toString();
+  const repayers = scan.activity.reduce((t, a) => t + a.repayers, 0), withdrawers = scan.activity.reduce((t, a) => t + a.withdrawers, 0);
   const biggest = scan.activity.map((a) => a.biggestRepay).filter((b) => b !== null).sort((a, b) => (BigInt(b!.usd) > BigInt(a!.usd) ? 1 : -1))[0];
   const nameOf = (id: string) => pools.find((p) => p.pool === id)?.name || id.slice(0, 8);
   return (
     <section className="card">
-      <div className="card-head"><h2>Why move a loan: Blend on Stellar Mainnet today</h2></div>
+      <div className="card-head"><h2>Moving a loan: Blend on Stellar Mainnet</h2></div>
       <p style={{ margin: "0 0 10px" }}>
         Of {pools.length} Blend V2 pools, {open.length === 1 ? "only one is" : `${open.length} are`} open for new borrowing. The other {closed.length} are On Ice or Frozen,
         and <b>{dollars(scan.totals.stuckUsd)}</b> of debt sits in them: those borrowers can repay but cannot borrow more there.
@@ -24,9 +25,9 @@ export function MainnetScan() {
       </p>
       {exits.length > 0 && (
         <p style={{ margin: "0 0 10px" }}>
-          People are leaving these pools by hand. In the 7 days to {scan.at.slice(0, 10)}, borrowers repaid <b>{dollars(repaid)}</b> of debt
-          in {exits.map((a) => nameOf(a.pool)).join(" and ")} and took <b>{dollars(collOut)}</b> of collateral out.
-          {biggest && <> The biggest repay was {dollars(biggest.usd)} on {biggest.at.slice(0, 10)}: in Blend that debt has to be repaid before the collateral can leave.</>}
+          In the 7 days to {scan.at.slice(0, 10)}, <b>{withdrawers} accounts</b> took {dollars(collOut)} of collateral out of {exits.map((a) => nameOf(a.pool)).join(" and ")}.
+          Only <b>{repayers}</b> {repayers === 1 ? "account" : "accounts"} repaid debt there, {dollars(repaid)} in all{biggest && <>, and one repay on {biggest.at.slice(0, 10)} was {dollars(biggest.usd)} of that</>}.
+          So few people need a loan move today. Leaving with savings is the bigger need.
         </p>
       )}
       <table className="cmp">

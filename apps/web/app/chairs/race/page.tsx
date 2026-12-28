@@ -223,7 +223,7 @@ export default function Race() {
         <div className="g-howbox">
           <p>Your coin is a real Blend loan on Stellar Testnet: 200 test XLM in, 5 USDC borrowed on Pool A. No wallet, the key stays in this browser.</p>
           <p>Every ledger rolls a number from its hash (0 to 255). The first one under 100 stops the music, so nobody can know when.</p>
-          <p>The jump is SWITCH: one transaction where Pool B lends the repayment as a flash loan, Pool A is paid, the XLM moves and the loan reopens on Pool B. On Mainnet, borrowers stuck in pools that stop lending do this by hand.</p>
+          <p>The jump is SWITCH: one transaction where Pool B lends the repayment as a flash loan, Pool A is paid, the XLM moves and the loan reopens on Pool B. On Mainnet, leaving a pool that stopped lending means repaying first, with your own cash.</p>
           <p>Your time is measured on your screen and posted on chain right after your move. Testnet pools do not really break.</p>
           <p><Link href="/login">Move your own loan</Link> · <Link href="/exit">Check a Mainnet loan</Link> · <Link href="/chairs">Play in a room with friends</Link></p>
         </div>
