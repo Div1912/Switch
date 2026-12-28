@@ -7,6 +7,7 @@ const X = (h: string) => `https://stellar.expert/explorer/testnet/tx/${h}`;
 const SEAT: [string, string, string][] = [
   ["The pool is emptied: a big borrower takes almost all of Pool A's cash", "f8a5c2ce6cf7fbc4cd1ea59aa2c8968a45901f1e6c85d04fe11ac3c56f69b6a1", "71 USDC of cash left, so Blend refuses a 200 USDC withdrawal"],
   ["The saver leaves anyway: a buyer takes the signed offer", "22d614a0d403aac93d60c9e8261fdc73c371cdf686b638a9d02f32366fad1210", "199.98 USDC to the saver, paid by the buyer; the pool's cash did not move"],
+  ["Leaving a vault that has 8 USDC of cash: a buyer takes the signed offer for the shares", "f3765e675dacd31f7334a8c8f41afffb81c26b8ea0c5dfe1cc37422cc6706e33", "199.96 USDC to the saver, the shares to the buyer; a Testnet vault with the same code as the Mainnet earnUSDC vault, and test money"],
   ["SeatSwap deployed", "0e937656c96e73585fe124e4f916a9e54cda4932238b2dff9def5a0bbdebbb02", "no admin, holds nothing between calls"],
 ];
 // Every row is a real Stellar Testnet transaction. Failures were sent on purpose with one intent field changed,
@@ -165,7 +166,7 @@ export function ProofContent() {
       <Pills tabs={["Leave a pool", "Loan moves", "Borrow & pay", "Shared credit", "Private cards", "Pay & business", "Fund & bridge", "Live or simulated"]} tab={tab} onTab={setTab} />
       {tab === 0 && <div className="stack">
         <Table title="Leaving a pool that has no cash (SeatSwap)" rows={SEAT} ok />
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Run it yourself on the first page or with <span className="mono">npm run demo:seat</span>: each run makes its own transactions.</p>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Run it yourself on the first page or with <span className="mono">npm run demo:seat</span>, and the vault with <span className="mono">npm run demo:vault</span>: each run makes its own transactions.</p>
       </div>}
       {tab === 5 && <div className="stack">
         <Table title="Streaming salary, fiat payouts and business treasury (V5)" rows={V5_OK} ok />

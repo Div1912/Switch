@@ -9,6 +9,7 @@ Every row is a real Stellar Testnet transaction; open any hash on Stellar Expert
 | SeatSwap deployed (no admin) | [`0e937656…bb02`](https://stellar.expert/explorer/testnet/tx/0e937656c96e73585fe124e4f916a9e54cda4932238b2dff9def5a0bbdebbb02) |
 | A big borrower takes almost all of Pool A's cash, so Blend refuses the saver's 200 USDC withdrawal | [`f8a5c2ce…b6a1`](https://stellar.expert/explorer/testnet/tx/f8a5c2ce6cf7fbc4cd1ea59aa2c8968a45901f1e6c85d04fe11ac3c56f69b6a1) |
 | A buyer takes the saver's signed offer: 199.98 USDC to the saver, the pool's cash does not move | [`22d614a0…1210`](https://stellar.expert/explorer/testnet/tx/22d614a0d403aac93d60c9e8261fdc73c371cdf686b638a9d02f32366fad1210) |
+| A saver leaves a vault that has 8 USDC of cash and 200 USDC of savings: a buyer takes the signed offer, 199.96 USDC to the saver, the shares to the buyer. The [test vault](https://stellar.expert/explorer/testnet/contract/CAZRLLHGXIKELXRHJXVHWQZYGWACSNNQ53EAPUEIWKDNHJROLSNOZ7QD) runs the same code as the Mainnet earnUSDC vault, with test money (`npm run demo:vault`) | [`f3765e67…6e33`](https://stellar.expert/explorer/testnet/tx/f3765e675dacd31f7334a8c8f41afffb81c26b8ea0c5dfe1cc37422cc6706e33) |
 
 ## Own card vaults and payroll
 

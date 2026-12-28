@@ -78,7 +78,7 @@ You sign one offer: what you hold, the most you would give up, and until when. I
 
 **For someone who wants to save,** an open offer is the same deposit for less. A new saver's money pays the one who is leaving, and both get what they wanted.
 
-The offer page works with Blend deposits on Testnet today. The other two are in the contract and its tests.
+The offer page works with Blend deposits on Testnet today. A share vault swap ran on Testnet too, with `npm run demo:vault`: it puts the code of the Mainnet earnUSDC vault on Testnet as a [test vault](https://stellar.expert/explorer/testnet/contract/CAZRLLHGXIKELXRHJXVHWQZYGWACSNNQ53EAPUEIWKDNHJROLSNOZ7QD), lends out 96% of its test money, and the saver still leaves ([`f3765e67…6e33`](https://stellar.expert/explorer/testnet/tx/f3765e675dacd31f7334a8c8f41afffb81c26b8ea0c5dfe1cc37422cc6706e33)). Fee vaults and DeFindex vaults are in the contract and its tests.
 
 ### 2. Move your loan out of a pool in one signature
 Your pool stopped lending, costs more than another, or looks risky. SWITCH compares the pools, checks the new one, and moves your debt and collateral together. The new pool lends the repayment as a flash loan, so you need **no cash up front**. If any check fails, nothing moves.
@@ -536,6 +536,7 @@ The app's Proof page shows a live count of loan moves read from router events (`
 | What happened | Transaction |
 |---|---|
 | A saver left a pool that had 71 USDC of cash with 199.98 USDC, paid by the buyer (the demo on the app's first page, or `npm run demo:seat`): the cash is borrowed out, then the swap | [`f8a5c2ce…b6a1`](https://stellar.expert/explorer/testnet/tx/f8a5c2ce6cf7fbc4cd1ea59aa2c8968a45901f1e6c85d04fe11ac3c56f69b6a1) · [`22d614a0…1210`](https://stellar.expert/explorer/testnet/tx/22d614a0d403aac93d60c9e8261fdc73c371cdf686b638a9d02f32366fad1210) |
+| A saver left a vault that had 8 USDC of cash with 199.96 USDC, paid by the buyer, who got the shares (`npm run demo:vault`). It is a [test vault](https://stellar.expert/explorer/testnet/contract/CAZRLLHGXIKELXRHJXVHWQZYGWACSNNQ53EAPUEIWKDNHJROLSNOZ7QD) that runs the same code as the Mainnet earnUSDC vault, with test money | [`f3765e67…6e33`](https://stellar.expert/explorer/testnet/tx/f3765e675dacd31f7334a8c8f41afffb81c26b8ea0c5dfe1cc37422cc6706e33) |
 | SeatSwap deployed (no admin) | [`0e937656…bb02`](https://stellar.expert/explorer/testnet/tx/0e937656c96e73585fe124e4f916a9e54cda4932238b2dff9def5a0bbdebbb02) |
 | Loan moved from pool A to B, signed in the browser | [`bded7be0…35a9`](https://stellar.expert/explorer/testnet/tx/bded7be07ff5140a27ff6420bf5afca1e509e5108b8dfbada867f0946d9135a9) |
 | `npm run demo` from a fresh account: loan opened on pool A, then moved to B by the router that checks PriceGuard | [`de34026f…f0b6`](https://stellar.expert/explorer/testnet/tx/de34026fbf758ad1a65d5b6b705ec21b5bb78fe4e1a279f3de41ed87c94bf0b6) · [`8195db41…bec`](https://stellar.expert/explorer/testnet/tx/8195db4185b3a1e3c5361af24a4b12c663991e3cc536716b7998c2e681ed9bec) |
@@ -666,7 +667,7 @@ Switch/
 - **Testnet only and unaudited.** A contract holding real money needs an independent audit first.
 - **Leaving needs a buyer.** SWITCH makes the offer safe to share; it cannot promise that somebody takes it, and in a panic buyers may want more than your limit. A pool that is Frozen, or at its deposit limit, refuses the buyer's deposit, so the swap stops too.
 - **The buyer takes over the risk** of the pool or vault, and may have to wait before withdrawing. A vault's share price is what its operator reports.
-- **Offers in an app's own wallet** need that app to ask its user for one more signature. The offer page takes Blend deposits only, and taking an offer needs a Varial wallet for now. Fee vaults and share vaults are tested against small stand ins, not on Testnet.
+- **Offers in an app's own wallet** need that app to ask its user for one more signature. The offer page takes Blend deposits only, and taking an offer needs a Varial wallet for now. The vault swap ran on a Testnet vault we opened with the code of the Mainnet earnUSDC vault, not on the Mainnet vault itself. Fee vaults and DeFindex vaults are tested against small stand ins, not on Testnet.
 - **Loan moves** cover one debt and one collateral asset between one pair of pools. No partial moves or swaps.
 - **Swaps** use the offers on Stellar's Testnet exchange, which are thin and partly posted by us, so the rate is far from the oracle price. The app shows the real rate and says so.
 - **Bridging** was run live from Stellar to Base Sepolia. The other direction needs test ETH in a browser wallet and has not been run live yet.
