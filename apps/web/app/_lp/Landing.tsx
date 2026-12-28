@@ -30,6 +30,7 @@ export default function Landing() {
     document.documentElement.classList.add("lp-on");
     gsap.registerPlugin(ScrollTrigger);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const wide = matchMedia("(min-width: 901px)").matches; // the 3D card and the pinned hero need the room
     const q = <T extends Element>(s: string) => [...el.querySelectorAll<T>(s)];
     const one = <T extends Element>(s: string) => el.querySelector<T>(s)!;
 
@@ -75,7 +76,7 @@ export default function Landing() {
       if (!reduced) gsap.fromTo("#l-giant", { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, ease: "none", scrollTrigger: { trigger: "#l-giant", start: "top bottom", end: "bottom bottom", scrub: true } });
 
       // ----- hero: the panel colour drifts lilac -> lemon -> peach -> sage -> rose as you scroll through the pinned hero -----
-      if (!reduced) {
+      if (!reduced && wide) {
         const hl = q<HTMLElement>(".l-hero .l-lyr");
         const ht = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".l-hero", start: "top top", end: "bottom bottom", scrub: true } });
         ht.to({}, { duration: 0.3 });
@@ -85,7 +86,7 @@ export default function Landing() {
 
       // ----- iOS Notification Center deck sink: outgoing page sinks back into depth as the next page crosses over it -----
       if (!reduced) {
-        gsap.fromTo(".l-hero-card",
+        if (wide) gsap.fromTo(".l-hero-card",
           { scale: 1, yPercent: 0, opacity: 1 },
           { scale: 0.88, yPercent: 24, opacity: 0.14, ease: "none", immediateRender: false, scrollTrigger: { trigger: ".l-hero", start: "bottom bottom", end: "bottom top", scrub: true } }
         );
@@ -106,9 +107,9 @@ export default function Landing() {
       }
     }, el);
 
-    // ----- the 3D coin (loaded on demand) -----
+    // ----- the 3D card (loaded on demand) -----
     let disposeScene: (() => void) | null = null, gone = false;
-    import("./scene").then((m) => { if (!gone) disposeScene = m.initScene(el, one<HTMLCanvasElement>("#l-stage"))?.dispose ?? null; });
+    if (wide) import("./scene").then((m) => { if (!gone) disposeScene = m.initScene(el, one<HTMLCanvasElement>("#l-stage"))?.dispose ?? null; });
 
     return () => {
       gone = true; disposeScene?.();
