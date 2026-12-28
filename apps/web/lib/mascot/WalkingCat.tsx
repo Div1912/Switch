@@ -394,6 +394,7 @@ export function WalkingCat() {
 
   // Never sit on a form: when the cat or its bubble would cover the live demo, an amount box or its "Available" label, it fades away.
   const layerRef = useRef<HTMLDivElement>(null);
+  const textPage = ["/leave", "/offer", "/proof", "/try"].includes(pathname); // no free corner on a phone (mascot.css)
   useEffect(() => {
     const id = window.setInterval(() => {
       const layer = layerRef.current;
@@ -412,7 +413,7 @@ export function WalkingCat() {
   }, []);
 
   return (
-    <div className="cm-layer" ref={layerRef} aria-label={`${MASCOT_NAME} walking companion`}>
+    <div className="cm-layer" data-text-page={textPage || undefined} ref={layerRef} aria-label={`${MASCOT_NAME} walking companion`}>
       <div
         ref={stageWrapRef}
         className="cm-cat-wrap"

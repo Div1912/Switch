@@ -288,3 +288,4 @@ html.dark .cm-fb-cap {
 .cm-quiet .cm-bubble-wrap:not(:has(input)) { display: none; }
 .cm-quiet .cm-cat-wrap { left: auto; top: auto; right: 6px; bottom: 6px; transform: none !important; }
 @media (max-width: 860px) { .cm-quiet .cm-cat-wrap { bottom: 92px; } }
+@media (max-width: 639px) { .cm-layer[data-text-page] { display: none; } }
