@@ -32,8 +32,8 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
       {
         id: "hero",
         selector: "#l-hero",
-        focusSelector: ".l-hero-copy .l-btn.l-dark",
-        message: "Meow! Welcome to SWITCH! I'm Keto. I'll walk with you and show how to leave a pool, even when it has no cash.",
+        focusSelector: ".l-hero-copy .sd-btn",
+        message: "Meow! I'm Keto. Those 200 USDC are yours to play with. Press Withdraw and see what the pool says.",
         mood: "happy",
         preferSide: "right",
         pointAt: true,
@@ -46,45 +46,17 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
         preferSide: "right",
       },
       {
-        id: "engrave",
-        selector: "#l-engrave",
-        message: "Have a loan instead? No cash needed first. Debt and collateral move together, and any failed check undoes it all.",
-        mood: "curious",
-        preferSide: "left",
-      },
-      {
-        id: "shared",
-        selector: "#l-shared",
-        message: "Shared credit: give someone a USDC limit from your loan. You can take it back any time.",
-        mood: "happy",
-        preferSide: "right",
-      },
-      {
-        id: "migrate",
-        selector: "#l-mig",
-        message: "Watch Pool A move through the Router into Pool B atomically. Every check passes, or the whole transaction reverts cleanly.",
+        id: "checks",
+        selector: "#l-checks",
+        message: "Three rules live in the contract: only your exact offer, never below your lowest price, and all of it or nothing.",
         mood: "proud",
         preferSide: "left",
-      },
-      {
-        id: "vault",
-        selector: "#l-vault",
-        message: "Before you ever sign, SWITCH runs a live pre-flight check so you see your estimated health factor first.",
-        mood: "happy",
-        preferSide: "left",
-      },
-      {
-        id: "more",
-        selector: "#l-more",
-        message: "One wallet does a lot: pay a name, private cards, cash out to INR, bridge USDC and stream salaries.",
-        mood: "happy",
-        preferSide: "right",
       },
       {
         id: "cta",
         selector: ".l-cta",
         focusSelector: ".l-cta .l-btn.l-dark, .l-cta a",
-        message: "When you're ready, start right here! I'll come along and guide you on the next screen.",
+        message: "Got a deposit on Testnet? Sign your own offer right here.",
         mood: "happy",
         preferSide: "right",
         pointAt: true,
@@ -259,13 +231,13 @@ export function answerQuestion(
     if (path === "/") {
       return avoidRepeat(
         {
-          text: "Start right here! Click Launch app to make a wallet or connect Varial on Stellar Testnet.",
+          text: "Start right here! Press Withdraw. No wallet needed.",
           mood: "happy",
           targetSelector: "#l-hero",
-          focusSelector: ".l-hero-copy .l-btn.l-dark",
+          focusSelector: ".l-hero-copy .sd-btn",
           pointAt: true,
         },
-        "When you're ready, tap Launch app right beside me and I'll walk over with you to Wallet connect."
+        "Press Withdraw, and when the pool says no, press Leave anyway."
       );
     }
     if (path.startsWith("/login")) {
@@ -307,9 +279,9 @@ export function answerQuestion(
   if (/feature|explain|this page|what is this|where am i/.test(q)) {
     if (path === "/") {
       return {
-        text: "Let me walk over to the move diagram. SWITCH moves your Blend loan in a single transaction.",
+        text: "SWITCH gets your savings out of a pool that has no cash. Someone who wants to save takes your place and pays you.",
         mood: "curious",
-        targetSelector: "#l-mig",
+        targetSelector: "#l-cash",
       };
     }
     return {
@@ -318,11 +290,18 @@ export function answerQuestion(
     };
   }
 
-  if (/how|work|switch|atomic|migrat/.test(q)) {
+  if (/move|flash|atomic|migrat/.test(q)) {
     return {
-      text: "SWITCH borrows a flash amount on Pool B, repays Pool A, moves your XLM collateral, and checks your minimum health, all inside one Stellar transaction. If any check fails, everything reverts.",
+      text: "To move a loan, SWITCH borrows a flash amount on Pool B, repays Pool A, moves your XLM collateral, and checks your minimum health, all inside one Stellar transaction. If any check fails, everything reverts.",
       mood: "proud",
-      targetSelector: path === "/" ? "#l-mig" : undefined,
+    };
+  }
+
+  if (/how|work|switch|leave|stuck|cash|empty/.test(q)) {
+    return {
+      text: "You sign one offer: your savings, for a small discount that grows from zero. A buyer takes it. In one transaction their money goes to you and your savings go to them. The pool pays nothing.",
+      mood: "proud",
+      targetSelector: path === "/" ? "#l-cash" : undefined,
     };
   }
 
@@ -334,7 +313,6 @@ export function answerQuestion(
     return {
       text: `Health factor measures how safe your collateral is. Above 1.0 stays safe; keeping it ≥ 1.30 gives comfortable room if prices dip.${hfLine}`,
       mood: snap.lowestHf !== undefined && snap.lowestHf !== null && snap.lowestHf < 1.3 ? "warning" : "neutral",
-      targetSelector: path === "/" ? "#l-vault" : undefined,
     };
   }
 
@@ -352,7 +330,6 @@ export function answerQuestion(
     return {
       text: "Delegated credit lines let a trusted wallet spend USDC against your vault collateral up to a cap you set. You can revoke anytime on chain.",
       mood: "happy",
-      targetSelector: path === "/" ? "#l-shared" : undefined,
     };
   }
 
@@ -386,7 +363,7 @@ export function answerQuestion(
 
   return avoidRepeat(
     {
-      text: `You're on ${page}! Ask "What should I do next?", "Show me around", or "How does switching work?" and I'll walk right over.`,
+      text: `You're on ${page}! Ask "What should I do next?", "Show me around", or "How does it work?" and I'll walk right over.`,
       mood: "thinking",
     },
     `I'm right here beside you on ${page}! Tap a quick option or ask anything.`

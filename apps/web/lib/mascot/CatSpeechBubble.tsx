@@ -20,7 +20,7 @@ interface CatSpeechBubbleProps {
 const QUICK_PROMPTS = [
   "What should I do next?",
   "Show me around",
-  "How does switching work?",
+  "How does it work?",
   "Explain this section",
 ];
 
