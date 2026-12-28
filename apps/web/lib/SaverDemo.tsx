@@ -9,14 +9,29 @@ import "./saver-demo.css";
 
 // You are the saver: press Withdraw, the pool refuses, press Leave anyway, get paid. No wallet. The three test accounts
 // are made in this browser (sdk/seat-demo.ts, the same code as `npm run demo:seat`), and every step is a real Testnet
-// transaction. Their keys stay here until the test money is back in the pools, so a closed page can finish that later.
+// transaction. The test money goes back to the pools at the end. If the page closes first, /api/payback does it, and if
+// that fails too, the next visit does: the keys of unfinished runs stay in this browser until their money is back.
 type Stage = "idle" | "setup" | "refused" | "leaving" | "left" | "failed";
-const KEEP = "switch:saver-demo", STALE_MS = 10 * 60 * 1000;
+const KEEP = "switch:saver-demos", BEAT_MS = 15_000, STALE_MS = 3 * 60 * 1000, IDLE_MS = 5 * 60 * 1000, DAY_MS = 24 * 60 * 60 * 1000;
 const SETUP = ["Opening your test account", "Putting your 200 USDC in the pool", "Someone borrows almost all the cash", "Asking for your money back"];
 const usdc = (v: bigint) => (Number(v) / 1e7).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** The Stellar code loads on the first press, so the page itself stays light. */
 const load = () => import("../../../sdk/seat-demo");
-const forget = () => { try { localStorage.removeItem(KEEP); } catch { /* private window */ } };
+/** Unfinished runs in this browser: the first account's key, when its page was last seen, and all three keys. */
+type Runs = Record<string, { made: number; at: number; secrets: string[] }>;
+const runs = (): Runs => { try { return JSON.parse(localStorage.getItem(KEEP) ?? "{}") as Runs; } catch { return {}; } };
+const save = (r: Runs) => { try { localStorage.setItem(KEEP, JSON.stringify(r)); } catch { /* private window */ } };
+const keep = (secrets: string[]) => { const r = runs(), now = Date.now(); save({ ...r, [secrets[0]]: { made: r[secrets[0]]?.made ?? now, at: now, secrets } }); };
+const forget = (secrets: string[]) => { const r = runs(); delete r[secrets[0]]; save(r); };
+/** Pays back the runs whose page has been gone for a while. */
+const finishOld = () => {
+  for (const { made, at, secrets } of Object.values(runs())) {
+    if (Date.now() - at < STALE_MS) continue;
+    if (Date.now() - made > DAY_MS) { forget(secrets); continue; }
+    keep(secrets); // so no other tab starts on it too
+    void load().then((m) => m.seatDemo(deploy, () => {}, { secrets }).payBack()).then(() => forget(secrets)).catch(() => {});
+  }
+};
 
 export function SaverDemo({ log = false }: { log?: boolean }) {
   const [stage, setStage] = useState<Stage>("idle");
@@ -26,6 +41,9 @@ export function SaverDemo({ log = false }: { log?: boolean }) {
   const [err, setErr] = useState("");
   const [events, setEvents] = useState<DemoEvent[]>([]);
   const demo = useRef<SeatDemo | null>(null);
+  const open = useRef<SeatDemo | null>(null); // a run whose pay back has not started
+  const unpaid = useRef<SeatDemo | null>(null); // a run whose test money is not back yet
+  const alive = useRef<string[] | null>(null); // the keys of the run this page looks after
 
   // Keto follows the run, so the bubble never asks for a press that is already done.
   useEffect(() => {
@@ -33,17 +51,34 @@ export function SaverDemo({ log = false }: { log?: boolean }) {
     if (message) dispatchMascotEvent({ type: "info", message });
   }, [stage]);
 
-  // A run that was closed halfway: give its test money back to the pools.
+  const payBack = (d: SeatDemo) => {
+    open.current = null;
+    return d.payBack().then(() => { forget(d.secrets); if (unpaid.current === d) unpaid.current = null; }).catch(() => {})
+      .finally(() => { if (alive.current === d.secrets) alive.current = null; }); // if it failed, finishOld tries again
+  };
+
   useEffect(() => {
-    try {
-      const kept = JSON.parse(localStorage.getItem(KEEP) ?? "null") as { at: number; secrets: string[] } | null;
-      if (kept && Date.now() - kept.at > STALE_MS) { forget(); void load().then((m) => m.seatDemo(deploy, () => {}, { secrets: kept.secrets }).payBack()).catch(() => {}); }
-    } catch { /* nothing kept */ }
+    finishOld();
+    const beat = setInterval(() => { if (alive.current) keep(alive.current); finishOld(); }, BEAT_MS);
+    // The page closes in the middle: the server returns the test money.
+    const leaving = () => {
+      if (unpaid.current) navigator.sendBeacon("/api/payback", JSON.stringify(unpaid.current.secrets));
+    };
+    const back = (e: PageTransitionEvent) => { if (e.persisted && unpaid.current) window.location.reload(); };
+    window.addEventListener("pagehide", leaving); window.addEventListener("pageshow", back);
+    return () => { clearInterval(beat); window.removeEventListener("pagehide", leaving); window.removeEventListener("pageshow", back); if (open.current) void payBack(open.current); };
   }, []);
+
+  // Nobody pressed Leave anyway for five minutes: the test money goes back and the demo starts over.
+  useEffect(() => {
+    if (stage !== "refused") return;
+    const t = setTimeout(() => { if (demo.current) void payBack(demo.current); setStage("idle"); }, IDLE_MS);
+    return () => clearTimeout(t);
+  }, [stage]);
 
   const fail = (e: unknown) => {
     setErr((e as Error).message.split("\n")[0].slice(0, 200)); setStage("failed");
-    demo.current?.payBack().then(forget).catch(() => {});
+    if (open.current) void payBack(open.current);
   };
 
   async function withdraw() {
@@ -56,8 +91,8 @@ export function SaverDemo({ log = false }: { log?: boolean }) {
         if (e.kind === "step" && e.n === 2) setAt(2);
         if (e.kind === "step" && e.n === 3) setAt(3);
       });
-      demo.current = d;
-      try { localStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), secrets: d.secrets })); } catch { /* private window */ }
+      demo.current = open.current = unpaid.current = d; alive.current = d.secrets;
+      keep(d.secrets);
       await d.prepare();
       setCash((await d.ask()).cash);
       setStage("refused");
@@ -71,7 +106,7 @@ export function SaverDemo({ log = false }: { log?: boolean }) {
     try {
       setLeft(await d.leave()); setStage("left");
     } catch (e) { fail(e); return; }
-    void d.payBack().then(forget).catch(() => {});
+    void payBack(d);
   }
 
   return (

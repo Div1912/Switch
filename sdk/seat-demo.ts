@@ -22,7 +22,7 @@ export interface SeatDemoResult extends SeatDemoLeft { seller: string; buyer: st
 export interface SeatDemo {
   seller: string;
   buyer: string;
-  /** The three test accounts, so that a page closed halfway can pay back later. */
+  /** The three test accounts, so that a run whose page was closed can still be paid back. */
   secrets: string[];
   prepare(): Promise<void>;
   /** The saver asks the pool for the money. Returns why the pool refused and the cash it has. */
@@ -57,6 +57,22 @@ export function seatDemo(deploy: SeatDemoDeploy, emit: (e: DemoEvent) => void, o
       ...(backed ? [] : [{ type: REQUEST.SupplyCollateral, asset: XLM, amount: 9_500n * UNIT }]), { type: REQUEST.Borrow, asset: USDC, amount: take },
     ]);
     backed = true;
+  };
+
+  const savedIn = async (kp: Keypair) => (await depositsIn(A, kp.publicKey())).filter((d) => d.asset === USDC && d.amount > 2n * UNIT);
+  const returnAll = async () => {
+    const borrowed = await tokenBalance(USDC, whale.publicKey());
+    if (borrowed > 0n) await submit("big borrower pays back", whale, A, [{ type: REQUEST.Repay, asset: USDC, amount: borrowed }]);
+    for (const [who, kp] of [["saver", seller], ["buyer", buyer]] as const) {
+      for (const d of await savedIn(kp)) await submit(`${who} withdraws, now that there is cash`, kp, A, [{ type: d.collateral ? REQUEST.WithdrawCollateral : REQUEST.Withdraw, asset: USDC, amount: SAVED * 2n }]);
+      const held = await tokenBalance(USDC, kp.publicKey());
+      if (held > UNIT) await submit(`${who} returns the test USDC`, kp, B, [{ type: REQUEST.Repay, asset: USDC, amount: held < 205n * UNIT ? held : 205n * UNIT }]);
+    }
+  };
+  const allReturned = async () => {
+    const held = await Promise.all([seller, buyer, whale].map((kp) => tokenBalance(USDC, kp.publicKey())));
+    const saved = await Promise.all([seller, buyer].map(savedIn));
+    return held.every((v) => v <= UNIT) && saved.every((d) => d.length === 0);
   };
 
   return {
@@ -118,17 +134,19 @@ export function seatDemo(deploy: SeatDemoDeploy, emit: (e: DemoEvent) => void, o
     },
 
     // Works from any point, from what the accounts hold on chain: the big borrower repays Pool A, then whoever still has
-    // savings there takes them out, and the saver and the buyer repay Pool B.
+    // savings there takes them out, and the saver and the buyer repay Pool B. A step that fails, or a node that has not
+    // seen the last step yet, is tried again until the accounts hold nothing of the pools' money.
     async payBack() {
       emit({ kind: "step", n: 5, title: "Everyone pays back" });
-      const borrowed = await tokenBalance(USDC, whale.publicKey());
-      if (borrowed > 0n) await submit("big borrower pays back", whale, A, [{ type: REQUEST.Repay, asset: USDC, amount: borrowed }]);
-      for (const [who, kp] of [["saver", seller], ["buyer", buyer]] as const) {
-        for (const d of await depositsIn(A, kp.publicKey())) {
-          if (d.asset === USDC && d.amount > 2n * UNIT) await submit(`${who} withdraws, now that there is cash`, kp, A, [{ type: d.collateral ? REQUEST.WithdrawCollateral : REQUEST.Withdraw, asset: USDC, amount: SAVED * 2n }]);
+      for (let i = 0; ; i++) {
+        let failed: unknown = null;
+        try { await returnAll(); } catch (e) { failed = e; }
+        if (!failed && await allReturned().catch(() => false)) return;
+        if (i === 4) {
+          emit({ kind: "info", text: "some test USDC is not back in the pools yet, because Testnet did not finish a step" });
+          throw failed ?? new Error("some test USDC is still out of the pools");
         }
-        const held = await tokenBalance(USDC, kp.publicKey());
-        if (held > UNIT) await submit(`${who} returns the test USDC`, kp, B, [{ type: REQUEST.Repay, asset: USDC, amount: held < 205n * UNIT ? held : 205n * UNIT }]);
+        await new Promise((r) => setTimeout(r, 3_000 * (i + 1)));
       }
     },
   };
