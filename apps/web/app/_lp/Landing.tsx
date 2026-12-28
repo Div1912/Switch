@@ -109,11 +109,17 @@ export default function Landing() {
 
     // ----- the 3D card (loaded on demand) -----
     let disposeScene: (() => void) | null = null, gone = false;
-    el.classList.toggle("l-flat", !wide); // opened narrow, then made wide: there is no card, so the demo is centred
-    if (wide) import("./scene").then((m) => { if (!gone) disposeScene = m.initScene(el, one<HTMLCanvasElement>("#l-stage"))?.dispose ?? null; if (!gone && !disposeScene) el.classList.add("l-flat"); }).catch(() => el.classList.add("l-flat"));
+    // The demo starts in the middle (l-flat) and makes room when the card is ready. It stays there with no card: a narrow
+    // window, no WebGL, a slow download, or a demo that somebody already started.
+    const opened = performance.now();
+    if (wide) import("./scene").then((m) => {
+      if (gone || performance.now() - opened > 5000 || !el.querySelector('.sd[data-stage="idle"]')) return;
+      disposeScene = m.initScene(el, one<HTMLCanvasElement>("#l-stage"))?.dispose ?? null;
+      if (disposeScene) el.classList.remove("l-flat");
+    }).catch(() => {});
 
     return () => {
-      gone = true; disposeScene?.();
+      gone = true; disposeScene?.(); el.classList.add("l-flat");
       cleanups.forEach((c) => c());
       ctx.revert(); ScrollTrigger.getAll().forEach((s) => s.kill());
       removeEventListener("scroll", onScroll);
@@ -124,7 +130,7 @@ export default function Landing() {
   }, []);
 
   return (
-    <div ref={root} className={`lp ${sans.variable} ${mono.variable}`}>
+    <div ref={root} className={`lp l-flat ${sans.variable} ${mono.variable}`}>
       <canvas id="l-stage" aria-hidden="true" />
 
       <div className="l-nav" id="l-nav"><div className="l-wrap"><div className="l-nav-in">

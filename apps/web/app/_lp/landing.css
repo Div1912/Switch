@@ -305,7 +305,8 @@ html.l-boom .l-hero-card, html.l-boom .l-nav { animation: l-quake 0.65s linear b
 
 /* the live demo in the hero: once it starts, the intro text makes room for it */
 @media (min-width: 901px) { .l-hero-copy .l-lede { margin: 18px 0 24px; } }
-/* no 3D card beside the words (no WebGL, or the page opened narrow): the demo takes the middle */
+/* no 3D card beside the words (not loaded yet, no WebGL, or the page opened narrow): the demo takes the middle */
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) { .l-hero-copy { transition: left 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); } }
 @media (min-width: 901px) { .l-flat .l-hero-copy { left: 50%; transform: translate(-50%, -50%); } }
 /* a short laptop window: keep the words and the button clear of the menu */
 @media (min-width: 901px) and (max-height: 860px) { .l-hero-copy { padding: 26px 34px; } .l-hero-copy .l-badge { display: none; } .lp h1.l-h1 { font-size: clamp(38px, 3.9vw, 54px); } .l-hero-copy .l-lede { font-size: 17px; margin: 14px 0 18px; } }
