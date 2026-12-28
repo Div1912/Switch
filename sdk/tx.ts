@@ -1,5 +1,5 @@
 // Build MigrationIntent -> simulate (auth tree) -> sign (Varial or any signer) -> submit -> receipt.
-import { Address, BASE_FEE, Contract, FeeBumpTransaction, Operation, StrKey, TransactionBuilder, nativeToScVal, rpc, xdr, type Asset } from "@stellar/stellar-sdk";
+import { Address, Contract, FeeBumpTransaction, Operation, StrKey, TransactionBuilder, nativeToScVal, rpc, xdr, type Asset } from "@stellar/stellar-sdk";
 import { NET, server } from "./positions";
 
 export interface MigrationIntent {
@@ -40,6 +40,9 @@ export type Submitter = (signedXdr: string) => Promise<{ hash: string }>;
 export interface Pending { hash: string; validUntil: number /* unix seconds, tx max time */; contract?: string /* the contract the user called, to attribute errors */ }
 
 export const TX_TIMEOUT_SEC = 120;
+/** The most a transaction bids to get into a ledger, in stroops (0.02 XLM). The network charges the going rate, often 100.
+ *  With the minimum as the bid, a busy Testnet ledger leaves the transaction out until its time limit passes. */
+export const FEE_BID = "200000";
 
 const ROUTER_ERRORS: Record<number, string> = {
   1: "BadPool: source/destination pool not pinned in the router",
@@ -154,7 +157,7 @@ export async function prepareOp(op: xdr.Operation, sourceAccount: string, errorC
   const s = server();
   if (StrKey.isValidContract(sourceAccount) && !contractWallet) throw new Error("sign in with your passkey again");
   const source = await s.getAccount(StrKey.isValidContract(sourceAccount) ? await contractWallet!.source() : sourceAccount);
-  const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: NET.passphrase })
+  const tx = new TransactionBuilder(source, { fee: FEE_BID, networkPassphrase: NET.passphrase })
     .addOperation(op)
     .setTimeout(TX_TIMEOUT_SEC)
     .build();
@@ -184,6 +187,25 @@ export async function executeMigrate(
   submit?: Submitter,
 ): Promise<Receipt> {
   return executeCall(router, "migrate", [intentToScVal(intent)], intent.borrower, sign, onStatus, onSubmitted, submit);
+}
+
+async function send(signedXdr: string): Promise<rpc.Api.SendTransactionResponse> {
+  const signed = TransactionBuilder.fromXDR(signedXdr, NET.passphrase);
+  for (let i = 0; ; i++) {
+    const sent = await server().sendTransaction(signed);
+    if (sent.status !== "TRY_AGAIN_LATER" || i === 3) return sent; // RPC busy: same signed tx is safe to resend
+    await sleep(2000 * (i + 1));
+  }
+}
+
+/** For the demos, which sign by themselves: runs a step again when its transaction never reached a ledger, so nothing
+ *  changed on chain. A transaction that ran and failed is not repeated. Three tries in all. */
+export async function untilIncluded(step: () => Promise<Receipt>): Promise<Receipt> {
+  for (let i = 1; ; i++) {
+    const r = await step();
+    if ((r.status !== "expired" && r.status !== "rejected") || i === 3) return r;
+    await sleep(3000);
+  }
 }
 
 /** Same flow for any call: simulate, sign, submit (RPC or a Submitter), wait for confirmation. */
@@ -221,18 +243,10 @@ export async function executeOp(
     onStatus("submitted");
     return waitForTx({ hash, validUntil, contract }, onStatus, table);
   }
-  const signed = TransactionBuilder.fromXDR(signedXdr, NET.passphrase);
-  const s = server();
-  let sent: rpc.Api.SendTransactionResponse | undefined;
-  for (let i = 0; i < 4; i++) {
-    sent = await s.sendTransaction(signed);
-    if (sent.status !== "TRY_AGAIN_LATER") break; // RPC busy: same signed tx is safe to resend
-    await sleep(2000 * (i + 1));
-  }
-  const hash = sent!.hash;
-  if (sent!.status === "ERROR" || sent!.status === "TRY_AGAIN_LATER") {
+  const { hash, status } = await send(signedXdr);
+  if (status === "ERROR" || status === "TRY_AGAIN_LATER") {
     onStatus("rejected");
-    return { hash, status: "rejected", ledger: 0, explorer: NET.explorer + hash, error: `RPC refused the transaction (${sent!.status}); nothing changed on chain` };
+    return { hash, status: "rejected", ledger: 0, explorer: NET.explorer + hash, error: `RPC refused the transaction (${status}); nothing changed on chain` };
   }
   // PENDING or DUPLICATE (already in the queue): both mean "wait for it".
   onSubmitted({ hash, validUntil, contract });
@@ -279,13 +293,13 @@ export async function executeClassic(op: xdr.Operation | xdr.Operation[], source
   const s = server();
   onStatus("simulating");
   const source = await s.getAccount(sourceAccount);
-  const builder = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: NET.passphrase });
+  const builder = new TransactionBuilder(source, { fee: FEE_BID, networkPassphrase: NET.passphrase });
   for (const o of [op].flat()) builder.addOperation(o);
   const tx = builder.setTimeout(TX_TIMEOUT_SEC).build();
   onStatus("signing");
   const signedXdr = await sign(tx.toXDR(), { networkPassphrase: NET.passphrase });
-  const sent = await s.sendTransaction(TransactionBuilder.fromXDR(signedXdr, NET.passphrase));
-  if (sent.status === "ERROR") { onStatus("rejected"); return { hash: sent.hash, status: "rejected", ledger: 0, explorer: NET.explorer + sent.hash, error: "The network refused the transaction. Nothing changed." }; }
+  const sent = await send(signedXdr);
+  if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") { onStatus("rejected"); return { hash: sent.hash, status: "rejected", ledger: 0, explorer: NET.explorer + sent.hash, error: "The network refused the transaction. Nothing changed." }; }
   onStatus("submitted");
   return waitForTx({ hash: sent.hash, validUntil: Number(tx.timeBounds?.maxTime ?? 0) }, onStatus);
 }

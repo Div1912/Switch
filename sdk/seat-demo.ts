@@ -9,7 +9,7 @@
 import { Asset, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { addr, fmt, getReserve, read } from "./positions";
 import { REQUEST, USDC_CLASSIC, submitArgs, tokenBalance, type BlendRequest } from "./credit";
-import { executeCall, executeClassic, prepareCall, trustlineOp, type Receipt, type Signer } from "./tx";
+import { executeCall, executeClassic, prepareCall, trustlineOp, untilIncluded, type Receipt, type Signer } from "./tx";
 import { decodeOffer, depositsIn, encodeOffer, signOffer, takeOffer, type Offer } from "./seat";
 import type { DemoEvent } from "./demo";
 
@@ -43,7 +43,7 @@ export function seatDemo(deploy: SeatDemoDeploy, emit: (e: DemoEvent) => void, o
     return r;
   };
   const submit = async (step: string, kp: Keypair, pool: string, reqs: BlendRequest[]) =>
-    record(step, await executeCall(pool, "submit", submitArgs(kp.publicKey(), reqs), kp.publicKey(), signer(kp)));
+    record(step, await untilIncluded(() => executeCall(pool, "submit", submitArgs(kp.publicKey(), reqs), kp.publicKey(), signer(kp))));
   const cash = () => tokenBalance(USDC, A);
 
   /** The big borrower takes all the cash Blend lets anyone borrow. */
@@ -83,7 +83,7 @@ export function seatDemo(deploy: SeatDemoDeploy, emit: (e: DemoEvent) => void, o
       await Promise.all([seller, buyer, whale].map(async (kp) => {
         const fb = await fetch(`${o.friendbot ?? "https://friendbot.stellar.org"}/?addr=${kp.publicKey()}`);
         if (!fb.ok) throw new Error(`Friendbot answered ${fb.status}. Try again in a minute.`);
-        const r = await executeClassic(trustlineOp(new Asset(USDC_CLASSIC.code, USDC_CLASSIC.issuer)), kp.publicKey(), signer(kp));
+        const r = await untilIncluded(() => executeClassic(trustlineOp(new Asset(USDC_CLASSIC.code, USDC_CLASSIC.issuer)), kp.publicKey(), signer(kp)));
         if (r.status !== "confirmed") throw new Error(`trustline: ${r.error ?? r.status}`);
       }));
       // Testnet has no shop for this USDC, so the saver and the buyer borrow theirs from Pool B against test XLM.
@@ -126,7 +126,7 @@ export function seatDemo(deploy: SeatDemoDeploy, emit: (e: DemoEvent) => void, o
       const link = encodeOffer(await signOffer(seat, offer, seller));
       info(`offer: leave with 200 USDC, for a discount that starts at 0 and reaches 2% in about ${Math.round(200 * 5 / 60)} minutes`);
       const before = await tokenBalance(USDC, seller.publicKey());
-      const swap = record("buyer takes the offer", await takeOffer(seat, decodeOffer(seat, link), buyer.publicKey(), SAVED, signer(buyer)));
+      const swap = record("buyer takes the offer", await untilIncluded(() => takeOffer(seat, decodeOffer(seat, link), buyer.publicKey(), SAVED, signer(buyer))));
       const received = (await tokenBalance(USDC, seller.publicKey())) - before, cashAfter = await cash();
       info(`the saver received ${usd(received)}, from the buyer`);
       info(`cash in Pool A: ${usd(cashAfter)}, ${cashAfter === cashBefore ? "the same as before" : "changed by someone else's transaction"}`);

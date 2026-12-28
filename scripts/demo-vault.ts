@@ -11,7 +11,7 @@ import deploy from "../apps/cli/testnet.json" with { type: "json" };
 import { REQUEST, USDC_CLASSIC, submitArgs, tokenBalance } from "../sdk/credit";
 import { MAINNET, NET, addr, fmt, read } from "../sdk/positions";
 import { decodeOffer, encodeOffer, readQuote, signOffer, takeOffer, type Offer } from "../sdk/seat";
-import { executeCall, executeClassic, executeOp, prepareCall, trustlineOp, type Receipt, type Signer } from "../sdk/tx";
+import { executeCall, executeClassic, executeOp, prepareCall, trustlineOp, untilIncluded, type Receipt, type Signer } from "../sdk/tx";
 
 const EARN_USDC = "CCL3WITWFFXIHV2I52ECV5DPIEOFSTU3PBPR53ILPLF2IP5KHECXRUTY"; // on Mainnet
 const VAULT_ERRORS = { 407: "the vault does not have that much cash to pay out" };
@@ -29,28 +29,28 @@ const done = (step: string, r: Receipt) => {
   return r;
 };
 const call = async (step: string, kp: Keypair, contract: string, fn: string, args: xdr.ScVal[]) =>
-  done(step, await executeCall(contract, fn, args, kp.publicKey(), signer(kp), undefined, undefined, undefined, VAULT_ERRORS));
+  done(step, await untilIncluded(() => executeCall(contract, fn, args, kp.publicKey(), signer(kp), undefined, undefined, undefined, VAULT_ERRORS)));
 
 console.log("SWITCH on Stellar Testnet: leaving a vault that has no cash\n\n0. The vault's code, read from Mainnet");
 await Promise.all([seller, buyer, operator].map(async (kp) => {
   const fb = await fetch(`${process.env.SWITCH_FRIENDBOT ?? "https://friendbot.stellar.org"}/?addr=${kp.publicKey()}`);
   if (!fb.ok) throw new Error(`Friendbot answered ${fb.status}. Try again in a minute.`);
-  const r = await executeClassic(trustlineOp(usdc), kp.publicKey(), signer(kp));
+  const r = await untilIncluded(() => executeClassic(trustlineOp(usdc), kp.publicKey(), signer(kp)));
   if (r.status !== "confirmed") throw new Error(`trustline: ${r.error ?? r.status}`);
 }));
 const wasm = await new rpc.Server(MAINNET.rpcUrl).getContractWasmByContractId(EARN_USDC);
 const wasmHash = createHash("sha256").update(wasm).digest();
 console.log(`  earnUSDC vault ${EARN_USDC} runs code ${wasmHash.toString("hex")}`);
-done("upload that code to Testnet", await executeOp(Operation.uploadContractWasm({ wasm }), operator.publicKey(), signer(operator)));
+done("upload that code to Testnet", await untilIncluded(() => executeOp(Operation.uploadContractWasm({ wasm }), operator.publicKey(), signer(operator))));
 const salt = randomBytes(32), op = addr(operator.publicKey());
 const vault = StrKey.encodeContract(hash(xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({
   networkId: hash(Buffer.from(NET.passphrase)),
   contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(operator.publicKey()).toScAddress(), salt })),
 })).toXDR()));
-done("open a test vault with it", await executeOp(Operation.createCustomContract({
+done("open a test vault with it", await untilIncluded(() => executeOp(Operation.createCustomContract({
   address: new Address(operator.publicKey()), wasmHash, salt,
   constructorArgs: [xdr.ScVal.scvString("SWITCH test vault"), xdr.ScVal.scvString("TESTVAULT"), addr(USDC), xdr.ScVal.scvU32(6), op], // 6 extra decimals for the shares, as on Mainnet (the code asks for 3 or more)
-}), operator.publicKey(), signer(operator)));
+}), operator.publicKey(), signer(operator))));
 console.log(`  test vault ${vault}`);
 
 console.log("\n1. A saver puts 200 USDC in the vault");
@@ -85,14 +85,14 @@ const offer: Offer = {
 };
 const link = encodeOffer(await signOffer(SEAT, offer, seller));
 const quote = await readQuote(SEAT, offer), before = await tokenBalance(USDC, seller.publicKey());
-const swap = done("buyer takes the offer", await takeOffer(SEAT, decodeOffer(SEAT, link), buyer.publicKey(), quote.value, signer(buyer)));
+const swap = done("buyer takes the offer", await untilIncluded(() => takeOffer(SEAT, decodeOffer(SEAT, link), buyer.publicKey(), quote.value, signer(buyer))));
 const received = (await tokenBalance(USDC, seller.publicKey())) - before, cashAfter = await tokenBalance(USDC, vault);
 if ((await tokenBalance(vault, buyer.publicKey())) !== shares) throw new Error("the buyer did not get the shares");
 console.log(`  the saver received ${usd(received)}, and the buyer holds the shares`);
 console.log(`  cash in the vault: ${usd(cashAfter)}, ${cashAfter === cashBefore ? "the same as before" : "changed"}`);
 
 console.log("\n5. The test USDC goes back to Pool B");
-done("operator returns what was lent", await executeClassic(Operation.payment({ destination: buyer.publicKey(), asset: usdc, amount: fmt(LENT, 7) }), operator.publicKey(), signer(operator)));
+done("operator returns what was lent", await untilIncluded(() => executeClassic(Operation.payment({ destination: buyer.publicKey(), asset: usdc, amount: fmt(LENT, 7) }), operator.publicKey(), signer(operator))));
 for (const [who, kp] of [["saver", seller], ["buyer", buyer]] as const) {
   const held = await tokenBalance(USDC, kp.publicKey());
   await call(`${who} returns the test USDC`, kp, POOL, "submit", submitArgs(kp.publicKey(), [{ type: REQUEST.Repay, asset: USDC, amount: held < 205n * UNIT ? held : 205n * UNIT }]));

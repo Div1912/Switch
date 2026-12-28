@@ -9,7 +9,7 @@
 import { Asset, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { fmt, getPosition, type Position } from "./positions";
 import { checkRoute, quoteFromPosition } from "./risk";
-import { executeCall, executeClassic, executeMigrate, trustlineOp, withGuards, type Receipt, type Signer } from "./tx";
+import { executeCall, executeClassic, executeMigrate, trustlineOp, withGuards, type Receipt, type Signer, untilIncluded } from "./tx";
 import { USDC_CLASSIC, openPositionRequests, submitArgs } from "./credit";
 import { guardPrice, guardReadings } from "./price-guard";
 
@@ -55,10 +55,10 @@ export async function runDemo(deploy: DemoDeploy, emit: (e: DemoEvent) => void, 
   emit({ kind: "info", text: "funded with test XLM by Friendbot" });
 
   emit({ kind: "step", n: 2, title: "Add a trustline for the test USDC" });
-  record("trustline", await executeClassic(trustlineOp(new Asset(USDC_CLASSIC.code, USDC_CLASSIC.issuer)), owner, sign));
+  record("trustline", await untilIncluded(() => executeClassic(trustlineOp(new Asset(USDC_CLASSIC.code, USDC_CLASSIC.issuer)), owner, sign)));
 
   emit({ kind: "step", n: 3, title: `Open a loan on Pool A: supply ${collateral} XLM, borrow ${borrow} USDC` });
-  record("open loan on Pool A", await executeCall(A, "submit", submitArgs(owner, openPositionRequests(XLM, collateral * UNIT, { asset: USDC, amount: borrow * UNIT })), owner, sign));
+  record("open loan on Pool A", await untilIncluded(() => executeCall(A, "submit", submitArgs(owner, openPositionRequests(XLM, collateral * UNIT, { asset: USDC, amount: borrow * UNIT })), owner, sign)));
   await positions();
 
   emit({ kind: "step", n: 4, title: "Check the route to Pool B" });
@@ -90,7 +90,7 @@ export async function runDemo(deploy: DemoDeploy, emit: (e: DemoEvent) => void, 
 
   emit({ kind: "step", n: 5, title: "Move the loan from Pool A to Pool B in one transaction" });
   const intent = withGuards({ borrower: owner, source_pool: A, dest_pool: B, repay_cap: q.repay, withdraw_cap: q.withdraw, deposit: q.deposit }, src.ledger);
-  record(`move loan A to B${usedV3 ? " (v3)" : ""}`, await executeMigrate(router, intent, sign));
+  record(`move loan A to B${usedV3 ? " (v3)" : ""}`, await untilIncluded(() => executeMigrate(router, intent, sign)));
   await positions();
   return { account: owner, router, usedV3, txs };
 }
