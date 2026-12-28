@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import deploy from "../../cli/testnet.json";
 import type { DemoEvent } from "../../../sdk/demo";
 import type { SeatDemo, SeatDemoLeft } from "../../../sdk/seat-demo";
+import { dispatchMascotEvent } from "./mascot/MascotContextProvider";
 import "./saver-demo.css";
 
 // You are the saver: press Withdraw, the pool refuses, press Leave anyway, get paid. No wallet. The three test accounts
@@ -25,6 +26,12 @@ export function SaverDemo({ log = false }: { log?: boolean }) {
   const [err, setErr] = useState("");
   const [events, setEvents] = useState<DemoEvent[]>([]);
   const demo = useRef<SeatDemo | null>(null);
+
+  // Keto follows the run, so the bubble never asks for a press that is already done.
+  useEffect(() => {
+    const message = { setup: "Asking the pool for your money. Every step is a real Testnet transaction.", refused: "The pool said no. Press Leave anyway.", leaving: "A buyer is taking your offer.", left: "You left! The buyer paid you.", failed: "Testnet did not finish this one. You can try again." }[stage as Exclude<Stage, "idle">];
+    if (message) dispatchMascotEvent({ type: "info", message });
+  }, [stage]);
 
   // A run that was closed halfway: give its test money back to the pools.
   useEffect(() => {
