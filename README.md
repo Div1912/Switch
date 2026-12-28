@@ -535,7 +535,7 @@ The app's Proof page shows a live count of loan moves read from router events (`
 
 | What happened | Transaction |
 |---|---|
-| A saver left a pool that had 71 USDC of cash with 199.98 USDC, paid by the buyer (`npm run demo:seat`): the cash is borrowed out, then the swap | [`01a9080f…132b`](https://stellar.expert/explorer/testnet/tx/01a9080f58293c39686859881b4f01f8029d200c865aa6cccf8d5fcae815132b) · [`a46e764a…fb37`](https://stellar.expert/explorer/testnet/tx/a46e764ae44b79f0c9fc471ea8f63ad68a3548e7535b6c6721d42bcccec0fb37) |
+| A saver left a pool that had 71 USDC of cash with 199.98 USDC, paid by the buyer (the demo on the app's first page, or `npm run demo:seat`): the cash is borrowed out, then the swap | [`f8a5c2ce…b6a1`](https://stellar.expert/explorer/testnet/tx/f8a5c2ce6cf7fbc4cd1ea59aa2c8968a45901f1e6c85d04fe11ac3c56f69b6a1) · [`22d614a0…1210`](https://stellar.expert/explorer/testnet/tx/22d614a0d403aac93d60c9e8261fdc73c371cdf686b638a9d02f32366fad1210) |
 | SeatSwap deployed (no admin) | [`0e937656…bb02`](https://stellar.expert/explorer/testnet/tx/0e937656c96e73585fe124e4f916a9e54cda4932238b2dff9def5a0bbdebbb02) |
 | Loan moved from pool A to B, signed in the browser | [`bded7be0…35a9`](https://stellar.expert/explorer/testnet/tx/bded7be07ff5140a27ff6420bf5afca1e509e5108b8dfbada867f0946d9135a9) |
 | `npm run demo` from a fresh account: loan opened on pool A, then moved to B by the router that checks PriceGuard | [`de34026f…f0b6`](https://stellar.expert/explorer/testnet/tx/de34026fbf758ad1a65d5b6b705ec21b5bb78fe4e1a279f3de41ed87c94bf0b6) · [`8195db41…bec`](https://stellar.expert/explorer/testnet/tx/8195db4185b3a1e3c5361af24a4b12c663991e3cc536716b7998c2e681ed9bec) |

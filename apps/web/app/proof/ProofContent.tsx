@@ -5,8 +5,8 @@ const X = (h: string) => `https://stellar.expert/explorer/testnet/tx/${h}`;
 
 // Leaving a pool that has no cash (SeatSwap, sdk/seat-demo.ts).
 const SEAT: [string, string, string][] = [
-  ["The pool is emptied: a big borrower takes almost all of Pool A's cash", "01a9080f58293c39686859881b4f01f8029d200c865aa6cccf8d5fcae815132b", "71 USDC of cash left, so Blend refuses a 200 USDC withdrawal"],
-  ["The saver leaves anyway: a buyer takes the signed offer", "a46e764ae44b79f0c9fc471ea8f63ad68a3548e7535b6c6721d42bcccec0fb37", "199.98 USDC to the saver, paid by the buyer; the pool's cash did not move"],
+  ["The pool is emptied: a big borrower takes almost all of Pool A's cash", "f8a5c2ce6cf7fbc4cd1ea59aa2c8968a45901f1e6c85d04fe11ac3c56f69b6a1", "71 USDC of cash left, so Blend refuses a 200 USDC withdrawal"],
+  ["The saver leaves anyway: a buyer takes the signed offer", "22d614a0d403aac93d60c9e8261fdc73c371cdf686b638a9d02f32366fad1210", "199.98 USDC to the saver, paid by the buyer; the pool's cash did not move"],
   ["SeatSwap deployed", "0e937656c96e73585fe124e4f916a9e54cda4932238b2dff9def5a0bbdebbb02", "no admin, holds nothing between calls"],
 ];
 // Every row is a real Stellar Testnet transaction. Failures were sent on purpose with one intent field changed,
