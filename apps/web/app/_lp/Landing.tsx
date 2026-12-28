@@ -109,6 +109,7 @@ export default function Landing() {
 
     // ----- the 3D card (loaded on demand) -----
     let disposeScene: (() => void) | null = null, gone = false;
+    el.classList.toggle("l-flat", !wide); // opened narrow, then made wide: there is no card, so the demo is centred
     if (wide) import("./scene").then((m) => { if (!gone) disposeScene = m.initScene(el, one<HTMLCanvasElement>("#l-stage"))?.dispose ?? null; if (!gone && !disposeScene) el.classList.add("l-flat"); }).catch(() => el.classList.add("l-flat"));
 
     return () => {
