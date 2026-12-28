@@ -1,10 +1,12 @@
 {
   "name": "switch",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "demo": "tsx scripts/demo.ts",
     "demo:seat": "tsx scripts/demo-seat.ts",
+    "demo:vault": "tsx scripts/demo-vault.ts",
     "cash": "tsx scripts/cash.ts",
     "scan": "tsx scripts/mainnet-scan.ts",
     "check:proofs": "tsx scripts/check-proofs.ts",
