@@ -25,7 +25,7 @@ git clone -b full-orbit https://github.com/Div1912/Switch.git
 cd Switch && npm install && npm run demo:seat
 ```
 
-**In the code:** the whole swap is [`contracts/seat-swap/src/lib.rs`](./contracts/seat-swap/src/lib.rs), 269 lines, no admin, holds nothing. Its [tests](./contracts/seat-swap/tests/swap.rs) run on the real Blend V2 pool code, with an empty pool, a frozen pool and a buyer who changes the offer.
+**In the code:** the whole swap is [`contracts/seat-swap/src/lib.rs`](./contracts/seat-swap/src/lib.rs), 271 lines, no admin, holds nothing. Its [tests](./contracts/seat-swap/tests/swap.rs) run on the real Blend V2 pool code, with an empty pool, a frozen pool and a buyer who changes the offer.
 
 | Question | Answer |
 |---|---|
@@ -36,7 +36,7 @@ cd Switch && npm install && npm run demo:seat
 
 <div align="center">
 
-[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) &nbsp;•&nbsp; ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) &nbsp;•&nbsp; ![Status](https://img.shields.io/badge/status-unaudited-red) &nbsp;•&nbsp; ![Contract tests](https://img.shields.io/badge/contract_tests-71-brightgreen) &nbsp;•&nbsp; ![Unit tests](https://img.shields.io/badge/unit_tests-63-brightgreen)
+[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) &nbsp;•&nbsp; ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) &nbsp;•&nbsp; ![Status](https://img.shields.io/badge/status-unaudited-red) &nbsp;•&nbsp; ![Contract tests](https://img.shields.io/badge/contract_tests-72-brightgreen) &nbsp;•&nbsp; ![Unit tests](https://img.shields.io/badge/unit_tests-63-brightgreen)
 
 [Earlier live version, loan moves only](https://swift-six-peach.vercel.app/) &nbsp;•&nbsp; [Earlier video, loan moves only](https://youtu.be/juvtsiMYCWI)
 
@@ -363,7 +363,7 @@ Twelve Soroban contracts on **Stellar Testnet**. Click an address to open it on 
 | 9 | **StreamingCreditVault** | Salary that vests ledger by ledger against the company's credit | [`Demo vault: CAKXTF3P…GZ6X`](https://stellar.expert/explorer/testnet/contract/CAKXTF3PEVCCHAGBKRYBH2BPGL7GYTMWN5IS2CAIC3BUAMBLWALXGZ6X) | [289 lines, 4 tests](./contracts/streaming-credit-vault) |
 | 10 | **PriceGuard** | Median of Reflector, RedStone and Chainlink; gives no price when fewer than two are fresh or they differ by more than 1.5%. The router checks every move against it. No admin | [`CDK6B46UPN2VEHKXI4WMT3S4I3DA2UPRVPAEGRY5IGPJVTGZE4KZQUPI`](https://stellar.expert/explorer/testnet/contract/CDK6B46UPN2VEHKXI4WMT3S4I3DA2UPRVPAEGRY5IGPJVTGZE4KZQUPI) | [8 tests + 1 property test](./contracts/price-guard) |
 | 11 | **MoveGuard** | Lets a keeper move a smart wallet's loan with no signature from the owner, only when the owner's rule holds (health on pool A below their trigger, or pool A no longer Active). Approves exactly one `SwitchRouter.migrate` of the whole loan, with the owner's minimum health after, once per cooldown. A Passkey Kit policy signer | [`CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW`](https://stellar.expert/explorer/testnet/contract/CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW) | [11 tests](./contracts/move-guard) |
-| 12 | **SeatSwap** | Lets a saver leave a pool or vault with no cash by handing the savings to a buyer, at a discount that rises over time. No admin, holds nothing | [`CBQTUWB7FAWA6ET3CI5TBEOHODZBZJBXBYF4OFPDYZNXSHONA3QO6RRM`](https://stellar.expert/explorer/testnet/contract/CBQTUWB7FAWA6ET3CI5TBEOHODZBZJBXBYF4OFPDYZNXSHONA3QO6RRM) | [269 lines, 8 tests](./contracts/seat-swap) |
+| 12 | **SeatSwap** | Lets a saver leave a pool or vault with no cash by handing the savings to a buyer, at a discount that rises over time. No admin, holds nothing | [`CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ`](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) | [271 lines, 9 tests](./contracts/seat-swap) |
 
 ### Pools and tokens they use
 
@@ -536,7 +536,7 @@ The app's Proof page shows a live count of loan moves read from router events (`
 | What happened | Transaction |
 |---|---|
 | A saver left a pool that had 71 USDC of cash with 199.98 USDC, paid by the buyer (`npm run demo:seat`): the cash is borrowed out, then the swap | [`01a9080f…132b`](https://stellar.expert/explorer/testnet/tx/01a9080f58293c39686859881b4f01f8029d200c865aa6cccf8d5fcae815132b) · [`a46e764a…fb37`](https://stellar.expert/explorer/testnet/tx/a46e764ae44b79f0c9fc471ea8f63ad68a3548e7535b6c6721d42bcccec0fb37) |
-| SeatSwap deployed (no admin) | [`9db5a343…3c12`](https://stellar.expert/explorer/testnet/tx/9db5a343e9c138e36aec72b150324445f743cbf5f88ae807315d066d480a3c12) |
+| SeatSwap deployed (no admin) | [`0e937656…bb02`](https://stellar.expert/explorer/testnet/tx/0e937656c96e73585fe124e4f916a9e54cda4932238b2dff9def5a0bbdebbb02) |
 | Loan moved from pool A to B, signed in the browser | [`bded7be0…35a9`](https://stellar.expert/explorer/testnet/tx/bded7be07ff5140a27ff6420bf5afca1e509e5108b8dfbada867f0946d9135a9) |
 | `npm run demo` from a fresh account: loan opened on pool A, then moved to B by the router that checks PriceGuard | [`de34026f…f0b6`](https://stellar.expert/explorer/testnet/tx/de34026fbf758ad1a65d5b6b705ec21b5bb78fe4e1a279f3de41ed87c94bf0b6) · [`8195db41…bec`](https://stellar.expert/explorer/testnet/tx/8195db4185b3a1e3c5361af24a4b12c663991e3cc536716b7998c2e681ed9bec) |
 | PriceGuard deployed with its three feeds (no admin) | [`4d7bdb8b…e460`](https://stellar.expert/explorer/testnet/tx/4d7bdb8bafd66a5032c9f107101c1444981bf14ea3ded457ccadf6f04570e460) |
@@ -605,7 +605,7 @@ With no keys you can already connect Varial and borrow, repay, pay, move a loan 
 **Test and build**
 
 ```bash
-cargo test --workspace     # 71 contract tests on the real Blend V2 pool code, 3 of them property tests over 348 seeded random cases
+cargo test --workspace     # 72 contract tests on the real Blend V2 pool code, 3 of them property tests over 348 seeded random cases
 npm test                   # 45 SDK and server tests
 npm run cash               # read only: savings and cash on Mainnet now; add an address to check it
 npm run scan               # read only Blend Mainnet scan, writes apps/web/public/mainnet-scan.json
@@ -623,7 +623,7 @@ npm run web:build
 ```
 Switch/
 ├── contracts/
-│   ├── seat-swap/                # SeatSwap.take: leave a pool or vault that has no cash (269 lines, 8 tests)
+│   ├── seat-swap/                # SeatSwap.take: leave a pool or vault that has no cash (271 lines, 9 tests)
 │   ├── switch-router/            # SwitchRouter.migrate (272 lines, 15 tests)
 │   ├── flash-receiver/           # FlashReceiver.{prepare, exec_op} (99 lines)
 │   ├── credit-pay-router/        # borrow and pay in one transaction (166 lines, 6 tests)

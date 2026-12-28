@@ -163,7 +163,7 @@ export default function Landing() {
           <div className="l-n"><div className="v" data-to="1"><small>tx</small></div><p>The money and the savings change hands together.</p></div>
           <div className="l-n"><div className="v" data-to="0"><small>USDC</small></div><p>That is what the pool has to pay.</p></div>
           <div className="l-n"><div className="v" data-to="0"><small>admins</small></div><p>Nobody else can change your offer or hold your money.</p></div>
-          <div className="l-n"><div className="v" data-to="71"><small>tests</small></div><p>Contract tests, on the real Blend V2 pool code.</p></div>
+          <div className="l-n"><div className="v" data-to="72"><small>tests</small></div><p>Contract tests, on the real Blend V2 pool code.</p></div>
         </div>
       </div></section>
 

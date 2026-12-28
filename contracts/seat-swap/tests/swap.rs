@@ -256,6 +256,39 @@ fn sells_vault_shares_at_the_value_the_vault_reports() {
     }
 }
 
+/// With real signature checks: a buyer who signed for the full value can take the offer in any later, cheaper ledger.
+#[test]
+fn a_share_buyer_does_not_have_to_guess_the_ledger() {
+    let s = setup();
+    let e = &s.env;
+    let offer = s.offer(Door::Shares(s.shares.address.clone()));
+    let (a, b, me, max) = (&s.seller, &s.buyer, &s.swap.address, 315 * U);
+    let give: Vec<Val> = (a.clone(), me.clone(), offer.amount).into_val(e);
+    let pay: Vec<Val> = (b.clone(), me.clone(), max).into_val(e);
+    let (seller, buyer) = (s.usdc.balance(a), s.usdc.balance(b));
+    s.at(1050);
+    s.swap
+        .mock_auths(&[
+            MockAuth {
+                address: a,
+                invoke: &MockAuthInvoke {
+                    contract: me, fn_name: "take", args: (offer.clone(),).into_val(e),
+                    sub_invokes: &[MockAuthInvoke { contract: &s.shares.address, fn_name: "transfer", args: give, sub_invokes: &[] }],
+                },
+            },
+            MockAuth {
+                address: b,
+                invoke: &MockAuthInvoke {
+                    contract: me, fn_name: "take", args: (offer.clone(), b.clone(), max).into_val(e),
+                    sub_invokes: &[MockAuthInvoke { contract: &s.usdc.address, fn_name: "transfer", args: pay, sub_invokes: &[] }],
+                },
+            },
+        ])
+        .take(&offer, b, &max);
+    let price = max * 99 / 100;
+    assert_eq!((s.usdc.balance(a) - seller, buyer - s.usdc.balance(b)), (price, price));
+}
+
 #[test]
 fn small_buyers_can_each_take_a_part() {
     let s = setup();

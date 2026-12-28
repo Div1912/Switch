@@ -191,7 +191,9 @@ impl SeatSwap {
                 let shares = token::Client::new(&env, vault);
                 shares.transfer(&offer.seller, &me, &offer.amount);
                 shares.transfer(&me, &buyer, &offer.amount);
-                asset.transfer(&buyer, &offer.seller, &price);
+                // The price falls every ledger, so the buyer signs for their maximum and gets the rest back at once.
+                asset.transfer(&buyer, &me, &max_price);
+                split(&asset, &me, &offer.seller, &buyer, max_price, price);
                 vault
             }
         };
