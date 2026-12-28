@@ -381,7 +381,7 @@ export function WalkingCat() {
     });
   }, []);
 
-  // Never sit on a form: when the cat or its bubble would cover an amount box or its "Available" label, it fades away.
+  // Never sit on a form: when the cat or its bubble would cover the live demo, an amount box or its "Available" label, it fades away.
   const layerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -390,7 +390,7 @@ export function WalkingCat() {
       const mine = [".cm-cat-wrap", ".cm-speech"].map((s) => layer.querySelector(s)?.getBoundingClientRect()).filter((r): r is DOMRect => !!r);
       const quiet = window.location.pathname === "/app/private";
       layer.classList.toggle("cm-quiet", quiet);
-      const blockers = ".content .field, .content .chips, .content .seg, .content .btn-accent, .content .card-head" + (quiet ? ", .content .card, .content .btn, .content .gate, .content .cardpill, .content .stats, .content .pills, .content .details, .content .alert, .tabbar" : "");
+      const blockers = ".sd, .content .field, .content .chips, .content .seg, .content .btn-accent, .content .card-head" + (quiet ? ", .content .card, .content .btn, .content .gate, .content .cardpill, .content .stats, .content .pills, .content .details, .content .alert, .tabbar" : "");
       const covering = Array.from(document.querySelectorAll(blockers)).some((el) => {
         const f = el.getBoundingClientRect();
         return mine.some((r) => r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top);

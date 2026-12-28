@@ -29,7 +29,7 @@ export function resolveTargetStop(
 
   // On mobile choose a clear lower/upper edge near the visible section
   if (isMobile) {
-    const mobileY = Math.min(vh - 96, Math.max(118, rect.bottom + 18));
+    const mobileY = Math.min(vh - 96, Math.max(118, rect.bottom + 124)); // below the section, not on its last button
     const side: -1 | 1 = rect.left + rect.width * 0.5 > vw * 0.5 ? -1 : 1;
     const rawX = side === 1 ? vw - 66 : 66;
     return {
