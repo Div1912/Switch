@@ -49,7 +49,7 @@ const vault = StrKey.encodeContract(hash(xdr.HashIdPreimage.envelopeTypeContract
 })).toXDR()));
 done("open a test vault with it", await executeOp(Operation.createCustomContract({
   address: new Address(operator.publicKey()), wasmHash, salt,
-  constructorArgs: [xdr.ScVal.scvString("SWITCH test vault"), xdr.ScVal.scvString("TESTVAULT"), addr(USDC), xdr.ScVal.scvU32(0), op],
+  constructorArgs: [xdr.ScVal.scvString("SWITCH test vault"), xdr.ScVal.scvString("TESTVAULT"), addr(USDC), xdr.ScVal.scvU32(6), op], // 6 extra decimals for the shares, as on Mainnet (the code asks for 3 or more)
 }), operator.publicKey(), signer(operator)));
 console.log(`  test vault ${vault}`);
 
