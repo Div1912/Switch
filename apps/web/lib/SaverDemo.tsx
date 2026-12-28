@@ -3,8 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import deploy from "../../cli/testnet.json";
 import type { DemoEvent } from "../../../sdk/demo";
-import { fmt } from "../../../sdk/positions";
-import { seatDemo, type SeatDemo, type SeatDemoLeft } from "../../../sdk/seat-demo";
+import type { SeatDemo, SeatDemoLeft } from "../../../sdk/seat-demo";
 import "./saver-demo.css";
 
 // You are the saver: press Withdraw, the pool refuses, press Leave anyway, get paid. No wallet. The three test accounts
@@ -13,7 +12,9 @@ import "./saver-demo.css";
 type Stage = "idle" | "setup" | "refused" | "leaving" | "left" | "failed";
 const KEEP = "switch:saver-demo", STALE_MS = 10 * 60 * 1000;
 const SETUP = ["Opening your test account", "Putting your 200 USDC in the pool", "Someone borrows almost all the cash", "Asking for your money back"];
-const usdc = (v: bigint) => Number(fmt(v, 7)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usdc = (v: bigint) => (Number(v) / 1e7).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** The Stellar code loads on the first press, so the page itself stays light. */
+const load = () => import("../../../sdk/seat-demo");
 const forget = () => { try { localStorage.removeItem(KEEP); } catch { /* private window */ } };
 
 export function SaverDemo({ log = false }: { log?: boolean }) {
@@ -29,28 +30,27 @@ export function SaverDemo({ log = false }: { log?: boolean }) {
   useEffect(() => {
     try {
       const kept = JSON.parse(localStorage.getItem(KEEP) ?? "null") as { at: number; secrets: string[] } | null;
-      if (kept && Date.now() - kept.at > STALE_MS) { forget(); void seatDemo(deploy, () => {}, { secrets: kept.secrets }).payBack().catch(() => {}); }
+      if (kept && Date.now() - kept.at > STALE_MS) { forget(); void load().then((m) => m.seatDemo(deploy, () => {}, { secrets: kept.secrets }).payBack()).catch(() => {}); }
     } catch { /* nothing kept */ }
   }, []);
 
   const fail = (e: unknown) => {
     setErr((e as Error).message.split("\n")[0].slice(0, 200)); setStage("failed");
-    void demo.current?.payBack().then(forget).catch(() => {});
+    demo.current?.payBack().then(forget).catch(() => {});
   };
 
   async function withdraw() {
     setStage("setup"); setAt(0); setErr(""); setLeft(null); setEvents([]);
-    const d = seatDemo(deploy, (e) => {
-      setEvents((v) => [...v, e]);
-      if (e.kind === "tx" && e.step === "saver gets test USDC") setAt(1);
-      if (e.kind === "step" && e.n === 2) setAt(2);
-      if (e.kind === "step" && e.n === 3) setAt(3);
-    });
-    demo.current = d;
+    demo.current = null;
     try {
-      localStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), secrets: d.secrets }));
-    } catch { /* private window */ }
-    try {
+      const d = (await load()).seatDemo(deploy, (e) => {
+        setEvents((v) => [...v, e]);
+        if (e.kind === "tx" && e.step === "saver gets test USDC") setAt(1);
+        if (e.kind === "step" && e.n === 2) setAt(2);
+        if (e.kind === "step" && e.n === 3) setAt(3);
+      });
+      demo.current = d;
+      try { localStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), secrets: d.secrets })); } catch { /* private window */ }
       await d.prepare();
       setCash((await d.ask()).cash);
       setStage("refused");
