@@ -666,7 +666,7 @@ Switch/
 - **Passkey wallets are experimental.** A lost passkey means a lost wallet. Download your vault's view key: it is kept only in that browser.
 - **Bank payouts are simulated.** A real deployment needs a licensed off-ramp partner.
 - **Credit and card vaults:** the owner carries the liquidation risk. Chain events cover only about 7 days, so older items come from saved records or a pasted address.
-- **Licences:** the proving tools `snarkjs` and `circomlib` are GPL-3.0.
+- **Licences:** SWITCH is [MIT](./LICENSE). The proving tools `snarkjs` and `circomlib` are GPL-3.0.
 
 <div align="center">
 
