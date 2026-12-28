@@ -44,6 +44,7 @@ CI (`.github/workflows/ci.yml`) runs all of these plus the web build on every pu
 
 ## Other ways in
 
+- Live app for this branch (Testnet, no wallet needed for the first page): https://switch-exit.vercel.app/
 - Live Mainnet savings and cash, read only: `npm run cash`, or `npm run cash -- <address>`.
 - The web app: the first page and `/try` run the same swap with no wallet, one press at a time (`apps/web/lib/SaverDemo.tsx`). The earlier version, with loan moves only, is at https://swift-six-peach.vercel.app/.
 - CLI: `npm run switch -- inspect <wallet>`, also `quote`, `compare`, `watch`, `history`.

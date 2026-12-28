@@ -12,7 +12,7 @@ You saved 200 USDC in a lending pool. The pool lent it out, and now it has no ca
 
 ## For judges, 60 seconds
 
-**In the browser, with no wallet:** open the app. The first screen says 200 USDC in a Blend pool are yours.
+**In the browser, with no wallet:** open [switch-exit.vercel.app](https://switch-exit.vercel.app/). The first screen says 200 USDC in a Blend pool are yours.
 
 1. Press **Withdraw 200 USDC**. The pool really refuses.
 2. Press **Leave anyway**. A buyer pays you.
