@@ -109,7 +109,7 @@ export default function Landing() {
 
     // ----- the 3D card (loaded on demand) -----
     let disposeScene: (() => void) | null = null, gone = false;
-    if (wide) import("./scene").then((m) => { if (!gone) disposeScene = m.initScene(el, one<HTMLCanvasElement>("#l-stage"))?.dispose ?? null; });
+    if (wide) import("./scene").then((m) => { if (!gone) disposeScene = m.initScene(el, one<HTMLCanvasElement>("#l-stage"))?.dispose ?? null; if (!gone && !disposeScene) el.classList.add("l-flat"); }).catch(() => el.classList.add("l-flat"));
 
     return () => {
       gone = true; disposeScene?.();
@@ -137,8 +137,8 @@ export default function Landing() {
           {[0, 1, 2, 3].map((i) => <div key={i} className={`l-lyr s${i}`} />)}
           <div className="l-hero-copy">
             <div className="l-badge l-mono"><b />Blend V2 on Stellar · live on Testnet</div>
-            <h1 className="l-h1 l-rv">The pool is empty.<br /><span className="l-soft">Leave anyway.</span></h1>
-            <p className="l-lede l-rv">Your savings are lent out and the pool has no cash to pay you. SWITCH hands them to someone who wants to save. They pay you, the pool pays nothing.</p>
+            <h1 className="l-h1 l-rv">The pool can&apos;t pay.<br /><span className="l-soft">Leave anyway.</span></h1>
+            <p className="l-lede l-rv">Your savings are lent out and the pool does not have the cash to pay you. SWITCH hands them to someone who wants to save. They pay you, the pool pays nothing.</p>
             <div className="l-rv"><SaverDemo /></div>
           </div>
           <div className="l-hint l-mono">Scroll<i /></div>

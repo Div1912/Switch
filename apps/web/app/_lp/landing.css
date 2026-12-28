@@ -56,7 +56,7 @@ html.lp-on body { color: #14121c; }
 .l-hero-copy::after, .l-hglass::after, .l-cta-glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--glass-bg); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); z-index: -1; pointer-events: none; }
 .l-badge { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.54); border: 1px solid rgba(255, 255, 255, 0.78); color: var(--ink-2); margin-bottom: 30px; font-size: 12.5px; }
 .l-badge b { width: 7px; height: 7px; border-radius: 50%; background: #3fbf85; box-shadow: 0 0 0 4px rgba(63, 191, 133, 0.16); animation: l-pulse 2s ease-in-out infinite; }
-.lp h1.l-h1 { font-weight: 500; font-size: clamp(40px, 4.75vw, 80px); line-height: 0.97; letter-spacing: -0.047em; }
+.lp h1.l-h1 { font-weight: 500; font-size: clamp(38px, 4.2vw, 74px); line-height: 0.97; letter-spacing: -0.047em; }
 .lp h2.l-h2 { font-weight: 500; font-size: clamp(42px, 4.5vw, 72px); line-height: 1; letter-spacing: -0.042em; }
 .l-soft { color: rgba(20, 18, 28, 0.38); }
 .lp h2 .l-soft { color: rgba(20, 18, 28, 0.36); }
@@ -305,6 +305,8 @@ html.l-boom .l-hero-card, html.l-boom .l-nav { animation: l-quake 0.65s linear b
 
 /* the live demo in the hero: once it starts, the intro text makes room for it */
 @media (min-width: 901px) { .l-hero-copy .l-lede { margin: 18px 0 24px; } }
+/* no WebGL, so no 3D card beside the words: the demo takes the middle */
+@media (min-width: 901px) { .l-flat .l-hero-copy { left: 50%; transform: translate(-50%, -50%); } }
 /* a short laptop window: keep the words and the button clear of the menu */
 @media (min-width: 901px) and (max-height: 860px) { .l-hero-copy { padding: 26px 34px; } .l-hero-copy .l-badge { display: none; } .lp h1.l-h1 { font-size: clamp(38px, 3.9vw, 54px); } .l-hero-copy .l-lede { font-size: 17px; margin: 14px 0 18px; } }
 /* phones and narrow windows: no 3D card and no pinned scroll, so the demo is the first thing under the menu */

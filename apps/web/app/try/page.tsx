@@ -52,7 +52,7 @@ export default function Try() {
       </header>
       <main className="wrap" style={{ display: "grid", gap: 20, padding: "24px 24px 48px" }}>
         <div>
-          <h1 style={{ margin: "0 0 6px" }}>The pool is empty. Leave anyway.</h1>
+          <h1 style={{ margin: "0 0 6px" }}>The pool can&apos;t pay. Leave anyway.</h1>
           <p className="muted" style={{ margin: 0 }}>You are the saver. Ask the pool for your money. When it says no, leave anyway.</p>
         </div>
         <SaverDemo log />

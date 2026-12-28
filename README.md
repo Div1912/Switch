@@ -4,9 +4,9 @@
 
 # SWITCH
 
-### The pool is empty. Leave anyway.
+### The pool can't pay. Leave anyway.
 
-You saved 200 USDC in a lending pool. The pool lent it out, and now it has no cash to pay you. With SWITCH you sign **one offer**: take my savings, pay me now, for a small discount. A new saver takes it. Their money reaches you, your savings become theirs, and **the pool pays nothing**.
+You saved 200 USDC in a lending pool. The pool lent it out, and now it does not have the cash to pay you. With SWITCH you sign **one offer**: take my savings, pay me now, for a small discount. A new saver takes it. Their money reaches you, your savings become theirs, and **the pool pays nothing**.
 
 </div>
 
