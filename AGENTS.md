@@ -15,6 +15,7 @@ Node 22.12 or newer. For the contracts: Rust stable with the `wasm32v1-none` tar
 ## The demo commands
 
 ```bash
+git clone -b full-orbit https://github.com/Div1912/Switch.git && cd Switch
 npm install
 npm run demo:seat    # a saver leaves an empty Blend pool
 npm run demo         # a loan moves between two pools
@@ -44,7 +45,7 @@ CI (`.github/workflows/ci.yml`) runs all of these plus the web build on every pu
 ## Other ways in
 
 - Live Mainnet savings and cash, read only: `npm run cash`, or `npm run cash -- <address>`.
-- Live app: https://swift-six-peach.vercel.app/ (create a passkey wallet, then press Get test XLM and Get test USDC).
+- The web app: the first page and `/try` run the same swap with no wallet, one press at a time (`apps/web/lib/SaverDemo.tsx`). The earlier version, with loan moves only, is at https://swift-six-peach.vercel.app/.
 - CLI: `npm run switch -- inspect <wallet>`, also `quote`, `compare`, `watch`, `history`.
 - Web app locally: `cp apps/web/.env.example apps/web/.env.local` then `npm run web`. Without server keys, a Varial wallet can borrow, repay, pay and move a loan. The README lists which keys turn on which features.
 - Proof transactions, including on purpose failures: `PROOFS.md`.

@@ -4,32 +4,41 @@
 
 # SWITCH
 
-### Your savings are in a pool that has no cash. Leave anyway.
+### The pool is empty. Leave anyway.
 
-**SWITCH is for anyone who saves or borrows on Stellar.** A lending pool or vault lends your savings out and keeps only some cash. When the cash runs out, a withdrawal is refused and you wait. With SWITCH you sign **one offer**: hand me my money now, for a small discount. The discount starts at zero and rises until somebody takes it. In one transaction the buyer's money reaches you, your savings become theirs, and **the pool pays nothing**, so it works when the pool is empty.
+You saved 200 USDC in a lending pool. The pool lent it out, and now it has no cash to pay you. With SWITCH you sign **one offer**: take my savings, pay me now, for a small discount. A new saver takes it. Their money reaches you, your savings become theirs, and **the pool pays nothing**.
 
-**This is happening on Mainnet now.** On Dec 26 the earnUSDC vault held **$37.2M of savings and $1.49M of cash**, 4% of it. The main Blend pool held $27.3M with $3.5M of cash. Read today's numbers yourself with `npm run cash`.
+</div>
 
-| Try it | What you see |
+## For judges, 60 seconds
+
+**In the browser, with no wallet:** open the app. The first screen says 200 USDC in a Blend pool are yours.
+
+1. Press **Withdraw 200 USDC**. The pool really refuses.
+2. Press **Leave anyway**. A buyer pays you.
+3. Press **See the transaction**. It is on Stellar Testnet.
+
+**In a terminal, with no keys** (Node 22 or newer). This version is on the `full-orbit` branch:
+
+```bash
+git clone -b full-orbit https://github.com/Div1912/Switch.git
+cd Switch && npm install && npm run demo:seat
+```
+
+**In the code:** the whole swap is [`contracts/seat-swap/src/lib.rs`](./contracts/seat-swap/src/lib.rs), 269 lines, no admin, holds nothing. Its [tests](./contracts/seat-swap/tests/swap.rs) run on the real Blend V2 pool code, with an empty pool, a frozen pool and a buyer who changes the offer.
+
+| Question | Answer |
 |---|---|
-| `npm install && npm run demo:seat` | On Testnet, with no keys: a saver puts 200 USDC in a Blend pool, a big borrower takes almost all its cash, **Blend refuses the withdrawal**, and the saver leaves anyway. Every hash is printed. |
-| **One click in the browser** (`/try` in the app) | The same run, with no wallet. |
-| **Can you leave today?** (`/leave`) | Live from Mainnet: savings and cash in four big places, and a check for any address. Read only. |
-| **Make or take an offer** (`/offer`) | Sign an offer on your own Testnet deposit and share it as a link. |
+| **Is it new for Stellar?** | Selling a stuck deposit is known on Ethereum, where a deposit is a token you can send. A Blend deposit cannot be sent to anyone. SWITCH moves it by having the buyer deposit and the seller withdraw the same amount in one transaction, which the seller signed before any buyer existed. No pool has to change anything or give permission. We found no other tool on Stellar that does this. |
+| **Who is it for?** | A saver whose pool or vault has less cash than they need. On Dec 26 the earnUSDC vault on Mainnet held $37.2M of savings and $1.49M of cash, 4% of it. Read it live with `npm run cash` or on the app's `/leave` page. |
+| **Who buys?** | Someone who was going to save there anyway. An open offer is the same deposit for less. |
+| **What is not done?** | Testnet only, unaudited, and an offer still needs a buyer. All of it is in [Honest limitations](#honest-limitations). |
 
-**What is new here.** Selling a stuck deposit is known on Ethereum, where a deposit is a token you can send. A Blend deposit on Stellar cannot be sent to anyone. SWITCH moves it by having the buyer deposit and the seller withdraw the same amount inside one transaction, signed by the seller before any buyer exists. The same offer also works for Blend fee vaults and for vaults whose shares are tokens. No pool or vault has to change anything or give permission.
-
-**Borrowers can leave too.** When a pool stops lending or looks risky, SWITCH moves a whole Blend loan to another pool in **one signature** and with no cash up front: `npm run demo`, or paste a Mainnet address into the **Exit desk** (`/exit`). Set a rule once and a keeper, or an AI agent, can make that move for you, while **MoveGuard refuses anything else on chain**.
-
-The same app also lets you use your credit: pay people, spending limits, private cards, payroll, swaps and a bridge ([more](#the-rest-of-the-app)). `/chairs` turns the loan move into a game to play with friends.
-
-The rules that protect your money are enforced by Soroban smart contracts, not by the app.
+<div align="center">
 
 [![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) &nbsp;•&nbsp; ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) &nbsp;•&nbsp; ![Status](https://img.shields.io/badge/status-unaudited-red) &nbsp;•&nbsp; ![Contract tests](https://img.shields.io/badge/contract_tests-71-brightgreen) &nbsp;•&nbsp; ![Unit tests](https://img.shields.io/badge/unit_tests-63-brightgreen)
 
-### 🔗 [Live demo: swift-six-peach.vercel.app](https://swift-six-peach.vercel.app/) &nbsp;•&nbsp; 🎬 [Demo video](https://youtu.be/juvtsiMYCWI)
-
-<a href="https://swift-six-peach.vercel.app/"><img width="900" alt="SWITCH landing page" src="./assets/screenshots/01-landing.jpg" /></a>
+[Earlier live version, loan moves only](https://swift-six-peach.vercel.app/) &nbsp;•&nbsp; [Earlier video, loan moves only](https://youtu.be/juvtsiMYCWI)
 
 [The problem](#the-problem) · [What you can do](#what-you-can-do) · [How it works](#how-it-works) · [Architecture](#architecture) · [Stellar tools](#stellar-tools-used) · [Contracts](#smart-contracts) · [Proof](#proof-on-testnet) · [How to run](#how-to-run) · [Project layout](#project-layout)
 
@@ -52,20 +61,9 @@ In the vault, holders larger than its cash cannot take everything out today: its
 
 **Borrowers.** A Blend loan lives in one pool. When that pool stops lending, gets more expensive or looks risky, the only way out today is to find cash for the whole debt, repay, withdraw, deposit and borrow again, in several transactions.
 
-**Mainnet today, read with `npm run scan` (ledger 66109781, Dec 21, 2026):** of 6 Blend V2 pools, only Fixed v2.1 takes new borrowing. Fixed and YieldBlox are On Ice and three more are Frozen, with **$93,692 of debt** still in them. People are leaving those pools by hand: in the 7 days before the scan, borrowers repaid **$13.6M** of debt in the On Ice Fixed pool and 332 accounts took **$44.4M** of collateral out. The biggest single repay was $13.6M on Dec 15, and in Blend that debt has to be repaid before the collateral can leave. SWITCH does that move in one signature with a flash loan, so the borrower needs no cash up front. Anyone holding a Blend loan can paste their Mainnet address into the app's **Exit desk** (`/exit`, or `npm run switch -- exit <address>`) and see every position, which pools no longer lend, and the move to the open pool: the flash loan, health after (counting what they already hold there) and the borrow rate before and after. It reads chain data and sends nothing. Rate savings between pools are near zero right now, because almost all borrowing ($11.9M) already sits in the one open pool. The scan reads the pools and their events, sends nothing, needs no keys, and counts accounts without naming them; the result is on the app's Proof page. The landing page and the Exit desk also show the pool status live (`/api/mainnet`: which known pools take new loans and the debt in the ones that don't, read from Mainnet and cached for five minutes), so the number a judge sees is today's, not the scan's.
+**Mainnet today, read with `npm run scan` (ledger 66109781, Dec 21, 2026):** of 6 Blend V2 pools, only Fixed v2.1 takes new borrowing. Fixed and YieldBlox are On Ice and three more are Frozen, with **$93,692 of debt** still in them. In the 7 days before the scan, 332 accounts took **$44.4M** of collateral out of the On Ice Fixed pool. Only 2 accounts repaid debt there, and one of them made almost all of it with a single $13.6M repay on Dec 15. So few people need a loan move today, which is why leaving with savings is the main story here. SWITCH does that move in one signature with a flash loan, so the borrower needs no cash up front. Anyone holding a Blend loan can paste their Mainnet address into the app's **Exit desk** (`/exit`, or `npm run switch -- exit <address>`) and see every position, which pools no longer lend, and the move to the open pool: the flash loan, health after (counting what they already hold there) and the borrow rate before and after. It reads chain data and sends nothing. Rate savings between pools are near zero right now, because almost all borrowing ($11.9M) already sits in the one open pool. The scan reads the pools and their events, sends nothing, needs no keys, and counts accounts without naming them; the result is on the app's Proof page. The landing page and the Exit desk also show the pool status live (`/api/mainnet`: which known pools take new loans and the debt in the ones that don't, read from Mainnet and cached for five minutes), so the number a judge sees is today's, not the scan's.
 
 Pool risk is real too: in February 2026 a manipulated price drained more than $10 million from one Blend V2 pool ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)). SWITCH cannot undo such a loss. It warns a borrower and lets them move while a verified way out still exists.
-
-Borrowers hit other walls too, and SWITCH handles these in the same app:
-
-| If you are | Today you have to |
-|---|---|
-| Holding XLM but need to pay in USDC | Sell your XLM, or borrow first and send later |
-| Owing USDC but holding XLM, or USDC on another chain | Find an exchange or a bridge, move the money yourself, then come back to repay |
-| A parent or team lead whose people need to spend | Send money up front, or share a key with no limit and no way to take it back |
-| A company that wants cards but not public budgets | Accept that every limit and balance is visible on chain |
-| Running payroll | Type each wallet and amount, one payment at a time |
-| New to crypto | Install an extension, store a seed phrase and copy 56-character addresses |
 
 ## What you can do
 
@@ -95,6 +93,18 @@ Your pool stopped lending, costs more than another, or looks risky. SWITCH compa
 
 <details>
 <summary><b>Borrow and pay, spending limits, private cards, payroll, swaps, a bridge and passkey wallets</b></summary>
+
+These came before the swap and still work. In the app they are under **Profile, More tools**, and `/chairs` is the loan move as a game.
+
+| If you are | Today you have to |
+|---|---|
+| Holding XLM but need to pay in USDC | Sell your XLM, or borrow first and send later |
+| Owing USDC but holding XLM, or USDC on another chain | Find an exchange or a bridge, move the money yourself, then come back to repay |
+| A parent or team lead whose people need to spend | Send money up front, or share a key with no limit and no way to take it back |
+| A company that wants cards but not public budgets | Accept that every limit and balance is visible on chain |
+| Running payroll | Type each wallet and amount, one payment at a time |
+| New to crypto | Install an extension, store a seed phrase and copy 56-character addresses |
+
 
 ### Borrow, pay and repay without selling your XLM
 Supply XLM and borrow USDC within a limit that still holds after a 20% price drop. When you pay, your wallet cash is used first and any shortfall is borrowed **in the same transaction**. Repay shows exactly how much brings you back to the health you want. A risk monitor watches both pools while the app is open.
@@ -521,7 +531,7 @@ Errors: 1 StreamNotFound, 2 LineRevoked, 3 BadParams, 4 ExceedsVested, 5 Expired
 
 **Verified bytecode:** SeatSwap and every contract on the loan move path (SwitchRouter v4, FlashReceiver, PriceGuard, MoveGuard) run byte for byte the WASM this commit builds. CI rebuilds all 12 contracts with the pinned toolchain (`rust-toolchain.toml`, stellar-cli 30.1.0) and fails if any hash differs from [`contracts/wasm-hashes.json`](./contracts/wasm-hashes.json), and `npm run verify:deployed` compares those hashes to the WASM on Testnet. The Reflector adapter and the credit, card, names and streaming demo contracts were deployed from earlier builds of the same contracts, so their on chain bytes differ from today's build; the script lists them as DIFFERENT.
 
-The app's Proof page shows a live count of loan moves read from router events (`/api/moves`). It counts every move since the RPC's event window starts, about 7 days back, and that includes our own test runs, every `npm run demo` and every run of the app's Try it page.
+The app's Proof page shows a live count of loan moves read from router events (`/api/moves`). It counts every move since the RPC's event window starts, about 7 days back, and that includes our own test runs, every `npm run demo` and every loan move started from the app's Try it page.
 
 | What happened | Transaction |
 |---|---|
@@ -550,14 +560,14 @@ Two of them as Stellar Expert shows them on Testnet: the loan move signed in the
 
 <a href="https://stellar.expert/explorer/testnet/tx/35732ce35ecbb175c561824225fd5ce463f05033aba287104ff6542ff1fa3f6b"><img width="900" alt="Stellar Expert: gasless private card spend with a zero knowledge proof" src="./assets/screenshots/21-stellar-expert-private-spend.jpg" /></a>
 
-All successes and on-purpose failures: [**PROOFS.md**](./PROOFS.md) and the [proof page](https://swift-six-peach.vercel.app/proof) in the app.
+All successes and on-purpose failures: [**PROOFS.md**](./PROOFS.md) and the Proof page (`/proof`) in the app.
 
 ## How to run
 
 **One command, no keys and no wallet** (Node 22 or newer):
 
 ```bash
-git clone https://github.com/Div1912/Switch.git
+git clone -b full-orbit https://github.com/Div1912/Switch.git
 cd Switch
 npm install
 npm run demo:seat    # a saver leaves an empty pool
@@ -568,12 +578,12 @@ npm run demo         # a loan moves between pools
 
 `npm run demo` makes a fresh Testnet account, funds it from Friendbot, opens a Blend loan on Pool A (200 XLM in, 5 USDC out), checks the route, then moves the loan to Pool B in one transaction. Each step prints its transaction hash and a Stellar Expert link, so you can check every claim on chain. The secret key stays in memory and is never saved. If PriceGuard has fewer than two fresh feeds at that moment (RedStone and Chainlink update Testnet slowly), router v4 would refuse on purpose, so the demo says so and moves the loan with router v3, which checks Pool B against Reflector only. Judges and AI agents: see [AGENTS.md](./AGENTS.md).
 
-**No install:** open the [live demo](https://swift-six-peach.vercel.app/), create a passkey wallet, then press **Get test XLM** and **Get test USDC**.
+**No install:** the first page and `/try` need no wallet. For the rest of the app, create a passkey wallet, then press **Get test XLM** and **Get test USDC**.
 
 **The web app locally** (Node 22 or newer):
 
 ```bash
-git clone https://github.com/Div1912/Switch.git
+git clone -b full-orbit https://github.com/Div1912/Switch.git
 cd Switch
 npm install
 cp apps/web/.env.example apps/web/.env.local
@@ -666,7 +676,7 @@ Switch/
 - **Passkey wallets are experimental.** A lost passkey means a lost wallet. Download your vault's view key: it is kept only in that browser.
 - **Bank payouts are simulated.** A real deployment needs a licensed off-ramp partner.
 - **Credit and card vaults:** the owner carries the liquidation risk. Chain events cover only about 7 days, so older items come from saved records or a pasted address.
-- **Licences:** SWITCH is [MIT](./LICENSE). The proving tools `snarkjs` and `circomlib` are GPL-3.0.
+- **Licences:** SWITCH is [MIT](./LICENSE). The private cards use the proving tools `snarkjs` and `circomlib`, which are GPL-3.0, and so is `packages/mcp-server`.
 
 <div align="center">
 
