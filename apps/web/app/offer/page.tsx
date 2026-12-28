@@ -95,8 +95,21 @@ function Make() {
           until somebody takes it. You are paid by the buyer, so it works even when the pool has no cash.
         </p>
       </div>
+      {!deposits && (
+        <section className="card" style={{ display: "grid", gap: 10, justifyItems: "start" }}>
+          <h2 style={{ margin: 0 }}>No wallet? Watch it work first</h2>
+          <p className="muted" style={{ margin: 0 }}>We give you a test saver with 200 USDC. The pool refuses to pay, you leave anyway, and you can open the transaction.</p>
+          <Link href="/try" className="btn btn-primary">Try it with no wallet</Link>
+        </section>
+      )}
       <section className="card" style={{ display: "grid", gap: 14 }}>
-        {!deposits && <button className="btn btn-primary" style={{ justifySelf: "start" }} disabled={busy} onClick={start}>{busy ? "Reading your deposits…" : "Show my deposits"}</button>}
+        {!deposits && (
+          <div>
+            <h2 style={{ margin: "0 0 6px" }}>With your own wallet</h2>
+            <p className="muted" style={{ margin: 0 }}>You need a wallet on Stellar Testnet (Varial, or the passkey wallet from this app) with a deposit in Pool A or Pool B. You can add one in <Link href="/app/borrow">the app</Link>. Looking at your deposits signs nothing.</p>
+          </div>
+        )}
+        {!deposits && <button className="btn btn-ghost" style={{ justifySelf: "start" }} disabled={busy} onClick={start}>{busy ? "Reading your deposits…" : "Show my deposits"}</button>}
         {deposits?.length === 0 && <p style={{ margin: 0 }}>This wallet has no deposit in Pool A or Pool B yet. Add one in <Link href="/app/borrow">the app</Link>, or <Link href="/try">see it work with no wallet</Link>.</p>}
         {!!deposits?.length && d && (
           <>

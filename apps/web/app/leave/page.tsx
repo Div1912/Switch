@@ -85,9 +85,12 @@ export default function Leave() {
           <h2 style={{ margin: "0 0 6px" }}>When the answer is no</h2>
           <p style={{ margin: 0 }}>
             SWITCH lets you hand your savings to someone who wants to save. You sign one offer. The discount starts at zero and rises until a
-            buyer takes it. The buyer&apos;s money goes to you, the savings go to the buyer, and the pool pays nothing. It runs on Testnet today: <span className="mono">npm run demo:seat</span> shows
-            Blend refusing a withdrawal and the saver leaving anyway.
+            buyer takes it. The buyer&apos;s money goes to you, the savings go to the buyer, and the pool pays nothing. It runs on Testnet today.
           </p>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 14 }}>
+            <Link href="/try" className="btn btn-primary">See it happen, no wallet needed</Link>
+            <Link href="/offer" className="btn btn-ghost">Make an offer</Link>
+          </div>
         </section>
       </main>
       <footer className="wrap footer">SWITCH is experimental software. It is unaudited. This page only reads public chain data.</footer>

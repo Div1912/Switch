@@ -909,3 +909,5 @@ html.dark .prof-list > div, html.dark .prof-set > div { border-color: rgb(255 25
 .top-me { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 12.5px; font-weight: 700; color: #fff; text-decoration: none; background: linear-gradient(135deg, #9c90ff, #4b3fc0); box-shadow: 0 6px 14px -8px rgb(75 63 192 / 0.7); transition: transform 0.2s; }
 .top-me:hover { transform: translateY(-1px); } .top-me[aria-current="page"] { outline: 2px solid var(--color-iris); outline-offset: 2px; }
 a.rail-me { text-decoration: none; color: inherit; } a.addr { text-decoration: none; color: inherit; }
+/* titles on the public pages (/try, /leave, /offer, /proof, /exit) */
+main.wrap h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 500; line-height: 1.08; letter-spacing: -0.04em; text-wrap: balance; }
