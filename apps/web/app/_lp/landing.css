@@ -936,3 +936,7 @@ html.lp-on.dark .bt-name .pill { background: #f5f5f7; color: #09090b; } html.lp-
 html.lp-on.dark .bt-inr .bt-rail { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.2) 0 8px, transparent 8px 14px); }
 html.lp-on.dark .bt-stream .sr i { background: rgba(255, 255, 255, 0.08); }
 html.lp-on.dark .bt-name .got { background: rgba(48, 209, 88, 0.14); color: #30d158; }
+
+/* the live demo in the hero: once it starts, the intro text makes room for it */
+.l-hero-copy .l-lede { margin: 18px 0 24px; }
+.l-hero-copy:has(.sd:not([data-stage="idle"])) .l-lede { display: none; }

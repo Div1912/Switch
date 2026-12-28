@@ -1,0 +1,34 @@
+/* The "you are the saver" card: on the landing page and on /try. Colours are its own, so it reads the same on both. */
+.sd { --sd-ink: #14121c; --sd-mute: #5d5a6d; --sd-line: rgb(20 18 28 / 0.1); --sd-bg: #ffffff; --sd-ok: #1f7f55; --sd-bad: #b3372f; --sd-okbg: #e7f6ee; --sd-badbg: #fdecea;
+  color: var(--sd-ink); background: var(--sd-bg); border: 1px solid var(--sd-line); border-radius: 22px; padding: 20px 22px 22px; max-width: 520px; text-align: left; box-shadow: 0 24px 60px -24px rgb(48 36 110 / 0.35); }
+.sd-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--sd-mute); }
+.sd-net { white-space: nowrap; }
+.sd-sum { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 10px; }
+.sd-sum b { font-size: 44px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sd-sum span { font-size: 17px; color: var(--sd-mute); }
+.sd p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--sd-mute); }
+.sd-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 15px; color: var(--sd-mute); }
+.sd-steps li { display: flex; align-items: center; gap: 10px; opacity: 0.5; }
+.sd-steps li::before { content: ""; flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--sd-line); }
+.sd-steps li.now { opacity: 1; color: var(--sd-ink); }
+.sd-steps li.now::before { border-color: var(--sd-ink); border-right-color: transparent; animation: sd-turn 0.8s linear infinite; }
+.sd-steps li.ok { opacity: 1; }
+.sd-steps li.ok::before { border-color: var(--sd-ok); background: var(--sd-ok); }
+@keyframes sd-turn { to { transform: rotate(360deg); } }
+.sd-note { border-radius: 14px; padding: 12px 14px; font-size: 15px; line-height: 1.45; }
+.sd-note.bad { background: var(--sd-badbg); } .sd-note.bad b { color: var(--sd-bad); }
+.sd-note.ok { background: var(--sd-okbg); } .sd-note.ok b { color: var(--sd-ok); }
+.sd-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 16px; }
+.sd .sd-btn { display: inline-flex; justify-content: center; border: 0; border-radius: 999px; padding: 14px 24px; font-family: inherit; font-size: 16px; font-weight: 500; line-height: 1.2; color: #fff; background: #14121c; cursor: pointer; text-decoration: none; }
+.sd .sd-btn.go { background: var(--sd-ok); }
+.sd .sd-btn:disabled { cursor: default; opacity: 0.65; }
+.sd .sd-link { font-size: 15px; font-weight: 500; color: var(--sd-ink); text-decoration: underline; text-underline-offset: 3px; }
+.sd-log { margin-top: 16px; border-top: 1px solid var(--sd-line); padding-top: 12px; font-size: 14px; }
+.sd-log summary { cursor: pointer; color: var(--sd-mute); }
+.sd-log h4 { margin: 12px 0 2px; font-size: 14px; font-weight: 600; }
+.sd .sd-log p { font-size: 13px; overflow-wrap: anywhere; }
+html.dark .sd { --sd-ink: #f5f5f7; --sd-mute: #a5a5b0; --sd-line: rgb(255 255 255 / 0.12); --sd-bg: #17171c; --sd-ok: #30d158; --sd-bad: #ff6961; --sd-okbg: rgb(48 209 88 / 0.12); --sd-badbg: rgb(255 69 58 / 0.13); }
+html.dark .sd .sd-btn { background: #f5f5f7; color: #09090b; }
+html.dark .sd .sd-btn.go { background: var(--sd-ok); color: #09090b; }
+@media (max-width: 600px) { .sd { padding: 16px 16px 18px; } .sd-sum b { font-size: 36px; } .sd .sd-btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .sd-steps li.now::before { animation: none; } }

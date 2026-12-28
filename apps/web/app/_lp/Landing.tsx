@@ -2,6 +2,7 @@
 import { Fragment, useEffect, useRef } from "react";
 import Link from "next/link";
 import { LiveCash } from "../../lib/LiveCash";
+import { SaverDemo } from "../../lib/SaverDemo";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -411,11 +412,8 @@ export default function Landing() {
           <div className="l-hero-copy">
             <div className="l-badge l-mono"><b />Blend V2 on Stellar · live on Testnet</div>
             <h1 className="l-h1 l-rv">The pool is empty.<br /><span className="l-soft">Leave anyway.</span></h1>
-            <p className="l-lede l-rv">Your savings are stuck because the pool has no cash. Sign one offer and hand them to someone who wants to save. They pay you. The pool pays nothing.</p>
-            <div className="l-ctas l-rv">
-              <Link className="l-btn l-dark l-big" href="/login">Launch app <span className="l-dot"><Arrow /></span></Link>
-              <Link className="l-link" href="/try">Watch it happen, no wallet</Link>
-            </div>
+            <p className="l-lede l-rv">Your savings are lent out and the pool has no cash to pay you. SWITCH hands them to someone who wants to save. They pay you, the pool pays nothing.</p>
+            <div className="l-rv"><SaverDemo /></div>
           </div>
           <div className="l-hint l-mono">Scroll<i /></div>
         </div>
