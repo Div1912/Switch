@@ -129,6 +129,14 @@ export class CatGuidanceController {
     this.posCtrl.setDestination(getHomePosition(vw, vh, isMobile), vw, vh, isMobile, isMobile ? 120 : 165);
   }
 
+  /** The window changed size: stand where this page's stop is now, or at home when there is none on screen. */
+  public relocate(vw: number, vh: number, isMobile: boolean) {
+    const stop = this.paused ? null : this.activeStop;
+    const at = stop && resolveTargetStop(stop, vw, vh, isMobile);
+    if (at) { this.activeFocus = at.focusPos; this.activeSide = at.side; }
+    this.posCtrl.setImmediate(at ? at.standPos : getHomePosition(vw, vh, isMobile));
+  }
+
   public commandCelebrate(message: string) {
     this.bubbleText = message;
     this.mood = "celebrate";

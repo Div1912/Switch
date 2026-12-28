@@ -164,7 +164,17 @@ export function WalkingCat() {
     });
     interaction.setAnchorElement(host);
 
+    let placedW = vw0, placedH = vh0, placeTimer = 0;
+    const place = () => {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      if (vw === placedW && Math.abs(vh - placedH) < 150) return; // a phone's address bar sliding away
+      placedW = vw; placedH = vh;
+      guidance.relocate(vw, vh, vw < 640);
+      setCatPos(posCtrl.getPosition()); // the bubble goes with the cat
+    };
     const onResize = () => {
+      window.clearTimeout(placeTimer);
+      placeTimer = window.setTimeout(place, 200);
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const mob = vw < 640;
@@ -253,6 +263,7 @@ export function WalkingCat() {
     return () => {
       mountedRef.current = false;
       cancelAnimationFrame(rafId);
+      window.clearTimeout(placeTimer);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
       interaction.dispose();
