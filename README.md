@@ -94,7 +94,7 @@ Your pool stopped lending, costs more than another, or looks risky. SWITCH compa
 <details>
 <summary><b>Borrow and pay, spending limits, private cards, payroll, swaps, a bridge and passkey wallets</b></summary>
 
-These came before the swap and still work. In the app they are under **Profile, More tools**, and `/chairs` is the loan move as a game.
+These came before the swap and still work. In the app they are on the **Overview**, under **More you can do**, and `/chairs` is the loan move as a game.
 
 | If you are | Today you have to |
 |---|---|

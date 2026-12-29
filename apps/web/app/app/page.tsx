@@ -97,6 +97,12 @@ function PoolCard({ id, pos, risk, apy }: { id: string; pos: Position | null; ri
   );
 }
 
+const TOOLS = [
+  ["Pay", "Pay a name, an address or a bank QR.", "/app/pay", "pay"], ["Credit lines", "Let someone spend up to a limit you set.", "/app/cards", "credit"],
+  ["Private cards", "Cards whose limit and balance stay hidden.", "/app/private", "privatecard"], ["Business", "Payroll, vendors and statements.", "/app/business", "business"],
+  ["Fund and swap", "Swap, buy through an anchor, or bridge USDC.", "/app/fund", "swap"], ["Musical chairs", "The loan move as a game with friends.", "/chairs", "activity"],
+] as const;
+
 /** The main thing SWITCH does, first on the screen: what you have in the pools, what the pools could pay, and the way out. */
 function LeaveCard({ address, snap }: { address: string; snap: unknown }) {
   const [mine, setMine] = useState<Deposit[] | null>(null);
@@ -236,6 +242,11 @@ export default function Overview() {
         <span className="banner-ico">{next.tone === "ok" ? <Icon name="check" /> : "!"}</span>
         <div><b>{next.t}</b><p>{next.d}</p></div>
         <Link href={next.href} className="btn btn-primary btn-sm">{next.cta}</Link>
+      </section>
+
+      <section>
+        <div className="section-row"><h2>More you can do</h2></div>
+        <div className="tools">{TOOLS.map(([t, d, href, icon]) => <Link key={href} href={href} className="card tool"><Icon name={icon} /><b>{t}</b><small>{d}</small></Link>)}</div>
       </section>
 
       {noPositions && (
