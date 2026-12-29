@@ -163,7 +163,9 @@ html.lp-on body { color: #14121c; }
 @media (max-width: 1160px) { .l-links { gap: 0; } .l-links a { padding: 9px 10px; font-size: 14px; } }
 @media (max-width: 1020px) { .l-links a[href^="#"] { display: none; } }
 @media (max-width: 900px) {
-  .l-links { display: none; }
+  .l-nav-in { flex-wrap: wrap; border-radius: 26px; }
+  .l-links { order: 3; width: 100%; justify-content: space-between; margin-top: 4px; }
+  .l-links a { padding: 7px 8px; font-size: 14px; }
   .l-gcards, .l-fee, .l-split, .l-nums, .l-foot { grid-template-columns: minmax(0, 1fr); }
   .l-hero-copy .l-lede { margin: 14px 0 20px; font-size: 16px; line-height: 1.44; }
   .l-hglass { padding: 18px 22px 20px; border-radius: 22px; }
@@ -314,7 +316,7 @@ html.l-boom .l-hero-card, html.l-boom .l-nav { animation: l-quake 0.65s linear b
 @media (max-width: 900px) {
   #l-stage, .l-hint { display: none; }
   .l-hero { height: auto; }
-  .l-hero-card { position: relative; top: 0; height: auto; min-height: 0; padding: 84px 14px 24px; }
+  .l-hero-card { position: relative; top: 0; height: auto; min-height: 0; padding: 124px 14px 24px; }
   .l-hero-copy { position: relative; top: auto; left: auto; transform: none; width: auto; max-width: 620px; padding: 18px 18px 20px; border-radius: 24px; }
 }
 .l-hero-copy:has(.sd:not([data-stage="idle"])) .l-lede { display: none; }
