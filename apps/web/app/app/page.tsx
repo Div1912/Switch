@@ -197,7 +197,7 @@ export default function Overview() {
       </div>
 
       <div className="qrow">
-        <Link href="/offer"><Icon name="logout" />Leave a pool</Link>
+        <Link href="/app/leave"><Icon name="logout" />Leave a pool</Link>
         <Link href="/app/borrow"><Icon name="borrow" />Borrow</Link>
         <Link href="/app/repay"><Icon name="repay" />Repay</Link>
         <Link href="/app/switch"><Icon name="switch" />Switch pool</Link>

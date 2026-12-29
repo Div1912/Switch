@@ -16,6 +16,7 @@ export function routeLabel(path: string): string {
   if (path.startsWith("/login")) return "Wallet connect";
   if (path === "/proof" || path.startsWith("/app/proof")) return "On-chain proof";
   if (path === "/app") return "Dashboard";
+  if (path.startsWith("/app/leave")) return "Leave a pool";
   if (path.startsWith("/app/borrow")) return "Borrow";
   if (path.startsWith("/app/repay")) return "Repay";
   if (path.startsWith("/app/pay")) return "Pay";

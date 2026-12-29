@@ -21,7 +21,7 @@ keepCardLink(); // a shared card link must be read before the login guard can re
 // Leaving comes first. Pay, credit lines, private cards, business and Fund & Swap still work: they are on the Profile page.
 const NAV = [
   { href: "/app", label: "Overview", icon: "home" },
-  { href: "/offer", label: "Leave a pool", icon: "logout" },
+  { href: "/app/leave", label: "Leave a pool", icon: "logout" },
   { href: "/app/borrow", label: "Borrow", icon: "borrow" },
   { href: "/app/repay", label: "Repay", icon: "repay" },
   { href: "/app/switch", label: "Switch pool", icon: "switch" },

@@ -33,7 +33,8 @@ const finishOld = () => {
   }
 };
 
-export function SaverDemo({ log = false }: { log?: boolean }) {
+/** `own`: where "Do it with your own wallet" goes, or null where that is already on the screen. */
+export function SaverDemo({ log = false, own = "/offer" }: { log?: boolean; own?: string | null }) {
   const [stage, setStage] = useState<Stage>("idle");
   const [at, setAt] = useState(0);
   const [cash, setCash] = useState(0n);
@@ -135,7 +136,7 @@ export function SaverDemo({ log = false }: { log?: boolean }) {
         {(stage === "idle" || stage === "setup") && <button className="sd-btn" disabled={stage === "setup"} onClick={withdraw}>{stage === "setup" ? "Withdrawing…" : "Withdraw 200 USDC"}</button>}
         {(stage === "refused" || stage === "leaving") && <button className="sd-btn go" disabled={stage === "leaving"} onClick={leave}>{stage === "leaving" ? "Signing your offer, a buyer takes it…" : "Leave anyway"}</button>}
         {stage === "left" && left && <a className="sd-btn go" href={left.swap.explorer} target="_blank" rel="noreferrer">See the transaction</a>}
-        {stage === "left" && <Link className="sd-link" href="/offer">Do it with your own wallet</Link>}
+        {stage === "left" && own && <Link className="sd-link" href={own}>Do it with your own wallet</Link>}
         {stage === "failed" && <button className="sd-btn" onClick={withdraw}>Try again</button>}
       </div>
       {log && events.length > 0 && (
