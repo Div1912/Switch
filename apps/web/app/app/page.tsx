@@ -3,9 +3,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { poolRates } from "../../../../sdk/discover";
 import { pctText } from "../../../../sdk/rates";
-import { stressedHfOf, DEFAULT_STRESS } from "../../../../sdk/credit";
+import { stressedHfOf, tokenBalance, DEFAULT_STRESS } from "../../../../sdk/credit";
 import { worst } from "../../../../sdk/guard";
 import type { Position } from "../../../../sdk/positions";
+import { depositsIn, type Deposit } from "../../../../sdk/seat";
 import { oraclePrices, type Risk } from "../../../../sdk/credit";
 import deploy from "../../../cli/testnet.json";
 import { POOL_A, POOL_B, USDC, XLM, poolLabel, tokenName, useApp } from "../../lib/app-context";
@@ -96,6 +97,32 @@ function PoolCard({ id, pos, risk, apy }: { id: string; pos: Position | null; ri
   );
 }
 
+/** The main thing SWITCH does, first on the screen: what you have in the pools, what the pools could pay, and the way out. */
+function LeaveCard({ address, snap }: { address: string; snap: unknown }) {
+  const [mine, setMine] = useState<Deposit[] | null>(null);
+  const [cash, setCash] = useState<Record<string, bigint>>({});
+  useEffect(() => {
+    let live = true;
+    for (const p of [POOL_A, POOL_B]) tokenBalance(USDC, p).then((v) => live && setCash((c) => ({ ...c, [p]: v }))).catch(() => {});
+    if (address) Promise.all([POOL_A, POOL_B].map((p) => depositsIn(p, address))).then((d) => live && setMine(d.flat().filter((x) => x.amount > 0n))).catch(() => {});
+    return () => { live = false; };
+  }, [address, snap]);
+  return (
+    <section className="card leave-card">
+      <div className="leave-say">
+        <span className="badge ok">New</span>
+        <h2>The pool can&apos;t pay? Leave anyway.</h2>
+        <p>A pool lends your savings out, so it can run short of cash. Hand your savings to a buyer instead. They pay you, in one transaction.</p>
+        <div className="row"><Link href="/app/leave" className="btn btn-primary">{mine?.length === 0 ? "See how it works" : "Leave a pool"}</Link></div>
+      </div>
+      <div className="leave-now">
+        {mine?.length ? mine.map((d) => <div key={`${d.pool}${d.asset}${d.collateral}`} className="kvrow"><span>Your savings in {poolLabel(d.pool)}</span><b className="num">{amt(d.amount, d.decimals, 0)} {tokenName(d.asset)}</b></div>)
+          : <div className="kvrow"><span>Your savings in the pools</span><b className="num">{mine ? "None yet" : <Skel w={90} h={16} />}</b></div>}
+        {[POOL_A, POOL_B].map((p) => <div key={p} className="kvrow"><span>USDC {poolLabel(p)} can pay now</span><b className="num">{cash[p] === undefined ? <Skel w={70} h={16} /> : amt(cash[p], 7, 0)}</b></div>)}
+      </div>
+    </section>
+  );
+}
 
 export default function Overview() {
   const { address, me, snap, risk, balances, radar, loadErr, load } = useApp();
@@ -155,6 +182,8 @@ export default function Overview() {
         <button className="btn btn-ghost btn-sm" onClick={() => load()}>Refresh</button>
       </header>
       {loadErr && <div className="alert alert-bad">{loadErr}</div>}
+
+      <LeaveCard address={address} snap={snap} />
 
       <div className="grid2" style={{ marginTop: 4 }}>
         <section className="card">

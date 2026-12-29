@@ -100,6 +100,15 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
         : "/app/switch";
     return [
       {
+        id: "app-leave",
+        selector: ".leave-card",
+        focusSelector: ".leave-card .btn",
+        message: "Start here! When a pool has no cash, hand your savings to a buyer and leave anyway.",
+        mood: "happy",
+        preferSide: "right",
+        pointAt: true,
+      },
+      {
         id: "app-banner",
         selector: ".banner",
         focusSelector: ".banner .btn",
