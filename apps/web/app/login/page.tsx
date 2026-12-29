@@ -169,6 +169,7 @@ export default function Onboarding() {
               <p className="ob-or">New to SWITCH?</p>
               <Choice icon="phone" title="Create a new wallet" sub="Face ID, fingerprint or Windows Hello. No seed phrase. It gets its own new ID." onClick={() => newPasskey("device")} disabled={!!busy} />
               <button type="button" className="ob-link" onClick={() => newPasskey("phone")} disabled={!!busy}>Create it with my phone instead</button>
+              <Link href="/try" className="ob-link">No wallet? Watch a saver leave a pool first</Link>
               <p className="muted ids-none">Passkey wallets are Testnet Experimental (Unaudited Passkey Kit).</p>
             </>
           )}
