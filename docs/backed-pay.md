@@ -39,7 +39,14 @@ We replayed 72,912 promises of 90 days, one for every hour from May 2018 to Sept
 - When it came up short, 12% of the later pay was missing on average.
 - The worst case is 10 October 2025, when XLM fell 53% inside one hour: 49% of the later pay would have been missing. The payday already held was not touched.
 
-Run it yourself: `node scripts/replay/replay.mjs`. It needs no network and no packages. Prices are Binance spot candles. It is a test of prices only: the pool can always lend in it, and a real pool may not in a crash.
+Run it yourself: `node scripts/replay/replay.mjs`. It needs no network and no packages. Prices are Binance spot candles. It is a test of prices only: the pool can always lend in it.
+
+**Could the pool really lend on the worst day?** We read every USDC movement of Blend's Mainnet Fixed pool (`CAJJZSGM…YBXBD`) on 10 and 11 October 2025 from the public Stellar ledger archive.
+
+- XLM fell 53% in the hour from 21:00 UTC. Savers still took money out during it, for example [11,832 USDC at 21:23](https://stellar.expert/explorer/public/tx/730d7d26825e8d08790b22ccfeca3975f946c8e054387d42aa3f1b6526b3ebec).
+- From 21:10 to 22:10 the pool held at least 209,000 USDC, because that much more left it later than came in.
+- The first loan after the fall was [50,001 USDC at 22:07](https://stellar.expert/explorer/public/tx/2db8f06b78653ba3a4bf006546a810536b7a24ca5940bb7f18f45780a5abe8f8), and 40,000 more followed that night. Nobody borrowed between 21:10 and 22:07, so we cannot show a loan in the minutes of the fall itself.
+- One pool on one day proves no rule. A bigger payroll, or a pool that is frozen, can still be too late.
 
 ## How much XLM to lock
 
