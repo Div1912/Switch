@@ -59,6 +59,7 @@ SWITCH compares two pools and moves your debt and collateral together. The new p
 
 Lock XLM and borrow USDC, with room for a 20% price drop. A payment uses your own cash first and borrows only what is missing, in the same transaction.
 
+- **Credit account:** the Overview adds up your loans, family lines, cards and salaries: locked, owed and safe to use. Each part keeps its own XLM and its own loan. A missing part is set up right there.
 - **Save** puts USDC in a pool and takes it out again. If the pool is short of cash, it points you to the way out above.
 - **Repay** shows how much brings you back to the health you want.
 - **A risk monitor** watches both pools while the app is open.
@@ -100,6 +101,7 @@ Each payment is a zero knowledge proof. The merchant and the amount are public. 
 
 - **Payroll from a file:** upload CSV or Excel and pay up to 100 `G…` wallets in one signature.
 - **Salary streams:** pay that builds up ledger by ledger from company credit. Nothing is borrowed until the employee draws. You can freeze or revoke a stream.
+- **My salary:** the employee sees what is earned and taken on their Overview, and takes it with one tap.
 - **Vendors and invoices:** pay approved vendors only, after a rule check.
 - **One statement:** payments, borrowing, interest, repayments and proof on chain, as PDF, QuickBooks CSV, Tally CSV or an auditor link.
 

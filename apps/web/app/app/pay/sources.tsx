@@ -11,22 +11,23 @@ import {
   DELEGATE_ERRORS, effectiveLimit, findVaultsFor, lineStatus, lineStress, quoteDelegatedSpend, readLine, readVaultState, spendCall, spendInput, vaultCapacity, vaultIsPinned,
   type VaultLine, type VaultState,
 } from "../../../../../sdk/delegate";
-import { STREAM_ERRORS, drawCall, drawInput, readStreamConfig, readStreamQuote, type StreamQuote } from "../../../../../sdk/streaming";
+import { STREAM_ERRORS, drawCall, drawInput } from "../../../../../sdk/streaming";
 import { NET, addr, server } from "../../../../../sdk/positions";
 import { CREDIT_ERRORS } from "../../../../../sdk/tx";
 import type { CardFile } from "../../../../../sdk/card";
 import { POOLS, POOL_B, USDC, XLM, addActivity, poolLabel, useApp } from "../../../lib/app-context";
 import { short, walletName } from "../../../lib/wallet";
 import { getList, getSaved, openCard } from "../../../lib/saved";
+import { useSalaries, type Salary } from "../../../lib/salaries";
 import { CARD_KEY, localCard, persistCard } from "../../../lib/zk-card";
 import { HfBadge, Row, amt, hfText, useTx } from "../../../lib/ui";
 import type { SourceRail } from "../../../lib/payout";
 
+const NO_SALARY: Salary[] = [];
 const ROUTERS = deploy.credit.routers as Record<string, string>;
 const letter = (pool: string) => (pool === deploy.pools.A ? "A" : "B");
 
 interface SharedCard { vault: string; vs: VaultState; line: VaultLine; sponsor: string; spendable: bigint }
-interface Stream { vault: string; q: StreamQuote; sponsor: string; pool: string; minHf: bigint; shockBps: bigint; spendable: bigint }
 interface VaultView { risk: Risk; market: Market }
 
 /** Every active DelegatedCreditVault line issued to this wallet: on-chain events, remembered vaults and an optional ?vault= link. */
@@ -57,30 +58,6 @@ function useSharedCards(address: string, wanted: string | null, tick: number) {
   return { cards, loading };
 }
 
-/** Salary streams for this wallet: the pinned demo vault, vaults that registered this employee, and a ?stream= link. */
-function useStreams(address: string, wanted: string | null, tick: number) {
-  const [streams, setStreams] = useState<Stream[]>([]);
-  useEffect(() => {
-    if (!address) return;
-    let live = true;
-    (async () => {
-      const saved = await fetch(`/api/business/streams?employee=${address}`).then((r) => (r.ok ? r.json() : null)).then((j) => (j?.items ?? []).map((x: { vault_id: string }) => x.vault_id), () => []);
-      const out: Stream[] = [];
-      await Promise.all([...new Set<string>([deploy.streaming.vault, ...saved, ...(wanted ? [wanted] : [])])].map(async (vault) => {
-        try {
-          const [q, c] = await Promise.all([readStreamQuote(vault, address), readStreamConfig(vault)]);
-          if (!q.line.active) return;
-          const spendable = q.availableNow < q.vaultSafeCapacity ? q.availableNow : q.vaultSafeCapacity;
-          out.push({ vault, q, sponsor: c.sponsor, pool: c.pool, minHf: c.vault_min_stress_hf, shockBps: c.shock_bps, spendable });
-        } catch { /* no stream for this wallet on that vault */ }
-      }));
-      if (live) setStreams(out.sort((a, b) => (b.spendable > a.spendable ? 1 : -1)));
-    })();
-    return () => { live = false; };
-  }, [address, wanted, tick]);
-  return streams;
-}
-
 /** Position and prices of a credit vault, for the health estimate of a vault-funded payment. */
 function useVaultView(vault: string | null, pool: string, tick: number) {
   const [view, setView] = useState<VaultView | null>(null);
@@ -108,7 +85,7 @@ export function useSources(recipient: string, amount: bigint | null, after?: () 
   const [mErr, setMErr] = useState<string | null>(null);
   const tx = useTx(address, async () => { await load(); setTick((t) => t + 1); after?.(); });
   const { cards, loading: cardsLoading } = useSharedCards(address, wanted.vault, tick);
-  const streams = useStreams(address, wanted.stream, tick);
+  const streams = useSalaries(address, wanted.stream, tick) ?? NO_SALARY;
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);

@@ -7,6 +7,7 @@ import { depositsIn, type Deposit } from "../../../../sdk/seat";
 import deploy from "../../../cli/testnet.json";
 import { POOL_A, POOL_B, USDC, XLM, poolLabel, tokenName, useApp } from "../../lib/app-context";
 import { CreditAccount } from "../../lib/CreditAccount";
+import { MySalary } from "../../lib/MySalary";
 import { Icon } from "../../lib/icons";
 import { Odo, Skel, TokenLogo, amt } from "../../lib/ui";
 import { PROFILE_EVENT, cachedProfile } from "../../lib/profile";
@@ -135,6 +136,7 @@ export default function Overview() {
         </section>
       )}
       {isNew && <StartCard xlm={balances?.xlm} usdc={balances?.usdc} />}
+      <MySalary />
       <CreditAccount />
 
       <div className="grid2" style={{ marginTop: 4 }}>

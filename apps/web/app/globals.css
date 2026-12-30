@@ -375,6 +375,9 @@ html.dark .part { background: #18181d; }
 .part-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 @media (max-width: 1100px) { .part { grid-template-columns: 40px repeat(2, minmax(0, 1fr)) 104px; } .part .part-name { grid-column: 2 / 4; } .part > .btn { grid-row: 1; grid-column: 4; } .part .part-n { grid-column: span 2; } .part-panel { grid-row: auto; } .part.off .part-name { grid-column: 2; } .part.off > .btn { grid-column: 3; } }
 @media (max-width: 480px) { .part { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) 92px; padding: 14px; gap: 10px; } .part.off { grid-template-columns: 40px minmax(0, 1fr) 92px; } }
+/* Overview: my salary, earned behind and taken in front */
+.salary-bar { position: relative; height: 10px; margin: 2px 0 16px; border-radius: 99px; overflow: hidden; background: var(--color-line); }
+.salary-bar i { position: absolute; inset: 0 auto 0 0; background: rgb(106 92 224 / 0.45); transition: width 0.6s; } .salary-bar i.taken { background: #5a46d6; }
 /* Overview: savings and the way out of a pool */
 .leave-card { display: grid; gap: 20px; align-content: start; }
 .leave-say { display: grid; gap: 12px; justify-items: start; }

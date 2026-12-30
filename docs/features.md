@@ -83,7 +83,7 @@ Working abroad? Instead of sending cash home, give your family a limit for the m
 
 ### Run your company's money
 - **Payroll from a file:** upload CSV or Excel, the rows fill themselves, and `G…` wallets are paid together **in one signature** (up to 100 at a time) from your USDC.
-- **Salary streams:** pay that vests ledger by ledger against the company's credit. Nothing is borrowed until the employee draws. You can freeze or revoke a stream.
+- **Salary streams:** pay that vests ledger by ledger against the company's credit. Nothing is borrowed until the employee draws. You can freeze or revoke a stream. The employee sees **My salary** on the Overview: earned so far, taken, and a button to take the rest. A passkey wallet can run the payroll or be on it.
 - **Vendors and invoices:** pay only approved vendors, after a rule check.
 - **One statement:** payments, borrowing, interest, repayments and on-chain proof, as PDF, QuickBooks CSV, Tally CSV or an auditor link.
 
