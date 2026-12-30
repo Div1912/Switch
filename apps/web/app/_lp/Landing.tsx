@@ -160,7 +160,7 @@ export default function Landing() {
             <p><b>You sign.</b> What you hold, and the most you would give up. It names no buyer and costs nothing.</p>
             <p><b>The discount rises from zero.</b> The first buyer who finds it worth it takes it.</p>
             <p><b>You trade places.</b> Their money goes to you and your savings go to them, in one transaction.</p>
-            <p><b>Who buys?</b> Someone who was going to save there anyway. They get the same savings for less.</p>
+            <p><b>Who buys?</b> Someone who was going to save there anyway. They get the same savings for less. At 1% off, 10,000 USDC of savings costs 9,900. That is 77 days of interest at the main Blend pool&apos;s rate on Dec 30, on day one.</p>
             <p><Link href="/offer">Make an offer on Testnet</Link></p>
           </div>
           <LiveCash />

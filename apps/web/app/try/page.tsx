@@ -56,9 +56,9 @@ export default function Try() {
           <p className="muted" style={{ margin: 0 }}>You are the saver. Ask the pool for your money. When it says no, leave anyway.</p>
         </div>
         <SaverDemo log />
-        <p className="muted" style={{ margin: 0 }}>
-          We also play the big borrower and the buyer, each with its own test account. The accounts are made in your browser, Friendbot pays the
-          test XLM, and the test money goes back to the pools at the end. If you close the page early, our server uses those test accounts once to return it. Same run from a terminal: <span className="mono">npm install &amp;&amp; npm run demo:seat</span>.
+        <p className="muted" style={{ margin: 0, maxWidth: 660 }}>
+          We also play the big borrower and the buyer, each with its own test account made in your browser. The test money goes back to the
+          pools at the end, even if you close the page. In a terminal: <span className="mono" style={{ whiteSpace: "nowrap" }}>npm run demo:seat</span>.
           See <Link href="/leave">how much cash is ready on Mainnet</Link>.
         </p>
         <section className="card" style={{ display: "grid", gap: 10, justifyItems: "start" }}>

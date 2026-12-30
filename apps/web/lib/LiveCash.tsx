@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 // loads, or if Mainnet cannot be read, it shows the dated figures below.
 type Place = { id: string; saved: string; cash: string };
 type Snap = { ledger: number; places: Place[] };
-const DATED: Snap = { ledger: 66195224, places: [{ id: "earn", saved: "372082790000000", cash: "14897360000000" }, { id: "blend", saved: "272761380000000", cash: "34843740000000" }] };
+const DATED: Snap = { ledger: 66261907, places: [{ id: "earn", saved: "379658670475945", cash: "22242284575945" }, { id: "blend", saved: "283145889076976", cash: "45060539566526" }] };
 const NAMES: Record<string, string> = { earn: "earnUSDC vault", blend: "Main Blend pool" };
 const millions = (v: string) => `$${(Number(BigInt(v)) / 1e13).toFixed(1)}M`;
 
@@ -19,7 +19,7 @@ export function LiveCash() {
   const { ledger, places } = s ?? DATED;
   return (
     <div className="l-fee-out">
-      <div className="l-mono" style={{ color: "var(--ink-2)" }}>{s ? "Live from Stellar Mainnet" : "Stellar Mainnet, Dec 26"} · ledger {ledger.toLocaleString("en-US")}</div>
+      <div className="l-mono" style={{ color: "var(--ink-2)" }}>{s ? "Live from Stellar Mainnet" : "Stellar Mainnet, Dec 30"} · ledger {ledger.toLocaleString("en-US")}</div>
       {places.filter((p) => NAMES[p.id]).map((p) => (
         <div key={p.id}>
           <div className="l-rows"><div className="r"><span>{NAMES[p.id]}: saved</span><span>{millions(p.saved)}</span></div><div className="r"><span>Cash ready to pay it out</span><span>{millions(p.cash)}</span></div></div>

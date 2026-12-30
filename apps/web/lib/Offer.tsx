@@ -186,6 +186,7 @@ export function TakeOffer({ text }: { text: string }) {
           <table className="cmp wide"><tbody>
             <tr><td>You get</td><td>{num(o.amount)} {token} in {POOLS[o.door.place]}</td></tr>
             <tr><td>You pay now</td><td>{quote ? `${num(quote.price)} ${token}, ${less(quote)}% less` : "not open now"}</td></tr>
+            {quote && <tr><td>You gain</td><td>{num(quote.value - quote.price)} {token}, on top of the interest from here on</td></tr>}
             <tr><td>The discount</td><td>rises to {o.maxDiscountBps / 100}%, unless someone takes it first</td></tr>
             <tr><td>Seller</td><td className="mono">{o.seller.slice(0, 6)}…{o.seller.slice(-4)}</td></tr>
           </tbody></table>

@@ -126,7 +126,7 @@ export function SaverDemo({ log = false, own = "/offer" }: { log?: boolean; own?
         )}
         {stage === "left" && left && (
           <div className="sd-note ok">
-            <b>You left with {usdc(left.received)} USDC.</b> A buyer paid you and took over your savings.{" "}
+            <b>You left with {usdc(left.received)} USDC.</b> A buyer paid that for your 200 USDC of savings, which are now theirs.{" "}
             {left.cashAfter === left.cashBefore ? "The pool paid nothing." : ""}
           </div>
         )}
