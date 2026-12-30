@@ -21,7 +21,7 @@ jobs:
       - run: npm run web:build
       - name: A throwaway fee payer, funded with test XLM
         run: |
-          node -e 'const {Keypair}=require("@stellar/stellar-sdk");const k=Keypair.random();require("fs").appendFileSync(process.env.GITHUB_ENV,"SWITCH_RELAYER_SECRET="+k.secret()+"\n");fetch("https://friendbot.stellar.org/?addr="+k.publicKey()).then(r=>{if(!r.ok)process.exit(1)})'
+          node -e 'const {Keypair}=require("@stellar/stellar-sdk");const k=Keypair.random();console.log("::add-mask::"+k.secret());require("fs").appendFileSync(process.env.GITHUB_ENV,"SWITCH_RELAYER_SECRET="+k.secret()+"\n");fetch("https://friendbot.stellar.org/?addr="+k.publicKey()).then(r=>{if(!r.ok)process.exit(1)})'
       - run: (npx next start apps/web -p 3000 > server.log 2>&1 &) ; sleep 8
       - run: node screens.mjs
         working-directory: scripts/passkey

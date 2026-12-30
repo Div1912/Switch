@@ -13,7 +13,7 @@ const tag = Date.now().toString(36).slice(-6).replace(/[l1i0o5]/g, "x");
 async function person(name, label, viewport) {
   const ctx = await browser.newContext({ viewport, permissions: ["clipboard-read", "clipboard-write"] });
   const page = await ctx.newPage();
-  page.setDefaultTimeout(90_000);
+  page.setDefaultTimeout(60_000);
   page.on("pageerror", (e) => console.log(`[${label}] page error`, e.message));
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("WebAuthn.enable");
@@ -135,9 +135,12 @@ await step(a, "Pay shows plain names and the full address", async () => {
   await a.page.getByPlaceholder("Type a name, an ID or paste an address").fill(b.name);
   await a.page.locator(".ids-row").first().click();
   await a.page.locator(".pay-recip .mono").waitFor();
-  const t = await a.page.locator("main").last().innerText();
+  const t = await a.page.locator("body").innerText();
   if (/\bV[2-5]\b/.test(t)) throw new Error("a V label is still there");
+  await field(a, "Amount to pay").fill("1.5");
   await shot(a, "13-pay");
+  await a.page.getByRole("button", { name: /Pay with passkey/ }).click();
+  await a.page.getByText("Payment confirmed").waitFor({ timeout: 120_000 });
 });
 for (const [path, file] of [["/app/switch", "14-switch"], ["/app/repay", "15-repay"], ["/app/business", "16-business"], ["/app/fund", "17-fund-passkey"], ["/app/activity", "18-activity"], ["/app/proof", "19-proof"]]) await step(a, `${path} opens`, async () => { await go(a, path); await a.page.locator("h1").first().waitFor(); await a.page.waitForTimeout(3000); await shot(a, file); });
 await step(a, "dark theme overview", async () => { await a.page.evaluate(() => document.documentElement.classList.add("dark")); await go(a, "/app"); await a.page.locator(".pos").first().waitFor(); await a.page.evaluate(() => document.documentElement.classList.add("dark")); await shot(a, "20-overview-dark"); });
