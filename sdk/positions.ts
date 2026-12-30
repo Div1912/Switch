@@ -37,9 +37,20 @@ const NULL_ACCOUNT = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 export const SCALAR_7 = 10_000_000n;
 export const SCALAR_12 = 1_000_000_000_000n;
 
+// One screen asks for the same pool settings and prices many times over. These answers are shared for a few seconds, so
+// the public RPC gets far fewer calls. Balances, loans and pool cash are never shared: they are always read again.
+const SHARE_MS: Record<string, number> = { get_config: 15_000, get_reserve_list: 60_000, lastprice: 10_000 };
+const shared = new Map<string, { at: number; answer: Promise<{ value: unknown; ledger: number }> }>();
 /** Read-only contract call via simulation. Returns the native value and the ledger it was read at. */
 export function read<T>(contractId: string, fn: string, ...args: xdr.ScVal[]): Promise<{ value: T; ledger: number }> {
-  return readOn<T>(NET, contractId, fn, ...args);
+  const keep = SHARE_MS[fn];
+  if (!keep) return readOn<T>(NET, contractId, fn, ...args);
+  const key = [contractId, fn, ...args.map((a) => a.toXDR("base64"))].join(), had = shared.get(key);
+  if (had && Date.now() - had.at < keep) return had.answer as Promise<{ value: T; ledger: number }>;
+  const answer = readOn<T>(NET, contractId, fn, ...args);
+  shared.set(key, { at: Date.now(), answer });
+  answer.catch(() => shared.delete(key)); // a failed read is asked again
+  return answer;
 }
 
 /** The same read on a given network (used for the Mainnet views). */
@@ -84,8 +95,9 @@ export async function getPosition(pool: string, owner: string): Promise<Position
   ]);
   const used = new Set([...Object.keys(raw.collateral), ...Object.keys(raw.liabilities)].map(Number));
   const lines: Line[] = [];
-  for (const index of [...used].sort((a, b) => a - b)) {
-    const r = await getReserve(pool, list[index]);
+  const order = [...used].sort((a, b) => a - b), reserves = await Promise.all(order.map((index) => getReserve(pool, list[index])));
+  for (const [i, index] of order.entries()) {
+    const r = reserves[i];
     const b = BigInt(raw.collateral[index] ?? 0n);
     const d = BigInt(raw.liabilities[index] ?? 0n);
     lines.push({

@@ -25,10 +25,12 @@ async function call(path: string, init?: RequestInit) {
 const submit = (func: xdr.HostFunction, auth: (xdr.SorobanAuthorizationEntry | string)[]): Promise<{ hash: string }> =>
   call("/api/passkey", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ func: func.toXDR("base64"), auth: auth.map((a) => (typeof a === "string" ? a : a.toXDR("base64"))) }) });
 
+let known: string | null = null; // it does not change while the app is open
 export async function relayer(): Promise<string> {
+  if (known) return known;
   const j = await call("/api/passkey");
   if (!j.available) throw new Error("Passkey wallets are not set up on this server yet.");
-  return j.relayer;
+  return (known = j.relayer as string);
 }
 
 /** Create a passkey and deploy the smart wallet it controls. `where` picks this device or a phone. */

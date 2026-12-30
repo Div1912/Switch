@@ -14,6 +14,8 @@ const DEPLOYED: [string, string, string][] = [
   // Some of these were deployed from earlier builds of the same contracts and are listed as DIFFERENT.
   ["SwitchRouter (v4)", deploy.router, "switch_router"],
   ["FlashReceiver", deploy.receiver, "flash_receiver"],
+  ["SwitchRouter, B to A", deploy.routes[1].router, "switch_router"],
+  ["FlashReceiver, B to A", deploy.routes[1].receiver!, "flash_receiver"],
   ["PriceGuard", deploy.priceGuard.contract, "price_guard"],
   ["MoveGuard", deploy.moveGuard.contract, "move_guard"],
   ["Reflector adapter", deploy.oracle.adapter, "reflector_adapter"],

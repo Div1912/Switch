@@ -5,7 +5,7 @@ import {
   DEFAULT_STRESS, quotePay, quoteRepay, readMarket, readRisk, tokenBalance,
   type Market, type PricedLine, type RepayInput, type RepayQuote, type Risk, type Stress,
 } from "./credit";
-import { NET, addr, parseUnits, read, server } from "./positions";
+import { NET, addr, parseUnits, read, server, steady } from "./positions";
 
 /** What the vault pins at deploy (get_config). */
 export interface VaultConfig {
@@ -205,6 +205,13 @@ export const deployVaultOp = (owner: string, wasmHash: string, template: VaultCo
   Operation.createCustomContract({ ...vaultSlot(owner, deployer), wasmHash: Buffer.from(wasmHash, "hex"), constructorArgs: [vaultConfigScVal({ ...template, sponsor: owner })] });
 /** True when the owner's vault already exists on chain. */
 export const vaultExists = (vault: string): Promise<boolean> => read(vault, "get_config").then(() => true, () => false);
+const instanceKey = (id: string) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(id).toScAddress(), key: xdr.ScVal.scvLedgerKeyContractInstance(), durability: xdr.ContractDataDurability.persistent }));
+/** Which of these contracts exist, asked in one request. */
+export async function contractsExist(ids: string[]): Promise<boolean[]> {
+  const keys = ids.map(instanceKey), r = await steady(() => server().getLedgerEntries(...keys));
+  const found = new Set(r.entries.map((e) => e.key.toXDR("base64")));
+  return keys.map((k) => found.has(k.toXDR("base64")));
+}
 
 // ---------- finding and reading lines from chain events ----------
 const EVENT_WINDOW = 9_000;
@@ -235,8 +242,7 @@ const hex = (h: any): string => Buffer.from(typeof h?.toXDR === "function" ? h.t
 /** True when the contract is an instance of the pinned vault WASM (so a lookalike contract cannot show a fake card). */
 export async function vaultIsPinned(vault: string, wasmHash: string): Promise<boolean> {
   try {
-    const key = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(vault).toScAddress(), key: xdr.ScVal.scvLedgerKeyContractInstance(), durability: xdr.ContractDataDurability.persistent }));
-    const r = await server().getLedgerEntries(key);
+    const r = await server().getLedgerEntries(instanceKey(vault));
     // The SDK exposes these either as getters or as properties depending on the XDR build, so accept both.
     const get = (o: any, k: string): any => (typeof o?.[k] === "function" ? o[k]() : o?.[k]); // eslint-disable-line @typescript-eslint/no-explicit-any
     const ex = get(get(get(get(r.entries[0]?.val, "contractData"), "val"), "instance"), "executable");

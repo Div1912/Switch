@@ -19,10 +19,12 @@ const POOL_A = deploy.pools.A;
 const POOL_B = deploy.pools.B;
 // Replace raw contract IDs in messages with readable names.
 const pretty = (t: string) => Object.entries(deploy.assets).reduce((acc, [k, v]) => acc.split(v).join(k), t);
+const BACK = deploy.routes.find((r) => r.source === POOL_B && r.dest === POOL_A)!.router; // the same router code, deployed with the pools the other way round
+type Side = "a" | "b";
 const poolLabel = (id: string) => (id === POOL_A ? "Pool A" : id === POOL_B ? "Pool B" : short(id));
 const name = (id: string) => Object.entries(deploy.assets).find(([, v]) => v === id)?.[0] ?? short(id);
 const KNOWN: Record<string, string> = {
-  [deploy.router]: "SwitchRouter", [POOL_A]: "Pool A", [POOL_B]: "Pool B",
+  [deploy.router]: "SwitchRouter", [BACK]: "SwitchRouter", [POOL_A]: "Pool A", [POOL_B]: "Pool B",
   ...Object.fromEntries(Object.entries(deploy.assets).map(([k, v]) => [v, `${k} token`])),
 };
 // "CBBJ…LBMQ.migrate" -> "SwitchRouter.migrate"
@@ -48,6 +50,12 @@ const pendingKey = (a: string) => `switch:pending:${a}`;
 export default function SwitchScreen() {
   const { address, snap, risk, loadErr, load: loadAll, radar, sponsor } = useApp();
   const hfA = risk.a?.health.hf ?? null;
+  // Which pool the loan leaves. Until you choose, it is the pool that holds a loan, Pool A first.
+  const [picked, setPicked] = useState<Side | null>(() => ({ A: "a", B: "b" } as Record<string, Side>)[new URLSearchParams(window.location.search).get("from") ?? ""] ?? null);
+  const hasDebt = (s: Side) => !!snap?.[s].lines.some((l) => l.debt > 0n);
+  const src: Side = picked ?? (!hasDebt("a") && hasDebt("b") ? "b" : "a"), dst: Side = src === "a" ? "b" : "a";
+  const SRC = src === "a" ? POOL_A : POOL_B, from = poolLabel(SRC);
+  const hfS = risk[src]?.health.hf ?? null;
   const [route, setRoute] = useState<RouteCheck | null>(null);
   const [auth, setAuth] = useState<string[] | null>(null);
   const [checking, setChecking] = useState(false);
@@ -64,7 +72,9 @@ export default function SwitchScreen() {
   useEffect(() => { if (receipt) setTab(3); }, [receipt]);
   const [minHfText, setMinHfText] = useState(fmt(DEFAULT_MIN_HF, 7).slice(0, -5));
   const [maxDebtText, setMaxDebtText] = useState("");
-  const [dest, setDest] = useState<{ pool: string; router: string }>({ pool: POOL_B, router: deploy.router });
+  const [chosen, setDest] = useState<{ pool: string; router: string } | null>(null);
+  const dest = chosen ?? (src === "a" ? { pool: POOL_B, router: deploy.router } : { pool: POOL_A, router: BACK });
+  const to = poolLabel(dest.pool);
   const [cmp, setCmp] = useState<{ found: number; sourceApy: bigint; list: Candidate[] } | null>(null);
   const [comparing, setComparing] = useState(false);
   const [cmpErr, setCmpErr] = useState<string | null>(null);
@@ -76,9 +86,9 @@ export default function SwitchScreen() {
   useEffect(() => { if (sponsor?.available) setSponsorOn(true); }, [sponsor]);
   const [sponsorErr, setSponsorErr] = useState<string | null>(null);
 
-  const srcQuote = snap ? quoteFromPosition(snap.a) : null;
+  const quoteA = snap ? quoteFromPosition(snap.a) : null; // the auto-protect rules watch Pool A
   useEffect(() => {
-    if (srcQuote && typeof srcQuote !== "string") poolRates(POOL_A, srcQuote.debtAsset, srcQuote.collAsset).then((r) => setSrcApy(r.borrowApy)).catch(() => {});
+    if (quoteA && typeof quoteA !== "string") poolRates(POOL_A, quoteA.debtAsset, quoteA.collAsset).then((r) => setSrcApy(r.borrowApy)).catch(() => {});
   }, [snap]); // eslint-disable-line react-hooks/exhaustive-deps
   const load = useCallback(async (_owner?: string) => loadAll(), [loadAll]);
 
@@ -112,17 +122,17 @@ export default function SwitchScreen() {
     waitForTx(p, setStatus).then((r) => finish(address, r, null));
   }, [address, finish]);
 
-  const quote: Quote | string | null = snap ? quoteFromPosition(snap.a) : null;
+  const quote: Quote | string | null = snap ? quoteFromPosition(snap[src]) : null;
   const q = quote && typeof quote !== "string" ? quote : null;
   const minHf = parseUnits(minHfText, 7);
   // Total debt-asset liability on the destination after the move includes what you already owe there.
-  const existingDest = q && snap && dest.pool === POOL_B ? (snap.b.lines.find((l) => l.asset === q.debtAsset)?.debt ?? 0n) : 0n;
+  const existingDest = q && snap && dest.pool === (dst === "a" ? POOL_A : POOL_B) ? (snap[dst].lines.find((l) => l.asset === q.debtAsset)?.debt ?? 0n) : 0n;
   const maxDebt = maxDebtText.trim() === "" ? undefined : parseUnits(maxDebtText, q?.debtDecimals ?? 7) ?? -1n;
   const guardErr = minHf === null ? "Min health factor must be a number like 1.25"
     : maxDebt === -1n ? "Max debt must be a number" : q && maxDebt !== undefined && maxDebt < q.repay ? `Max debt must be at least R (${fmt(q.repay, q.debtDecimals)})` : null;
   const intent: MigrationIntent | null =
     address && q && !guardErr
-      ? withGuards({ borrower: address, source_pool: POOL_A, dest_pool: dest.pool, repay_cap: q.repay, withdraw_cap: q.withdraw, deposit: q.deposit }, snap!.a.ledger, { minHf: minHf!, maxDestDebt: maxDebt ?? q.repay + existingDest + (q.repay + existingDest) / 1000n + 1000n })
+      ? withGuards({ borrower: address, source_pool: SRC, dest_pool: dest.pool, repay_cap: q.repay, withdraw_cap: q.withdraw, deposit: q.deposit }, snap![src].ledger, { minHf: minHf!, maxDestDebt: maxDebt ?? q.repay + existingDest + (q.repay + existingDest) / 1000n + 1000n })
       : null;
 
   async function runCompare() {
@@ -130,7 +140,7 @@ export default function SwitchScreen() {
     setComparing(true); setCmpErr(null);
     try {
       const found = await discoverPools({ ...deploy.discovery, known: Object.values(deploy.pools) });
-      const r = await comparePools({ source: snap.a, quote: q, candidates: found, routers: deploy.routes, priceOracle: deploy.oracle.adapter, feeStroops: BigInt(deploy.feeStroops), xlmAsset: deploy.assets.XLM });
+      const r = await comparePools({ source: snap[src], quote: q, candidates: found, routers: deploy.routes, priceOracle: deploy.oracle.adapter, feeStroops: BigInt(deploy.feeStroops), xlmAsset: deploy.assets.XLM });
       setCmp({ found: found.length, sourceApy: r.source.borrowApy, list: r.candidates });
     } catch (e) {
       setCmpErr((e as Error).message.split("\n")[0]);
@@ -175,7 +185,7 @@ export default function SwitchScreen() {
         (p) => localStorage.setItem(pendingKey(address), JSON.stringify(p)), sponsored ? viaSponsor : undefined);
       await finish(address, r, before);
       if (r.status === "confirmed") {
-        addActivity(address, { hash: r.hash, kind: "switch", at: Date.now(), note: "Moved loan Pool A → destination" });
+        addActivity(address, { hash: r.hash, kind: "switch", at: Date.now(), note: `Moved loan ${from} → ${to}` });
       }
     } catch (e) {
       // Thrown before submission (simulation failed, signing cancelled, or sponsor refused): nothing was sent.
@@ -189,7 +199,10 @@ export default function SwitchScreen() {
   const ready = !!route && route.blockReasons.length === 0 && !!auth;
   const running = status === "simulating" || status === "signing" || status === "submitted";
   const resetRoute = () => { setRoute(null); setAuth(null); setConsent(false); };
-  const evalP = policy ? evaluatePolicy(policy, { hf: hfA, sourceBorrowApy: srcApy, sourceSignals: radar?.a ?? [] }, cmp?.list ?? []) : null;
+  function pickSource(s: Side) {
+    setPicked(s); setDest(null); setCmp(null); setCmpErr(null); setCheckErr(null); setMaxDebtText(""); setRunErr(null); setStatus(null); setReceipt(null); resetRoute(); setTab(0);
+  }
+  const evalP = policy ? evaluatePolicy(policy, { hf: hfA, sourceBorrowApy: srcApy, sourceSignals: radar?.a ?? [] }, src === "a" ? cmp?.list ?? [] : []) : null;
   function savePolicyForm(next?: Partial<RescuePolicy>) {
     if (!policy) return;
     const t = parseUnits(policyText.triggerHf, 7), m = parseUnits(policyText.minHfAfter, 7), x = parseUnits(policyText.maxApy, 5);
@@ -208,12 +221,12 @@ export default function SwitchScreen() {
 
   return (
     <>
-      <PageHead title="Move a loan" sub="Move your whole loan from Pool A to Pool B in one transaction. Moves go in this direction only for now. Run a safety check, then sign once." />
+      <PageHead title="Move a loan" sub="Move your whole loan to the other pool in one transaction, and back again when that suits you. Run a safety check, then sign once." />
       <Stepper steps={["Choose pool", "Safety check", "Review and sign", "Receipt", "Auto-protect"]} tab={tab} onTab={setTab}
         done={[!!q && !!route, !!route && route.blockReasons.length === 0, !!receipt && receipt.r.status === "confirmed", !!receipt, false]} />
-          {radar && worst(radar.a) === "alert" && q && (
+          {radar && worst(radar[src]) === "alert" && q && (
             <div className="alert alert-bad evac">
-              <span><b>Risk monitor:</b> Pool A shows risk ({radar.a.filter((x) => x.level === "alert").map((x) => x.label).join(", ")}). Run a safety check to move your loan to Pool B.</span>
+              <span><b>Risk monitor:</b> {from} shows risk ({radar[src].filter((x) => x.level === "alert").map((x) => x.label).join(", ")}). Run a safety check to move your loan to {to}.</span>
               <button className="btn btn-primary btn-sm" onClick={runChecks} disabled={!intent || checking || running}>Run safety check</button>
             </div>
           )}
@@ -222,22 +235,25 @@ export default function SwitchScreen() {
           {/* 1. Position */}
           <section className="card">
             <div className="card-head">
-              <h2>Your position on Pool A</h2>
+              <h2>Your position on {from}</h2>
               <button className="btn btn-ghost btn-sm" onClick={() => load(address)}>Refresh</button>
+            </div>
+            <div className="chips" role="group" aria-label="Move the loan from" style={{ marginBottom: 14 }}>
+              {(["a", "b"] as const).map((s) => <button key={s} type="button" className="chip" aria-pressed={src === s} disabled={running || checking} onClick={() => pickSource(s)}>{s === "a" ? "Pool A to Pool B" : "Pool B to Pool A"}</button>)}
             </div>
             {loadErr && <div className="alert alert-bad">{loadErr}</div>}
             {!snap ? <div className="empty">Loading position…</div> : (
               <>
                 <div className="stats">
-                  <Stat label="Debt" lines={snap.a.lines.filter((l) => l.debt > 0n).map((l) => [fmt(l.debt, l.decimals), name(l.asset)])} />
-                  <Stat label="Collateral" lines={snap.a.lines.filter((l) => l.collateral > 0n).map((l) => [fmt(l.collateral, l.decimals), name(l.asset)])} />
-                  <Stat label="Health factor" lines={hfA === null ? [] : [[fmt(hfA, 7).slice(0, -3), ""]]} />
+                  <Stat label="Debt" lines={snap[src].lines.filter((l) => l.debt > 0n).map((l) => [fmt(l.debt, l.decimals), name(l.asset)])} />
+                  <Stat label="Collateral" lines={snap[src].lines.filter((l) => l.collateral > 0n).map((l) => [fmt(l.collateral, l.decimals), name(l.asset)])} />
+                  <Stat label="Health factor" lines={hfS === null ? [] : [[fmt(hfS, 7).slice(0, -3), ""]]} />
                 </div>
                 <p className="muted num" style={{ fontSize: 13, margin: "12px 0 0" }}>
-                  As of ledger {snap.a.ledger}. Pool B now: {snap.b.lines.length === 0 ? "no position" :
-                    snap.b.lines.map((l) => `${l.debt > 0n ? `debt ${fmt(l.debt, l.decimals)} ` : ""}${l.collateral > 0n ? `collateral ${fmt(l.collateral, l.decimals)} ` : ""}${name(l.asset)}`).join(", ")}.
+                  As of ledger {snap[src].ledger}. {poolLabel(dst === "a" ? POOL_A : POOL_B)} now: {snap[dst].lines.length === 0 ? "no position" :
+                    snap[dst].lines.map((l) => `${l.debt > 0n ? `debt ${fmt(l.debt, l.decimals)} ` : ""}${l.collateral > 0n ? `collateral ${fmt(l.collateral, l.decimals)} ` : ""}${name(l.asset)}`).join(", ")}.
                 </p>
-                {typeof quote === "string" && <div className="alert alert-warn">Nothing to move from Pool A: {quote}.{snap.b.lines.some((l) => l.debt > 0n) ? " Your loan is already in Pool B." : ""}</div>}
+                {typeof quote === "string" && <div className="alert alert-warn">Nothing to move from {from}: {quote}.{hasDebt(dst) ? ` Your loan is in ${poolLabel(dst === "a" ? POOL_A : POOL_B)}.` : ""}</div>}
               </>
             )}
           </section>
@@ -251,7 +267,7 @@ export default function SwitchScreen() {
             {cmpErr && <div className="alert alert-bad">{cmpErr}</div>}
             {!cmp ? <div className="empty">Finds Blend pools that list your assets and ranks them by yearly savings after fees.</div> : (
               <>
-                <p className="muted num" style={{ fontSize: 13, margin: "0 0 10px" }}>{cmp.found} pools found. You pay {pctText(cmp.sourceApy)} borrow APY on Pool A now.</p>
+                <p className="muted num" style={{ fontSize: 13, margin: "0 0 10px" }}>{cmp.found} pools found. You pay {pctText(cmp.sourceApy)} borrow APY on {from} now.</p>
                 <table className="ba num cmp">
                   <thead><tr><th></th><th>Pool</th><th>Borrow APY after</th><th>Collateral APY</th><th>Savings / yr</th><th>Cost</th><th>Break-even</th></tr></thead>
                   <tbody>
@@ -282,17 +298,17 @@ export default function SwitchScreen() {
           {/* 2. Route check */}
           <section className="card">
             <div className="card-head">
-              <h2>Safety check: Pool A → Pool B</h2>
+              <h2>Safety check: {from} → {to}</h2>
               <button className="btn btn-primary btn-sm" onClick={runChecks} disabled={!intent || checking || running}>
                 {checking ? "Checking…" : route ? "Check again" : "Run checks"}
               </button>
             </div>
             {q && (
               <div className="guards">
-                <label>Lowest health factor allowed on Pool B
+                <label>Lowest health factor allowed on {to}
                   <input className="num" value={minHfText} onChange={(e) => { setMinHfText(e.target.value); resetRoute(); }} />
                 </label>
-                <label>Highest debt allowed on Pool B ({name(q.debtAsset)}), empty = R + what you owe there
+                <label>Highest debt allowed on {to} ({name(q.debtAsset)}), empty = R + what you owe there
                   <input className="num" value={maxDebtText} placeholder={fmt(q.repay + existingDest + (q.repay + existingDest) / 1000n + 1000n, q.debtDecimals)} onChange={(e) => { setMaxDebtText(e.target.value); resetRoute(); }} />
                 </label>
               </div>
@@ -305,11 +321,11 @@ export default function SwitchScreen() {
                 <ul className="checks num">
                   {route.oracle.map((o) => (
                     <Check key={o.asset} ok={o.ageSec !== null && o.ageSec <= 1800n && o.price > 0n}
-                      label={`${name(o.asset)} price feed on Pool B`} value={o.ageSec === null ? "missing" : `${fmt(o.price, 7)} · ${o.ageSec}s old`} />
+                      label={`${name(o.asset)} price feed on ${to}`} value={o.ageSec === null ? "missing" : `${fmt(o.price, 7)} · ${o.ageSec}s old`} />
                   ))}
-                  <Check ok={route.available >= q.repay && route.utilAfter <= route.maxUtil} label="Pool B liquidity"
+                  <Check ok={route.available >= q.repay && route.utilAfter <= route.maxUtil} label={`${to} liquidity`}
                     value={`${fmt(route.available, q.debtDecimals)} ${name(q.debtAsset)} free · util after ${pct(route.utilAfter)} (max ${pct(route.maxUtil)})`} />
-                  <Check ok={intent !== null && route.hf >= intent.min_hf && route.hf > 1_0000100n} label="Your health factor on Pool B after" value={`${fmt(route.hf, 7).slice(0, -3)} (your min ${minHfText})`} />
+                  <Check ok={intent !== null && route.hf >= intent.min_hf && route.hf > 1_0000100n} label={`Your health factor on ${to} after`} value={`${fmt(route.hf, 7).slice(0, -3)} (your min ${minHfText})`} />
                 </ul>
                 {route.blockReasons.length > 0 && (
                   <div className="alert alert-bad"><b>Blocked.</b> {pretty(route.blockReasons.join(" · "))}</div>
@@ -326,23 +342,23 @@ export default function SwitchScreen() {
             {!ready || !q || !intent ? <div className="empty">Run the safety check first. Review appears when every check passes.</div> : (
               <>
                 <dl className="kv num">
-                  <dt>From</dt><dd>Pool A <span className="mono">{POOL_A}</span></dd>
-                  <dt>To</dt><dd>Pool B <span className="mono">{POOL_B}</span></dd>
+                  <dt>From</dt><dd>{from} <span className="mono">{SRC}</span></dd>
+                  <dt>To</dt><dd>{to} <span className="mono">{dest.pool}</span></dd>
                   <dt>Debt token</dt><dd>{name(q.debtAsset)} <span className="mono">{q.debtAsset}</span></dd>
                   <dt>Collateral token</dt><dd>{name(q.collAsset)} <span className="mono">{q.collAsset}</span></dd>
-                  <dt>Repay on A (R)</dt><dd>{fmt(q.repay, q.debtDecimals)} {name(q.debtAsset)} <span className="muted">(debt + 0.1% buffer, extra is refunded to you)</span></dd>
-                  <dt>Withdraw from A (W)</dt><dd>{fmt(q.withdraw, q.collDecimals)} {name(q.collAsset)}</dd>
-                  <dt>Deposit to B (S)</dt><dd>{fmt(q.deposit, q.collDecimals)} {name(q.collAsset)}</dd>
-                  <dt>New debt on B</dt><dd>{fmt(q.repay, q.debtDecimals)} {name(q.debtAsset)} at most</dd>
-                  <dt>Min health factor</dt><dd>{fmt(intent.min_hf, 7).slice(0, -3)} on Pool B after, enforced by the contract</dd>
-                  <dt>Max debt on B</dt><dd>{fmt(intent.max_dest_debt, q.debtDecimals)} {name(q.debtAsset)}, enforced by the contract</dd>
+                  <dt>Repay on {from} (R)</dt><dd>{fmt(q.repay, q.debtDecimals)} {name(q.debtAsset)} <span className="muted">(debt + 0.1% buffer, extra is refunded to you)</span></dd>
+                  <dt>Withdraw from {from} (W)</dt><dd>{fmt(q.withdraw, q.collDecimals)} {name(q.collAsset)}</dd>
+                  <dt>Deposit to {to} (S)</dt><dd>{fmt(q.deposit, q.collDecimals)} {name(q.collAsset)}</dd>
+                  <dt>New debt on {to}</dt><dd>{fmt(q.repay, q.debtDecimals)} {name(q.debtAsset)} at most</dd>
+                  <dt>Min health factor</dt><dd>{fmt(intent.min_hf, 7).slice(0, -3)} on {to} after, enforced by the contract</dd>
+                  <dt>Max debt on {to}</dt><dd>{fmt(intent.max_dest_debt, q.debtDecimals)} {name(q.debtAsset)}, enforced by the contract</dd>
                   <dt>Expiry</dt><dd>Contract rejects it after ledger {intent.expiry_ledger}. Collateral approval is exactly S and is used up in the same transaction.</dd>
                 </dl>
                 <p className="muted" style={{ fontSize: 13, margin: "16px 0 6px" }}>Your signature covers exactly these calls (from simulation):</p>
                 <pre className="tree">{auth!.map(labelAuth).join("\n")}</pre>
                 <label className="consent">
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                  <span>I understand SWITCH is unaudited Testnet software, and I authorize this exact migration from Pool A to Pool B.</span>
+                  <span>I understand SWITCH is unaudited Testnet software, and I authorize this exact migration from {from} to {to}.</span>
                 </label>
               </>
             )}
@@ -445,7 +461,7 @@ export default function SwitchScreen() {
               {evalP?.triggered && (
                 <div className="alert alert-warn">
                   <b>Rules triggered:</b> {evalP.reasons.join(" · ")}.{" "}
-                  {!cmp ? <button className="btn btn-ghost btn-sm" onClick={runCompare} disabled={!q || comparing}>Find a pool</button>
+                  {src !== "a" ? <button className="btn btn-ghost btn-sm" onClick={() => pickSource("a")}>Look at Pool A</button> : !cmp ? <button className="btn btn-ghost btn-sm" onClick={runCompare} disabled={!q || comparing}>Find a pool</button>
                     : evalP.pick ? <button className="btn btn-primary btn-sm" onClick={prepareRescue}>Prepare move to {poolLabel(evalP.pick.rates.pool)}</button>
                     : <span>No pool meets your rules{evalP.rejected[0] ? ` (${poolLabel(evalP.rejected[0].pool)}: ${pretty(evalP.rejected[0].why)})` : ""}.</span>}
                 </div>
