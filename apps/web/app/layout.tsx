@@ -26,8 +26,8 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SWITCH: leave a pool that has no cash",
-  description: "Hand your savings to a buyer in one transaction, or move a whole Blend loan. Stellar Testnet. Unaudited.",
+  title: "SWITCH: borrow once, do everything with it",
+  description: "Move a Blend loan, pay anyone, share credit, run payroll, and leave a pool that has no cash. Stellar Testnet. Unaudited.",
 };
 
 const THEME_INIT = `(function(){try{localStorage.removeItem("switch-theme");var t=sessionStorage.getItem("switch-theme");var d=t==="dark";if(d){document.documentElement.classList.add("dark");document.documentElement.dataset.theme="dark";}else{document.documentElement.classList.remove("dark");document.documentElement.dataset.theme="light";}}catch(e){document.documentElement.classList.remove("dark");document.documentElement.dataset.theme="light";}})();`;
