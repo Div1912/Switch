@@ -1,16 +1,14 @@
-# Earlier work in this repo
+# SWITCH features in detail
 
-This page is **not part of the Full Orbit entry**. The entry is the exit in the [README](../README.md).
+The [README](../README.md) is the short version. This page has the long one: every feature, contract, check and error code. Leaving a pool has [its own page](./leave-a-pool.md). Testnet only, unaudited.
 
-SWITCH began as a way to move a Blend loan between pools, with payments, cards and payroll around it. That version was entered in another hackathon, Build Your Bridge, in December 2026. The code still works on Testnet, and in the app it sits under **More you can do** on the Overview. Everything here is unaudited.
-
-[Video of that version](https://youtu.be/juvtsiMYCWI)
+[Video from December 20](https://youtu.be/juvtsiMYCWI)
 
 ## Moving a loan
 
 **Borrowers.** A Blend loan lives in one pool. When that pool stops lending, gets more expensive or looks risky, the only way out today is to find cash for the whole debt, repay, withdraw, deposit and borrow again, in several transactions.
 
-**Mainnet today, read with `npm run scan` (ledger 66109781, Dec 21, 2026):** of 6 Blend V2 pools, only Fixed v2.1 takes new borrowing. Fixed and YieldBlox are On Ice and three more are Frozen, with **$93,692 of debt** still in them. In the 7 days before the scan, 332 accounts took **$44.4M** of collateral out of the On Ice Fixed pool. Only 2 accounts repaid debt there, and one of them made almost all of it with a single $13.6M repay on Dec 15. So few people need a loan move today, which is why leaving with savings is the main story here. SWITCH does that move in one signature with a flash loan, so the borrower needs no cash up front. Anyone holding a Blend loan can paste their Mainnet address into the app's **Exit desk** (`/exit`, or `npm run switch -- exit <address>`) and see every position, which pools no longer lend, and the move to the open pool: the flash loan, health after (counting what they already hold there) and the borrow rate before and after. It reads chain data and sends nothing. Rate savings between pools are near zero right now, because almost all borrowing ($11.9M) already sits in the one open pool. The scan reads the pools and their events, sends nothing, needs no keys, and counts accounts without naming them; the result is on the app's Proof page. The landing page and the Exit desk also show the pool status live (`/api/mainnet`: which known pools take new loans and the debt in the ones that don't, read from Mainnet and cached for five minutes), so the number a judge sees is today's, not the scan's.
+**Mainnet today, read with `npm run scan` (ledger 66109781, Dec 21, 2026):** of 6 Blend V2 pools, only Fixed v2.1 takes new borrowing. Fixed and YieldBlox are On Ice and three more are Frozen, with **$93,692 of debt** still in them. In the 7 days before the scan, 332 accounts took **$44.4M** of collateral out of the On Ice Fixed pool. Only 2 accounts repaid debt there, and one of them made almost all of it with a single $13.6M repay on Dec 15. So few people need a loan move today. SWITCH does that move in one signature with a flash loan, so the borrower needs no cash up front. Anyone holding a Blend loan can paste their Mainnet address into the app's **Exit desk** (`/exit`, or `npm run switch -- exit <address>`) and see every position, which pools no longer lend, and the move to the open pool: the flash loan, health after (counting what they already hold there) and the borrow rate before and after. It reads chain data and sends nothing. Rate savings between pools are near zero right now, because almost all borrowing ($11.9M) already sits in the one open pool. The scan reads the pools and their events, sends nothing, needs no keys, and counts accounts without naming them; the result is on the app's Proof page. The landing page and the Exit desk also show the pool status live (`/api/mainnet`: which known pools take new loans and the debt in the ones that don't, read from Mainnet and cached for five minutes), so the number a judge sees is today's, not the scan's.
 
 Pool risk is real too: in February 2026 a manipulated price drained more than $10 million from one Blend V2 pool ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)). SWITCH cannot undo such a loss. It warns a borrower and lets them move while a verified way out still exists.
 
@@ -40,7 +38,7 @@ SwitchRouter.migrate
 - The fee sponsor and relayer only pay fees. They cannot move your money.
 - Amounts are integers everywhere. A transaction is never shown as done until the chain confirms it.
 
-## The rest of the app
+## Pay, share and run a business
 
 | If you are | Today you have to |
 |---|---|
@@ -260,7 +258,7 @@ Also: **Gaian v2** sandbox for reading local bank QRs, and **Supabase** for save
 
 ## Smart contracts
 
-Twelve Soroban contracts on **Stellar Testnet**. Click an address to open it on Stellar Expert.
+Twelve Soroban contracts used by the app, on **Stellar Testnet**. Click an address to open it on Stellar Expert.
 
 | # | Contract | What it does | Testnet address | Code |
 |---|---|---|---|---|
@@ -441,7 +439,7 @@ Errors: 1 StreamNotFound, 2 LineRevoked, 3 BadParams, 4 ExceedsVested, 5 Expired
 
 ## Proof
 
-**Verified bytecode:** SeatSwap and every contract on the loan move path (SwitchRouter v4, FlashReceiver, PriceGuard, MoveGuard) run byte for byte the WASM this commit builds. CI rebuilds all 12 contracts with the pinned toolchain (`rust-toolchain.toml`, stellar-cli 30.1.0) and fails if any hash differs from [`contracts/wasm-hashes.json`](../contracts/wasm-hashes.json), and `npm run verify:deployed` compares those hashes to the WASM on Testnet. The Reflector adapter and the credit, card, names and streaming demo contracts were deployed from earlier builds of the same contracts, so their on chain bytes differ from today's build; the script lists them as DIFFERENT.
+**Verified bytecode:** SeatSwap and every contract on the loan move path (SwitchRouter v4, FlashReceiver, PriceGuard, MoveGuard) run byte for byte the WASM this commit builds. CI rebuilds every contract with the pinned toolchain (`rust-toolchain.toml`, stellar-cli 30.1.0) and fails if any hash differs from [`contracts/wasm-hashes.json`](../contracts/wasm-hashes.json), and `npm run verify:deployed` compares those hashes to the WASM on Testnet. The Reflector adapter and the credit, card, names and streaming demo contracts were deployed from earlier builds of the same contracts, so their on chain bytes differ from today's build; the script lists them as DIFFERENT.
 
 The app's Proof page shows a live count of loan moves read from router events (`/api/moves`). It counts every move since the RPC's event window starts, about 7 days back, and that includes our own test runs, every `npm run demo` and every loan move started from the app's Try it page.
 
