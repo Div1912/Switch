@@ -521,6 +521,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "demo-stage"
+version = "0.1.0"
+dependencies = [
+ "backed-account",
+ "demo-world",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "demo-world"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "der"
 version = "0.7.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
