@@ -13,6 +13,7 @@ import { deployPrivateVaultOp, privateVaultAddress, privateVaultArgs } from "../
 import { STREAM_ERRORS, deployStreamVaultOp, readStreamConfig, streamDepositCall, streamRepayCall, streamVaultAddress } from "../../../sdk/streaming";
 import { parseUnits } from "../../../sdk/positions";
 import { POOLS, POOL_A, POOL_B, USDC, XLM, poolLabel, useApp } from "./app-context";
+import { APART, ONE_LINE } from "./identity";
 import { Icon } from "./icons";
 import { vaultDeployer } from "./passkey";
 import { worst } from "../../../sdk/guard";
@@ -22,7 +23,7 @@ import { walletName } from "./wallet";
 type VaultKind = Exclude<PartKind, "loan">;
 interface VaultInfo { title: string; sub: string; icon: string; href: string; open: string; about: string; first: string }
 const VAULTS: Record<VaultKind, VaultInfo> = {
-  lines: { title: "Family and team lines", sub: "Limits you give to other wallets", icon: "credit", href: "/app/cards", open: "Open credit lines", first: "Give someone a limit", about: "Let family, a teammate or a bot spend up to a limit you set. They lock nothing." },
+  lines: { title: "Family limits", sub: "Limits you give to other wallets", icon: "credit", href: "/app/cards", open: "Open Family limits", first: "Give someone a limit", about: "Let family, a teammate or a bot spend up to a limit you set. They lock nothing." },
   cards: { title: "Private cards", sub: "Cards whose limit stays hidden", icon: "privatecard", href: "/app/private", open: "Open private cards", first: "Issue a card", about: "Issue cards for your team or an AI agent. The limit and the balance stay hidden." },
   salaries: { title: "Salaries", sub: "Pay that builds up over time", icon: "business", href: "/app/business", open: "Open Business", first: "Add a person", about: "Pay people as they earn. Nothing is borrowed until they take it." },
 };
@@ -70,7 +71,7 @@ export function CreditAccount() {
   return (
     <section className="card account">
       <div className="card-head"><h2>Credit account</h2>{data && <span className="badge">{data.parts.length} of {data.parts.length + missing.length + (noLoan ? 1 : 0)} parts in use</span>}</div>
-      <p className="muted account-sub">Lock XLM, get USDC to use, and keep your XLM. For yourself, your family, your team or your business.</p>
+      <p className="muted account-sub">{ONE_LINE}</p>
       {err && !data && <div className="alert alert-bad">Could not read your credit: {err}</div>}
       {!data && !err && <div className="skel-box"><div className="stats four"><Skel h={74} r={20} /><Skel h={74} r={20} /><Skel h={74} r={20} /><Skel h={74} r={20} /></div><Skel h={56} r={18} /><Skel h={56} r={18} /></div>}
       {data && t && (
@@ -82,7 +83,7 @@ export function CreditAccount() {
             <Stat label="Weakest part" value={t.weakest ? hfText(t.weakest.hf) : "No debt"} sub={t.weakest ? `${nameOfPart(t.weakest)} · ${SAFETY[hfTier(t.weakest.hf)]}` : "Nothing can be liquidated"} />
           </div>
           <ul className="parts">
-            {data.parts.map((p) => <PartRow key={p.holder + p.pool} p={p} open={open === p.holder + p.pool} onToggle={() => toggle(p.holder + p.pool)} onChanged={changed} />)}
+            {data.parts.filter((p) => p.kind === "loan").map((p) => <PartRow key={p.holder + p.pool} p={p} open={open === p.holder + p.pool} onToggle={() => toggle(p.holder + p.pool)} onChanged={changed} />)}
             {noLoan && (
               <li className="part off">
                 <span className="part-ic"><Icon name="borrow" /></span>
@@ -90,11 +91,13 @@ export function CreditAccount() {
                 <Link href="/app/borrow" className="btn btn-primary btn-sm">Start</Link>
               </li>
             )}
+            <li className="parts-h"><h3>Family and business</h3></li>
+            {data.parts.filter((p) => p.kind !== "loan").map((p) => <PartRow key={p.holder + p.pool} p={p} open={open === p.holder + p.pool} onToggle={() => toggle(p.holder + p.pool)} onChanged={changed} />)}
             {missing.map((k) => <SetUp key={k} kind={k} open={open === k} onToggle={() => toggle(k)} onDone={async () => { await changed(); setOpen(data.vaults[k].id + POOL_B); }} />)}
           </ul>
           <Row k="Risk monitor, checks both pools every 30 seconds" v={radar ? { ok: "All clear", warn: "Watch", alert: "Needs a look" }[worst([...radar.a, ...radar.b])] : "Checking…"} />
           {radar && ([[POOL_A, radar.a], [POOL_B, radar.b]] as const).flatMap(([id, sig]) => sig.filter((x) => x.level !== "ok").map((x) => <div key={id + x.label} className={`radar-sig ${x.level}`}>{poolLabel(id)}, {x.label}: {x.detail}</div>))}
-          <p className="muted account-note">Each part keeps its own XLM and its own loan, so there is no single shared limit. If one part gets into trouble, the others are not touched.</p>
+          <p className="muted account-note">{APART} So there is no single shared limit, and trouble in one does not touch the others.</p>
         </>
       )}
     </section>

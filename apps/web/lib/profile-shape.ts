@@ -3,7 +3,7 @@
 export const GOALS = [
   { id: "send", label: "Send money to people" },
   { id: "borrow", label: "Borrow against my XLM" },
-  { id: "cards", label: "Spend with a credit line" },
+  { id: "cards", label: "Give or use a spending limit" },
   { id: "business", label: "Pay vendors or staff" },
   { id: "explore", label: "Just exploring" },
 ] as const;

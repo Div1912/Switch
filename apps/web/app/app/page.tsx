@@ -37,9 +37,9 @@ const UsdcLogo = () => (
 );
 
 const TOOLS = [
-  ["Pay", "Pay a name, an address or a bank QR.", "/app/pay", "pay"], ["Credit lines", "Let someone spend up to a limit you set.", "/app/cards", "credit"],
+  ["Pay", "Pay a name, an address or a bank QR.", "/app/pay", "pay"], ["Family limits", "Let someone spend up to a limit you set.", "/app/cards", "credit"],
   ["Private cards", "Cards whose limit and balance stay hidden.", "/app/private", "privatecard"], ["Business", "Payroll, vendors and statements.", "/app/business", "business"],
-  ["Fund and swap", "Swap, buy through an anchor, or bridge USDC.", "/app/fund", "swap"], ["Musical chairs", "The loan move as a game with friends.", "/chairs", "activity"],
+  ["Add money", "Swap, buy through an anchor, or bridge USDC.", "/app/fund", "swap"], ["Musical chairs", "The loan move as a game with friends.", "/chairs", "activity"],
 ] as const;
 
 /** What a new wallet does first, with a tick on what is already done. */
@@ -48,7 +48,7 @@ function StartCard({ xlm, usdc }: { xlm: bigint | undefined; usdc: bigint | unde
   const steps: [string, string, boolean][] = [
     ["Get test money", funded ? `Done. You hold ${amt(xlm, 7, 0)} XLM and ${amt(usdc ?? 0n, 7, 0)} USDC. It is Testnet money with no real value.` : "Free Testnet XLM, with no real value. Your wallet needs some before anything else.", funded],
     ["Put XLM in a pool", "It keeps earning there, and it backs what you borrow.", false],
-    ["Borrow USDC and use it", "Pay with it, share it, or move the whole loan from Pool A to Pool B.", false],
+    ["Borrow USDC and use it", "Pay with it, share it, or move the whole loan to another pool.", false],
   ];
   return (
     <section className="card start">
@@ -69,8 +69,8 @@ function LeaveCard({ mine }: { mine: Deposit[] | null }) {
   return (
     <section className="card leave-card">
       <div className="leave-say">
-        <h2>The pool can&apos;t pay? Leave anyway.</h2>
-        <p>A pool lends your savings out, so it can run short of cash. Hand your savings to a buyer instead. They pay you, in one transaction.</p>
+        <h2>Pool has no cash? Sell your place.</h2>
+        <p>Someone who wants to save there pays you and takes over your deposit.</p>
         <div className="row"><Link href="/app/leave" className="btn btn-primary">{mine?.length === 0 ? "See how it works" : "Leave a pool"}</Link><Link href="/app/save" className="btn btn-ghost">Save USDC</Link></div>
       </div>
       <div className="leave-now">

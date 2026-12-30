@@ -19,7 +19,7 @@ export function CreditCard({ holder, amount, limit, usedPct, valid, status }: { 
   const leave = () => { const el = ref.current; if (!el) return; el.style.removeProperty("--ry"); el.style.removeProperty("--rx"); el.style.removeProperty("--sx"); };
   return (
     <div className="cc3d" onPointerMove={move} onPointerLeave={leave}>
-      <div ref={ref} className={`cc ${status}`} role="img" aria-label={`Credit line, ${amount} USDC available of ${limit}, ${PILL[status]}`}>
+      <div ref={ref} className={`cc ${status}`} role="img" aria-label={`Limit, ${amount} USDC available of ${limit}, ${PILL[status]}`}>
         <div className="cc-sheen" aria-hidden="true" />
         <div className="cc-top">
           <span className="cc-brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 9h10M12.5 6l3 3-3 3M19 15H9M11.5 12l-3 3 3 3" /></svg>SWITCH</span>

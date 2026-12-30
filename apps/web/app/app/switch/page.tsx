@@ -208,7 +208,7 @@ export default function SwitchScreen() {
 
   return (
     <>
-      <PageHead title="Switch pool" sub="Move your whole loan from Pool A to Pool B in one transaction. Moves go in this direction only for now. Run a safety check, then sign once." />
+      <PageHead title="Move a loan" sub="Move your whole loan from Pool A to Pool B in one transaction. Moves go in this direction only for now. Run a safety check, then sign once." />
       <Stepper steps={["Choose pool", "Safety check", "Review and sign", "Receipt", "Auto-protect"]} tab={tab} onTab={setTab}
         done={[!!q && !!route, !!route && route.blockReasons.length === 0, !!receipt && receipt.r.status === "confirmed", !!receipt, false]} />
           {radar && worst(radar.a) === "alert" && q && (

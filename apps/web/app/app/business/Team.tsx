@@ -252,7 +252,7 @@ export function CompanyCards({ address, onChange }: { address: string; onChange:
         <div><h2>Company cards</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>Private cards keep each limit and balance hidden, and the holder needs no XLM.</p></div>
         <div className="actions" style={{ margin: 0 }}>
           <Link className="btn btn-primary" href="/app/private">Private cards</Link>
-          <Link className="btn btn-ghost" href="/app/cards">Shared credit lines</Link>
+          <Link className="btn btn-ghost" href="/app/cards">Family limits</Link>
         </div>
       </div>
       {mine && state && !state.current && <div className="alert alert-warn">This card file is out of date: the vault's card list changed, so this card (and this list) no longer works.</div>}

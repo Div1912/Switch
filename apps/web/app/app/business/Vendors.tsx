@@ -66,7 +66,7 @@ export function Payables({ address, biz, view, onView, onChange }: { address: st
     <div className="gate">
       <span className="lock-ico"><Icon name="business" /></span>
       <h2>Payables need your own vault</h2>
-      <p>Vendors and invoices belong to the owner of a business vault. Create your salary vault on the Salaries tab, or a card vault on Credit lines.</p>
+      <p>Vendors and invoices belong to the owner of a business vault. Create your salary vault on the Salaries tab, or a card vault on Family limits.</p>
     </div>
   );
   if (!view) return (

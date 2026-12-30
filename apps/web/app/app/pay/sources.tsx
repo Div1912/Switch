@@ -225,7 +225,7 @@ export function useSources(recipient: string, amount: bigint | null, after?: () 
       <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
         {tile("wallet", "Wallet", "My wallet and credit", balances ? `${amt(balances.usdc, 7)} USDC cash${quote ? ` · safe borrow room ${amt(quote.eligible, 7)} USDC` : ""}` : "Reading wallet…")}
         {cards.map((c) => tile(`card:${c.vault}`, "Shared", `Shared card from ${short(c.sponsor)}`, `Spendable now ${amt(c.spendable, 7)} USDC · no collateral needed`))}
-        {!cards.length && note(cardsLoading ? "Looking for shared cards given to this wallet…" : "Shared card: none yet. Someone you know can give you one from Credit lines.")}
+        {!cards.length && note(cardsLoading ? "Looking for shared cards given to this wallet…" : "Shared card: none yet. Someone you know can give you one from Family limits.")}
         {zk ? tile("zk", "Private", `Private card “${zk.nickname}”`, `${amt(BigInt(zk.limit) - BigInt(zk.state?.spent ?? "0"), 7)} USDC left on the card · limit and balance hidden, no XLM needed`)
           : sealed ? <button type="button" className="pay-tile" onClick={openSaved}>{badge("Private")}<span style={{ flex: 1 }}><b>Private card</b><span className="muted" style={{ display: "block", fontSize: 12.5 }}>Open your saved card with your wallet</span></span></button>
           : note(<>Private card: none on this device. Add one on <Link href="/app/private">Private cards</Link>.</>)}
