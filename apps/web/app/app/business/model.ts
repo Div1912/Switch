@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { signMessage } from "@stellar/varial-sdk";
 import deploy from "../../../../cli/testnet.json";
 import { vaultAddressFor, vaultExists } from "../../../../../sdk/delegate";
+import { backedAddress } from "../../../../../sdk/backed";
 import { streamVaultAddress } from "../../../../../sdk/streaming";
 import { viewKeyFromSecret, viewKeyFromSignature, viewKeyMessage, fromB64, type ViewKey } from "../../../../../sdk/memo";
 import { NET } from "../../../../../sdk/positions";
@@ -13,11 +14,12 @@ import { vaultDeployer } from "../../../lib/passkey";
 import { signInToApi } from "../../../lib/profile";
 
 export const LEDGERS_PER_DAY = 17_280;
-export interface BizVault { kind: "Salary" | "Shared card" | "Private card"; vault: string; sponsor: string }
+export interface BizVault { kind: "Backed" | "Salary" | "Shared card" | "Private card"; vault: string; sponsor: string }
 export interface Business {
   owner: boolean; vaults: BizVault[]; salaryVault: string | null; recordsVault: string | null; loading: boolean; reload: () => void;
 }
 const DEMO: BizVault[] = [
+  { kind: "Backed", vault: deploy.backed.demo, sponsor: deploy.backed.demoSponsor },
   { kind: "Salary", vault: deploy.streaming.vault, sponsor: deploy.streaming.sponsor },
   { kind: "Shared card", vault: deploy.delegate.vaults.B.vault, sponsor: deploy.delegate.vaults.B.sponsor },
   { kind: "Private card", vault: deploy.private.vault, sponsor: deploy.private.sponsor },
@@ -32,8 +34,9 @@ export function useBusiness(address: string): Business {
     (async () => {
       const own: BizVault[] = DEMO.filter((v) => v.sponsor === address);
       const by = await vaultDeployer(address);
-      const salary = streamVaultAddress(address, by), cards = vaultAddressFor(address, by);
-      const [s, c] = await Promise.all([vaultExists(salary), vaultExists(cards)]);
+      const salary = streamVaultAddress(address, by), cards = vaultAddressFor(address, by), backed = backedAddress(address, by);
+      const [s, c, b] = await Promise.all([vaultExists(salary), vaultExists(cards), vaultExists(backed)]);
+      if (b && !own.some((v) => v.vault === backed)) own.push({ kind: "Backed", vault: backed, sponsor: address });
       if (s && !own.some((v) => v.vault === salary)) own.push({ kind: "Salary", vault: salary, sponsor: address });
       if (c && !own.some((v) => v.vault === cards)) own.push({ kind: "Shared card", vault: cards, sponsor: address });
       if (live) setMine(own);
@@ -44,7 +47,7 @@ export function useBusiness(address: string): Business {
   const salaryVault = vaults.find((v) => v.kind === "Salary")?.vault ?? null;
   return {
     owner, vaults, salaryVault, loading: mine === null, reload: useCallback(() => setTick((t) => t + 1), []),
-    recordsVault: owner ? salaryVault ?? vaults.find((v) => v.kind === "Shared card")?.vault ?? null : null,
+    recordsVault: owner ? salaryVault ?? vaults.find((v) => v.kind === "Shared card")?.vault ?? vaults.find((v) => v.kind === "Backed")?.vault ?? null : null,
   };
 }
 

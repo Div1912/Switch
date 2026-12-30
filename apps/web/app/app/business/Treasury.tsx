@@ -34,7 +34,7 @@ export function Treasury({ vaults, tick, onGo }: { vaults: BizVault[]; tick: num
         };
       }));
       const [a, b] = await Promise.all([deploy.pools.A, deploy.pools.B].map((p) => read<{ config: RateConfig; data: RateData }>(p, "get_reserve", addr(USDC)).then((r) => r.value)));
-      // All three vaults borrow from the same pool, so their rooms together are still limited by that pool.
+      // All vaults borrow from the same pool, so their rooms together are still limited by that pool.
       const room = effectiveBorrowable(lines.reduce((s, l) => s + l.headroom, 0n), market);
       if (live) setView({ lines, headroom: room.amount, capped: room.cappedByPool, apyA: toApy(borrowApr(a.config, a.data)), apyB: toApy(borrowApr(b.config, b.data)) });
     })().catch((e) => live && setErr((e as Error).message.split("\n")[0]));
@@ -64,7 +64,7 @@ export function Treasury({ vaults, tick, onGo }: { vaults: BizVault[]; tick: num
       <section className="card">
         <div className="card-head"><h2>Safety after a 20% price drop</h2></div>
         <HfBadge hf={worst} />
-        {view.lines.map((l) => <Row key={l.v.vault} k={`${l.v.kind} vault ${short(l.v.vault)}`} v={`${amt(l.collateral, 7)} XLM · debt ${amt(l.debt, 7)} USDC`} />)}
+        {view.lines.map((l) => <Row key={l.v.vault} k={`${l.v.kind === "Backed" ? "Backed account" : `${l.v.kind} vault`} ${short(l.v.vault)}`} v={`${amt(l.collateral, 7)} XLM · debt ${amt(l.debt, 7)} USDC`} />)}
       </section>
       <div className="qrow">
         <button onClick={() => onGo(1)}><Icon name="business" />Pay a salary</button>
