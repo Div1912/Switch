@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair, StrKey, scValToNative } from "@stellar/stellar-sdk";
-import { BACKED_ERRORS, backedAddress, backedConfigScVal, earned, openNow, openPayCall, type Pay } from "../sdk/backed";
+import { BACKED_ERRORS, backedAddress, backedConfigScVal, chores, earned, openNow, openPayCall, type BackedAccount, type Pay } from "../sdk/backed";
 
 const c = () => StrKey.encodeContract(Keypair.random().rawPublicKey()), g = () => Keypair.random().publicKey();
 const pay = (held: bigint, drawn = 0n): Pay => ({ payee: g(), watcher: null, total: 300n, start: 1000n, end: 1300n, period: 100n, firm: false, held, drawn });
@@ -36,4 +36,15 @@ test("the config is a sorted struct, and every owner has an account address of t
 
 test("every error of the contract has words", () => {
   assert.deepEqual(Object.keys(BACKED_ERRORS).map(Number), Array.from({ length: 14 }, (_, i) => i + 1));
+});
+
+test("the keeper serves the pay that runs out first, and leaves pay that is already ahead", () => {
+  const id = c(), calm: BackedAccount = { collateral: 1n, debt: 1n, payOpen: 1n, limitOpen: 0n, cash: 0n, nextId: 3, cover: 2n, room: 0n, lendable: 9n, alarm: "calm" };
+  const view = (n: number, held: bigint, paidUntil: bigint) => ({ id: n, pay: pay(held), available: 0n, cash: held, paidUntil });
+  const pays = [view(0, 200n, 1200n), view(1, 100n, 1100n), view(2, 300n, 1300n)];
+  const limits = [{ id: 3, payee: g(), amount: 5n, spent: 0n, expires: 1000n, active: true }, { id: 4, payee: g(), amount: 5n, spent: 0n, expires: 9000n, active: true }];
+  const said = (a: BackedAccount, now: bigint) => chores(a, pays, limits, id, now).map((x) => `${x.call.fn} ${x.call.args.map((v) => scValToNative(v)).join()}`.trim());
+  assert.deepEqual(said(calm, 1105n), ["note_price", "top_up 1", "close_limit 3"]);
+  assert.deepEqual(said({ ...calm, alarm: "price" }, 1105n), ["note_price", "top_up 1", "top_up 0", "close_limit 3"]);
+  assert.deepEqual(said({ ...calm, alarm: "blocked" }, 1105n), ["note_price", "close_limit 3"]);
 });

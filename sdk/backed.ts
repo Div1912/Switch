@@ -152,3 +152,26 @@ export async function findPromisesTo(payee: string, wasmHash: string, lookbackLe
   const ok = new Set((await Promise.all(accounts.map(async (a) => ((await vaultIsPinned(a, wasmHash)) ? a : "")))).filter(Boolean));
   return seen.filter((x) => ok.has(x.account));
 }
+
+/** Every account that promised, held or paid something in the RPC's recent window, for a keeper to look after. */
+export async function findBackedAccounts(wasmHash: string, lookbackLedgers = 120_000): Promise<string[]> {
+  const s = server(), latest = (await s.getLatestLedger()).sequence, window = 9_000, seen = new Set<string>();
+  const filters = [{ type: "contract" as const, topics: ["pay_opened", "pay_held", "pay_drawn", "limit_granted", "limit_spent"].map((n) => [xdr.ScVal.scvSymbol(n).toXDR("base64"), "*"]) }];
+  for (let start = Math.max(1, latest - lookbackLedgers); start <= latest; start += window) {
+    const page = await s.getEvents({ startLedger: start, endLedger: Math.min(start + window, latest + 1), filters, limit: 1000 }).catch(() => null);
+    for (const e of page?.events ?? []) seen.add(String(e.contractId));
+  }
+  const all = [...seen], ok = await Promise.all(all.map((a) => vaultIsPinned(a, wasmHash)));
+  return all.filter((_, i) => ok[i]);
+}
+/** What a keeper should send for one account now. Every call is open to anyone and can only move USDC towards a payee. */
+export function chores(a: BackedAccount, pays: PayView[], limits: (BackedLimit & { id: number })[], account: string, now: bigint): { why: string; call: BackedCall }[] {
+  const list: { why: string; call: BackedCall }[] = [{ why: "note today's price", call: notePriceCall(account) }];
+  if (a.alarm === "blocked") return list.concat(expired(limits, account, now));
+  // Whoever runs out of held pay first goes first, because the pool may not have enough for everybody.
+  const due = pays.filter(({ pay, paidUntil }) => pay.held < pay.total && (a.alarm === "price" || paidUntil < now + pay.period - pay.period / 10n))
+    .sort((x, y) => (x.paidUntil < y.paidUntil ? -1 : x.paidUntil > y.paidUntil ? 1 : 0));
+  return [...list, ...due.map((p) => ({ why: a.alarm === "price" ? `move all of pay ${p.id} into USDC` : `set the next payday of pay ${p.id} aside`, call: topUpCall(account, p.id) })), ...expired(limits, account, now)];
+}
+const expired = (limits: (BackedLimit & { id: number })[], account: string, now: bigint) =>
+  limits.filter((l) => l.active && l.expires < now).map((l) => ({ why: `free the room of expired limit ${l.id}`, call: closeLimitCall(account, l.id) }));
