@@ -1,6 +1,6 @@
 # SWITCH V4 private spend (Gate 1: circuit, prover, Soroban bytes)
 
-Testnet only, unaudited, single-contributor Groth16 setup. No contract is deployed for this yet.
+Testnet only, unaudited, single-contributor Groth16 setup. The contract that checks these proofs is [`contracts/private-credit-vault`](../contracts/private-credit-vault), live at `CAJQSMKHQFC6LKUW6DEN34DFOIRQ5LJBJIENYOC5MRVMQAZFOYMWBCDN`.
 
 | Path | What it is |
 |---|---|
