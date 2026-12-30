@@ -66,7 +66,7 @@ export async function readQuote(seat: string, o: Offer): Promise<SeatQuote & { l
   } catch (e) { throw new Error(explainError((e as Error).message, SEAT_ERRORS)); }
 }
 
-const call = (contract: string, fn: string, args: xdr.ScVal[], subInvocations: xdr.SorobanAuthorizedInvocation[] = []) =>
+export const invocation = (contract: string, fn: string, args: xdr.ScVal[], subInvocations: xdr.SorobanAuthorizedInvocation[] = []) =>
   new xdr.SorobanAuthorizedInvocation({
     function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
       new xdr.InvokeContractArgs({ contractAddress: new Address(contract).toScAddress(), functionName: fn, args })),
@@ -77,11 +77,11 @@ const call = (contract: string, fn: string, args: xdr.ScVal[], subInvocations: x
 export function sellerInvocation(seat: string, o: Offer): xdr.SorobanAuthorizedInvocation {
   const [seller, me, place] = [addr(o.seller), addr(seat), o.door.place];
   const calls = o.door.kind === "Blend"
-    ? [call(place, "submit", [seller, seller, me, blendRequests([{ type: o.door.collateral ? REQUEST.WithdrawCollateral : REQUEST.Withdraw, asset: o.asset, amount: o.amount }])])]
+    ? [invocation(place, "submit", [seller, seller, me, blendRequests([{ type: o.door.collateral ? REQUEST.WithdrawCollateral : REQUEST.Withdraw, asset: o.asset, amount: o.amount }])])]
     : o.door.kind === "FeeVault"
-    ? [call(place, "withdraw", [seller, scValI128(o.amount)]), call(o.asset, "transfer", [seller, me, scValI128(o.amount)])]
-    : [call(place, "transfer", [seller, me, scValI128(o.amount)])];
-  return call(seat, "take", [offerToScVal(o)], calls);
+    ? [invocation(place, "withdraw", [seller, scValI128(o.amount)]), invocation(o.asset, "transfer", [seller, me, scValI128(o.amount)])]
+    : [invocation(place, "transfer", [seller, me, scValI128(o.amount)])];
+  return invocation(seat, "take", [offerToScVal(o)], calls);
 }
 
 /** What the seller has to sign, before the signature. */
@@ -153,7 +153,7 @@ export async function takeOffer(
  *  True when the signature was refused; null when the network gave some other answer. */
 export async function changedOfferRefused(seat: string, s: SignedOffer, changed: Offer, buyer: string): Promise<true | null> {
   const args = [offerToScVal(changed), addr(buyer), scValI128(changed.amount)];
-  const mine = new xdr.SorobanAuthorizationEntry({ credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(), rootInvocation: call(seat, "take", args) });
+  const mine = new xdr.SorobanAuthorizationEntry({ credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(), rootInvocation: invocation(seat, "take", args) });
   const func = xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({ contractAddress: new Address(seat).toScAddress(), functionName: "take", args }));
   const tx = new TransactionBuilder(new Account(buyer, "0"), { fee: BASE_FEE, networkPassphrase: NET.passphrase })
     .addOperation(Operation.invokeHostFunction({ func, auth: [s.auth, mine] })).setTimeout(30).build();
