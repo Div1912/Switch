@@ -1,11 +1,8 @@
 name: Keeper
 
-# Every 15 minutes, ask SWITCH's keeper to move the loans whose MoveGuard rule holds. MoveGuard checks every move on
-# chain, so this job holds no keys and cannot move anything the owner's rule does not allow. GitHub runs scheduled
-# workflows from the default branch only.
+# Ask SWITCH's keeper to move the loans whose MoveGuard rule holds. MoveGuard checks every move on chain, so this job
+# holds no keys and cannot move anything the owner's rule does not allow. It runs only when somebody starts it.
 on:
-  schedule:
-    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 jobs:

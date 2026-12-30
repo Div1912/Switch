@@ -1,6 +1,6 @@
 // Keeper sweep: finds every passkey wallet that turned on automatic moves (from the relayer's own history), checks
-// each wallet's MoveGuard rule, and sends the move for those whose rule holds. A schedule calls it (see
-// .github/workflows/keeper.yml); anyone may call it, because MoveGuard decides on chain and nothing is sent when it
+// each wallet's MoveGuard rule, and sends the move for those whose rule holds. .github/workflows/keeper.yml
+// calls it when somebody starts it; anyone may call it, because MoveGuard decides on chain and nothing is sent when it
 // would refuse. At most one sweep a minute.
 import { Keypair } from "@stellar/stellar-sdk";
 import deploy from "../../../../../cli/testnet.json";
