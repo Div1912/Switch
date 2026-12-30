@@ -8,6 +8,8 @@
 
 A way out for savers on Stellar when a lending pool has no cash to pay them.
 
+Built for **Stellar Hacks: Full Orbit**.
+
 [**Try it, no wallet needed**](https://switch-exit.vercel.app/) · [How it works](#how-it-works) · [How to run](#how-to-run) · [Proof](#proof) · [Limits](#limits)
 
 [![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red)
@@ -30,6 +32,8 @@ Open [switch-exit.vercel.app](https://switch-exit.vercel.app/). No wallet, no si
 2. Press **Leave anyway**. A buyer pays you.
 3. Press **See the transaction** and check it on Stellar Expert.
 
+To check the contract itself, [clone the repo](#how-to-run) and run `npm run verify:deployed`. It needs no keys.
+
 ## Who it is for
 
 **Savers in a pool or vault with less cash than they need.** Read from Mainnet on Dec 30, 2026 (ledger 66261907):
@@ -42,6 +46,13 @@ Open [switch-exit.vercel.app](https://switch-exit.vercel.app/). No wallet, no si
 At least **3 accounts in that vault cannot take all their savings out today**. They hold $23.4M, and the vault has $2.2M to pay them. The vault says so itself, through `max_withdraw`. Its [docs](https://docs.upshift.finance/vault-architecture/stellar) say they must wait for the operator to return capital. We do not know who they are or whether they want to leave.
 
 Read it live with `npm run cash`, or on [/leave](https://switch-exit.vercel.app/leave).
+
+**Real pools have run dry.** We read these from the ledgers:
+
+- **YieldBlox, Feb 22, 2026:** [$22 of cash](https://stellar.expert/explorer/public/ledger/61341314) behind $7.02M of USDC savings. This followed an attack, when a buyer would have been hard to find.
+- **Blend Fixed v2.1, Nov 2 to Dec 6, 2026,** while it held only about $50,000: 99% or more lent out at eight separate times. In [five](https://stellar.expert/explorer/public/ledger/65854575) of them it went from under 90% to over 99% in one step, too fast for an exit set at 90%.
+
+[Earn Guard](https://github.com/Dydex/earnguard/blob/main/docs/evidence.md) found both first. It looked for savers who were refused in the longest spells and found none.
 
 **Buyers who were going to save there anyway.** What 10,000 USDC of savings costs them at a 1% discount:
 
@@ -76,15 +87,15 @@ The pool ends with the same cash it started with, so it works when the pool cann
 
 **A Blend deposit cannot be sent to anyone.** It is a record inside the pool, not a token. SWITCH still hands it over, and the pool does not have to change or agree.
 
-Selling a stuck deposit is known on Ethereum, where the deposit is a token. On Stellar, three projects offer a fast exit for tokens that can be sent:
+Selling a stuck deposit is known on Ethereum, where the deposit is a token. These projects are the closest on Stellar:
 
-| Project | What it does | How SWITCH differs |
-|---|---|---|
-| [Sluice](https://github.com/rebelchain/sluice) | Sells tokenized assets for USDC in a Dutch auction. It also protects against an issuer taking tokens back | The token is locked in its vault first. A Blend deposit cannot be |
-| [Afterhours](https://github.com/Dotman-Bei/afterhours) | A desk funded by others buys fund shares at once, near their value | It buys shares that move by transfer. SWITCH needs no desk, but it does need a buyer |
-| [Octarine](https://github.com/mystic-finance/Stellar-RFQ) | Quotes, fixed prices and Dutch auctions for tokenized assets | It settles by moving tokens. SWITCH settles by deposit and withdrawal |
+| When | Projects | What they do | How SWITCH differs |
+|---|---|---|---|
+| Before the cash is gone | [Earn Guard](https://github.com/Dydex/earnguard), [Fire Exit](https://github.com/Johnnn3/fire-exit), Postern ([one](https://github.com/UEddy/Postern), [two](https://github.com/ROHANROOSWELT/Postern)) | Take you out by a rule you set in advance. You need no buyer | They are paid from the pool's cash. SWITCH works when it is gone |
+| After | [Lifeline](https://github.com/Rohitamalraj/Lifeline) | A shared fund tops up the pool. You get paid in full, with no discount | The pool must have joined first. SWITCH needs nothing from the pool, but it needs a buyer |
+| Tokens that can be sent | [Sluice](https://github.com/rebelchain/sluice), [Afterhours](https://github.com/Dotman-Bei/afterhours), [Octarine](https://github.com/mystic-finance/Stellar-RFQ) | Sell tokenized assets fast, by auction, desk or quote | A Blend deposit is not a token |
 
-We read their public READMEs on Dec 30, 2026. None describes moving a deposit that cannot be sent.
+We read these READMEs on Dec 30, 2026. None describes handing over a deposit that cannot be sent. Lifeline's README also names Exeunt and Selio, which buy stuck deposits at a discount. We could not open their code, so we cannot compare.
 
 ## How to run
 
@@ -132,7 +143,7 @@ The [contract tests](./contracts/seat-swap/tests/swap.rs) also try to cheat: a b
 - **Testnet only and unaudited.** Do not use real funds.
 - **An offer needs a buyer.** SWITCH cannot promise one, and in a panic buyers may want more than your limit.
 - **The buyer takes over the risk and the wait.** A vault's share price is what its operator reports.
-- **A frozen pool, or one at its deposit limit, refuses the buyer's deposit,** so the swap stops too.
+- **A pool that is frozen, at its deposit limit, or 100% lent out** stops the swap too.
 - **The offer page** takes deposits in our two Testnet pools. Taking an offer needs a Varial wallet (formerly Freighter).
 - **In the demo we play every part:** the saver, the big borrower and the buyer.
 - **Vaults:** the exit ran on a Testnet copy of the earnUSDC vault's code, not on the Mainnet vault. Fee vaults and DeFindex vaults are tested against small stand ins only.
