@@ -123,3 +123,11 @@ fn locked_xlm_counts_with_what_it_has_earned() {
     let locked = s.account.account().collateral;
     assert!(locked > 1_001 * U, "{locked}");
 }
+
+#[test]
+fn cover_counts_when_the_loan_equals_what_is_still_promised() {
+    let s = setup(10_000, 1_000);
+    s.salary(&s.ana, 200 * U, 2); // 100 borrowed, 100 promised
+    assert_eq!(refused(s.account.try_withdraw_collateral(&(600 * U))), Error::NotCovered as u32);
+    s.account.withdraw_collateral(&(500 * U));
+}
