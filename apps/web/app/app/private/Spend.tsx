@@ -12,6 +12,7 @@ import { executeCall } from "../../../../../sdk/tx";
 import { decodeHeader, type PaymentRequired } from "../../../../../sdk/x402";
 import { useApp } from "../../../lib/app-context";
 import { parseCard, spentOfCard, type CardWallet, type Kept, type VaultSet } from "../../../lib/card-wallet";
+import { WalletField, useRecipient } from "../../../lib/ids";
 import { Icon } from "../../../lib/icons";
 import { Row, amt, parseUnits } from "../../../lib/ui";
 import { varialSigner } from "../../../lib/wallet";
@@ -106,14 +107,14 @@ function PrivatePay({ wallet, set, onChanged }: { wallet: CardWallet; set: Vault
   const [at, setAt] = useState(-1), [failed, setFailed] = useState(false), [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null), [sent, setSent] = useState<{ hash: string; ms: number } | null>(null);
   const value = parseUnits(amount, 7);
-  const badTo = !!to && !/^[GC][A-Z2-7]{55}$/.test(to.trim());
+  const payee = useRecipient(to);
   const active = !!card && set?.states[card.secret] === "active";
-  const ready = active && !!to && !badTo && value !== null && value > 0n && value <= left(card!) && !busy;
+  const ready = active && !!payee.address && value !== null && value > 0n && value <= left(card!) && !busy;
 
   async function pay() {
     setBusy(true); setErr(null); setSent(null); setFailed(false); setAt(0);
     try {
-      const recipient = to.trim();
+      const recipient = payee.address;
       if (recipient.startsWith("G") && !(await hasUsdcTrustline(recipient))) throw new Error("That wallet has no USDC trustline, so it cannot receive USDC.");
       const { zkPay } = await import("../../../../../sdk/agent");
       // You picked the recipient and amount yourself, so the agent's allowlist and margin rules do not apply here.
@@ -129,7 +130,7 @@ function PrivatePay({ wallet, set, onChanged }: { wallet: CardWallet; set: Vault
     <div className="app-grid">
       <section className="card">
         <div className="card-head"><h2>Private Pay</h2></div>
-        <label className="field"><span className="field-l">Recipient address</span><span className="field-in"><input className="mono" value={to} placeholder="G… or C…" onChange={(e) => setTo(e.target.value)} /></span>{badTo && <span className="field-h">That is not a Stellar address.</span>}</label>
+        <WalletField label="Recipient" value={to} onChange={setTo} who={payee} disabled={busy} />
         <label className="field"><span className="field-l">Amount{card && <span className="field-max">Card has {amt(left(card), 7)}</span>}</span><span className="field-in"><input className="num" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /><span className="unit">USDC</span></span></label>
         <label className="field"><span className="field-l">Encrypted memo</span><span className="field-in"><input value={memo} maxLength={200} placeholder="Only the vault sponsor can read this" onChange={(e) => setMemo(e.target.value)} /></span></label>
         <button className="btn btn-accent wide" disabled={!ready} onClick={pay}>{busy ? "Paying…" : "Pay Privately"}</button>

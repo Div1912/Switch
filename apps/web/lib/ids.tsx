@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { StrKey } from "@stellar/stellar-sdk";
 import deploy from "../../cli/testnet.json";
-import { ID_SUFFIX, cleanName, listNames, resolveName, searchPayees, validLabel, validName, type Named } from "../../../sdk/names";
+import { ID_SUFFIX, cleanName, listNames, lookalikes, nameOf, readRecipient, resolveName, searchPayees, validLabel, validName, type Named } from "../../../sdk/names";
 import { short } from "./wallet";
 import { loadActivity } from "./app-context";
 
@@ -66,6 +66,60 @@ export function PayeeSearch({ self, onPick, disabled }: { self: string; onPick: 
       {text && rows.length === 0 && names && <p className="muted ids-none">{text === self ? "That is your own address." : "No ID matches. Check the spelling, or paste a G… or C… address."}</p>}
       {!names && text && <p className="muted ids-none">Loading IDs…</p>}
       {failed && <p className="muted ids-none">Could not read the ID list right now. Pasting an address still works.</p>}
+    </div>
+  );
+}
+
+export interface Recipient { address: string; named: Named | null; near: Named[]; checking: boolean; problem: string }
+
+/** The wallet behind what is typed: an address as it is, or the owner of a name@switch ID. `address` stays empty until
+ *  the text on screen right now has been resolved, so nothing can be signed for a name that was typed before. */
+export function useRecipient(text: string): Recipient {
+  const typed = useMemo(() => readRecipient(text), [text]);
+  const [hit, setHit] = useState<{ text: string; named: Named | null; near: Named[]; failed?: boolean } | null>(null);
+  useEffect(() => {
+    if (typed.kind !== "name" && typed.kind !== "address") return;
+    let live = true;
+    const t = setTimeout(async () => {
+      try {
+        if (typed.kind === "address") { const named = await nameOf(NAMES, typed.address); if (live) setHit({ text, named, near: [] }); return; }
+        const [named, all] = await Promise.all([resolveName(NAMES, typed.name), listNames(NAMES).catch(() => [])]);
+        if (live) setHit({ text, named, near: lookalikes(typed.name, all) });
+      } catch { if (live) setHit({ text, named: null, near: [], failed: true }); }
+    }, 350);
+    return () => { live = false; clearTimeout(t); };
+  }, [text, typed]);
+  const now = hit?.text === text ? hit : null;
+  if (typed.kind === "empty" || typed.kind === "bad") return { address: "", named: null, near: [], checking: false, problem: typed.kind === "bad" ? typed.why : "" };
+  if (typed.kind === "address") return { address: typed.address, named: now?.named ?? null, near: [], checking: false, problem: "" };
+  return {
+    address: now?.named?.owner ?? "", named: now?.named ?? null, near: now?.near ?? [], checking: !now,
+    problem: !now || now.named ? "" : now.failed ? "Could not look up that ID right now. Pasting the address still works." : `Nobody has the ID ${typed.name}${ID_SUFFIX}. Check the spelling.`,
+  };
+}
+
+/** A field that takes a name@switch ID or an address, and always shows the full address it will use. */
+export function WalletField({ label, value, onChange, who, disabled, placeholder = "priya@switch, or a G… or C… address" }: { label: string; value: string; onChange: (v: string) => void; who: Recipient; disabled?: boolean; placeholder?: string }) {
+  return (
+    <div>
+      <label className="field">
+        <span className="field-l">{label}</span>
+        <span className="field-in"><input className="mono" value={value} placeholder={placeholder} disabled={disabled} autoComplete="off" autoCapitalize="none" spellCheck={false} onChange={(e) => onChange(e.target.value)} /></span>
+      </label>
+      {who.checking && <p className="ids-check">Looking up that ID…</p>}
+      {who.problem && <p className="ids-check bad" role="alert">{who.problem}</p>}
+      {who.address && <WalletBox address={who.address} named={who.named} />}
+      {who.near.length > 0 && <div className="alert alert-warn">{who.near.map((n) => `${n.name}${ID_SUFFIX}`).join(" and ")} {who.near.length > 1 ? "look" : "looks"} almost the same and {who.near.length > 1 ? "belong to other wallets" : "belongs to another wallet"}. Compare the address with the person before you sign.</div>}
+    </div>
+  );
+}
+
+/** Who a payment or a limit goes to: the ID if there is one, and every character of the address. */
+export function WalletBox({ address, named }: { address: string; named?: { name?: string; label?: string } | null }) {
+  return (
+    <div className="ids-full">
+      {named?.name && <b>{named.label ? `${named.label} · ` : ""}{named.name}{ID_SUFFIX}</b>}
+      <span className="mono">{address}</span>
     </div>
   );
 }

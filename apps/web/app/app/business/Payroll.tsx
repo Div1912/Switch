@@ -151,7 +151,7 @@ export function Payroll({ address, vault, tx, onSaved, onClose }: { address: str
                 {checked.map(({ r, problem, ready: ok }) => (
                   <tr key={r.key}>
                     <td><input aria-label="Name" value={r.name} disabled={busy} onChange={(e) => edit(r.key, { name: e.target.value })} /></td>
-                    <td><input aria-label="Wallet or ID" className="mono who" value={r.who} title={r.to} disabled={busy} onChange={(e) => edit(r.key, { who: e.target.value })} /></td>
+                    <td><input aria-label="Wallet or ID" className="mono who" value={r.who} title={r.to} disabled={busy} onChange={(e) => edit(r.key, { who: e.target.value })} />{r.to && r.to !== r.who.trim() && <small className="mono who-full">{r.to}</small>}</td>
                     <td><input aria-label="Amount in USDC" className="num" inputMode="decimal" value={r.amount} disabled={busy} onChange={(e) => edit(r.key, { amount: e.target.value })} /></td>
                     <td><input aria-label="Cycle days" className="num short" inputMode="numeric" value={r.days} disabled={busy} onChange={(e) => edit(r.key, { days: e.target.value })} /></td>
                     <td><input aria-label="Cliff days" className="num short" inputMode="numeric" value={r.cliff} disabled={busy} onChange={(e) => edit(r.key, { cliff: e.target.value })} /></td>

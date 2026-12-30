@@ -846,6 +846,8 @@ html.dark .qr-modal-card { background: #141418 !important; border: 1px solid rgb
 .ids-main span { font-size: 12.5px; color: var(--color-mute); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ids-none { font-size: 12.5px; margin: 6px 0 10px; }
 .ids-check { font-size: 12.5px; margin: -2px 0 10px; color: var(--color-mute); }
+.who-full { display: block; max-width: 34ch; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; color: var(--color-mute); }
+.ids-full { display: grid; gap: 2px; margin: -2px 0 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--color-line); font-size: 13px; } .ids-full .mono { font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
 .ids-check.ok { color: #2f9e6e; }
 .ids-check.bad { color: #c2413b; }
 html.dark .ids-row { background: rgb(255 255 255 / 0.04); border-color: rgb(255 255 255 / 0.1); }

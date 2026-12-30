@@ -1,5 +1,5 @@
 // Universal IDs ("name@switch") from the SwitchNames contract, and the search that turns one typed word into a payee.
-import { nativeToScVal, type xdr } from "@stellar/stellar-sdk";
+import { StrKey, nativeToScVal, type xdr } from "@stellar/stellar-sdk";
 import { addr, read } from "./positions";
 
 export interface Named { name: string; owner: string; label: string }
@@ -43,6 +43,25 @@ function oneEditApart(a: string, b: string): boolean {
   if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
   return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
+
+/** What was typed where a wallet is asked for, before anything is looked up. A name is only a question for the contract:
+ *  the address it answers with is what gets signed, so a screen has to show that address in full. */
+export type Typed = { kind: "empty" } | { kind: "address"; address: string } | { kind: "name"; name: string } | { kind: "bad"; why: string };
+export function readRecipient(text: string): Typed {
+  const t = text.trim();
+  if (!t) return { kind: "empty" };
+  if (StrKey.isValidEd25519PublicKey(t) || StrKey.isValidContract(t)) return { kind: "address", address: t };
+  if (/^[GC][A-Z2-7]{40,}$/.test(t)) return { kind: "bad", why: "That address has a typing mistake or is cut short." };
+  const name = cleanName(t);
+  if (validName(name)) return { kind: "name", name };
+  return { kind: "bad", why: /[^\x20-\x7e]/.test(t) ? "That is not a SWITCH ID. An ID only uses a-z, 0-9, dot and underscore, so look closely at the letters." : "Type an ID like priya@switch, or paste a G… or C… address." };
+}
+
+/** Letters that are easy to mix up on a screen, written one way. */
+const skeleton = (n: string) => n.replace(/rn/g, "m").replace(/vv/g, "w").replace(/0/g, "o").replace(/[1i]/g, "l").replace(/5/g, "s").replace(/[._]/g, "");
+/** Other people's IDs that could be mistaken for this one. */
+export const lookalikes = (name: string, names: Named[]): Named[] =>
+  names.filter((n) => n.name !== name && (skeleton(n.name) === skeleton(name) || (name.length >= 4 && oneEditApart(name, n.name)))).slice(0, 3);
 
 /**
  * Rank payees for what was typed: the exact ID first, then ID or name prefixes, then substrings, then one-typo matches.

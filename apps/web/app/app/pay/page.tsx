@@ -105,7 +105,8 @@ function StellarTab({ filled, setFilled, onScan }: { filled: Filled; setFilled: 
             <span aria-hidden className="pay-av">{(filled.label || "R").slice(0, 1).toUpperCase()}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600 }}>{filled.label || "Recipient"}</div>
-              <div className="mono" style={{ fontSize: 12.5 }}>{payeeId ? `${payeeId}${ID_SUFFIX} · ` : ""}{short(to)}</div>
+              {payeeId && <div style={{ fontSize: 13 }}>{payeeId}{ID_SUFFIX}</div>}
+              <div className="mono" style={{ fontSize: 12.5, overflowWrap: "anywhere" }}>{to}</div>
             </div>
             {trust !== "none" && <span className={`badge ${trustTone}`}>{trustText[trust]}</span>}
             <button className="btn btn-ghost btn-sm" onClick={() => choose("", "")} disabled={src.running}>Change</button>

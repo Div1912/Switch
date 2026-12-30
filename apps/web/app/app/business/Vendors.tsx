@@ -2,7 +2,6 @@
 // Payables tab: approved vendors and invoice-to-pay. Details are encrypted in this browser with the sponsor's view key; the
 // server keeps ciphertext, a mask and a hash. The Policy Critic checks every invoice before money can move.
 import { useCallback, useEffect, useState } from "react";
-import { StrKey } from "@stellar/stellar-sdk";
 import deploy from "../../../../cli/testnet.json";
 import { encryptMemo, fromB64, openMemo, sha256Hex, toB64, type MemoFields, type ViewKey } from "../../../../../sdk/memo";
 import { parseUnits } from "../../../../../sdk/positions";
@@ -12,6 +11,7 @@ import { GAIAN_NOTICE, INR_NOTICE, beneficiaryMask, beneficiaryProblem, type Ben
 import { short } from "../../../lib/wallet";
 import { AmountField, Row, TxPanel, amt } from "../../../lib/ui";
 import { Checkout, type Quote } from "../pay/fiat";
+import { WalletBox, WalletField, useRecipient } from "../../../lib/ids";
 import { Icon } from "../../../lib/icons";
 import { useSources } from "../pay/sources";
 import { bizApi, unlockView, why, type Business } from "./model";
@@ -129,10 +129,12 @@ function AddVendor({ address, vault, view, onSaved, onClose }: { address: string
   const [cap, setCap] = useState("100"), [category, setCategory] = useState(CATEGORIES[0]);
   const [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
 
+  const wallet = useRecipient(rail === "STELLAR" ? dest : "");
+
   /** The clear destination (encrypted and hashed), its mask, or why it is not acceptable. */
   function destination(): { plain: string; mask: string; details: object } | string {
     const d = dest.trim();
-    if (rail === "STELLAR") return StrKey.isValidEd25519PublicKey(d) || StrKey.isValidContract(d) ? { plain: d, mask: short(d), details: { address: d } } : "Enter a Stellar address (G… or C…).";
+    if (rail === "STELLAR") return wallet.address ? { plain: wallet.address, mask: short(wallet.address), details: { address: wallet.address } } : "";
     if (rail === "GAIAN_QR") {
       const q = parseEmv(d);
       return typeof q === "string" ? q : { plain: d, mask: `${q.accountName} · ${q.accountMasked}`, details: { qrPayload: d, currency: q.currency } };
@@ -161,11 +163,11 @@ function AddVendor({ address, vault, view, onSaved, onClose }: { address: string
       <div className="card-head"><h2>Approve a vendor</h2><button className="btn btn-ghost btn-sm" onClick={onClose}>Close</button></div>
       {field("Vendor name", name, setName)}
       <div className="chips" style={{ margin: "8px 0" }}>{RAILS.map((r) => <button key={r.id} className={`chip${rail === r.id ? " on" : ""}`} aria-pressed={rail === r.id} onClick={() => { setRail(r.id); setDest(""); }}>{rail === r.id ? "✓ " : ""}{r.label}</button>)}</div>
-      {rail === "STELLAR" ? field("Stellar address", dest, setDest, "G… or C…") : rail === "INR_UPI" ? field("UPI ID", dest, setDest, "name@bank")
+      {rail === "STELLAR" ? <WalletField label="Vendor's wallet" value={dest} onChange={setDest} who={wallet} disabled={busy} /> : rail === "INR_UPI" ? field("UPI ID", dest, setDest, "name@bank")
         : rail === "GAIAN_QR" ? field("QR text", dest, setDest, "000201…") : <>{field("Account number", dest, setDest)}{field("IFSC", ifsc, setIfsc)}{field("Account holder", holder, setHolder)}</>}
       <AmountField label="Highest amount per invoice" unit="USDC" value={cap} onChange={setCap} />
       <label className="field"><span className="field-l">Category</span><span className="field-in"><select value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></span></label>
-      {dest && typeof checked === "string" && <div className="alert alert-bad">{checked}</div>}
+      {dest && checked && typeof checked === "string" && <div className="alert alert-bad">{checked}</div>}
       {err && <div className="alert alert-bad">{err}</div>}
       <button className="btn btn-accent wide" disabled={busy || !name.trim() || typeof checked === "string" || !parseUnits(cap, 7)} onClick={save}>Approve vendor</button>
     </section>
@@ -246,6 +248,7 @@ function PayStellar({ invoice, vendor, to, markPaid }: { invoice: Invoice; vendo
       <section className="card">
         <div className="card-head"><h2>Pay {invoice.invoice_no}</h2></div>
         <Row k="To" v={`${vendor.vendor_name} · ${vendor.destination_mask}`} /><Row k="Amount" v={`${amt(amount, 7, 4)} USDC`} strong />
+        <WalletBox address={to} />
         <Row k="Policy Critic" v={capOk ? "Approved vendor, under cap" : "Above this vendor's cap"} />
         {src.picker}{src.messages}
         <button className="btn btn-accent wide" disabled={!src.ready || !capOk} onClick={pay}>{src.buttonText}</button>

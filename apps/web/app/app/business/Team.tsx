@@ -1,9 +1,8 @@
 "use client";
-// Salaries tab: V5 salary streams, vesting ledger by ledger (freeze, revoke, next cycle, add people, fund the vault).
-// Cards tab: the V4 private card of this vault and the way to the shared (V3) lines.
+// Salaries tab: salary streams, vesting ledger by ledger (freeze, revoke, next cycle, add people, fund the vault).
+// Cards tab: the private card of this vault and the way to the shared credit lines.
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { StrKey } from "@stellar/stellar-sdk";
 import deploy from "../../../../cli/testnet.json";
 import {
   STREAM_ERRORS, computeVested, createStreamCall, deployStreamVaultOp, readStream, readStreamConfig, rollCycleCall, streamDepositCall, streamRepayCall,
@@ -17,12 +16,12 @@ import { getSaved, openCard } from "../../../lib/saved";
 import { CARD_KEY, localCard } from "../../../lib/zk-card";
 import { useSponsor } from "../../../lib/card-vaults";
 import { CreditCard } from "../../../lib/CreditCard";
+import { WalletField, useRecipient } from "../../../lib/ids";
 import { Icon } from "../../../lib/icons";
 import { AmountField, Row, Stat, TxPanel, amt, useTx } from "../../../lib/ui";
 import { LEDGERS_PER_DAY, bizApi, why, type Business } from "./model";
 import { Payroll } from "./Payroll";
 
-const validAddr = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
 interface Person { employee: string; label: string; line: StreamingLine }
 
 export function Salaries({ address, biz, onChange }: { address: string; biz: Business; onChange: () => void }) {
@@ -174,8 +173,8 @@ function Funding({ vault, busy, run, address, onClose }: { vault: string; busy: 
 
 function AddPerson({ vault, address, ledger, busy, run, onSaved, say, onClose }: { vault: string; address: string; ledger: number; busy: boolean; run: Run; onSaved: () => void; say: (s: string | null) => void; onClose: () => void }) {
   const [who, setWho] = useState(""), [label, setLabel] = useState(""), [amount, setAmount] = useState(""), [days, setDays] = useState("30"), [cliff, setCliff] = useState("0");
-  const usdc = parseUnits(amount, 7), n = Number(days), c = Number(cliff), employee = who.trim();
-  const ok = validAddr(employee) && usdc !== null && usdc > 0n && n >= 1 && c >= 0 && c <= n && ledger > 0;
+  const usdc = parseUnits(amount, 7), n = Number(days), c = Number(cliff), person = useRecipient(who), employee = person.address;
+  const ok = !!employee && usdc !== null && usdc > 0n && n >= 1 && c >= 0 && c <= n && ledger > 0;
   async function add() {
     say(null);
     const end = ledger + Math.round(n * LEDGERS_PER_DAY);
@@ -188,7 +187,7 @@ function AddPerson({ vault, address, ledger, busy, run, onSaved, say, onClose }:
     <div className="app-grid">
       <section className="card">
         <div className="card-head"><h2>Add a person</h2><button className="btn btn-ghost btn-sm" onClick={onClose}>Close</button></div>
-        <label className="field"><span className="field-l">Wallet (G… or C…)</span><span className="field-in"><input className="mono" value={who} onChange={(e) => setWho(e.target.value)} /></span></label>
+        <WalletField label="Who gets paid" value={who} onChange={setWho} who={person} disabled={busy} />
         <label className="field"><span className="field-l">Name</span><span className="field-in"><input value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} /></span></label>
         <div className="grid2s">
           <AmountField label="Pay for the cycle" unit="USDC" value={amount} onChange={setAmount} disabled={busy} />
@@ -203,7 +202,7 @@ function AddPerson({ vault, address, ledger, busy, run, onSaved, say, onClose }:
           <Row k="Each day" v={usdc !== null && n >= 1 ? `${amt(usdc / BigInt(Math.round(n)), 7, 4)} USDC` : "–"} strong />
           <Row k="Whole cycle" v={usdc !== null ? `${amt(usdc, 7)} USDC` : "–"} />
           <Row k="First draw" v={c > 0 ? `after ${c} day${c === 1 ? "" : "s"}` : "as soon as it vests"} />
-          <p className="muted" style={{ fontSize: 12.5 }}>The person pays anyone from it on the Pay page, under “Streaming salary”.</p>
+          <p className="muted" style={{ fontSize: 12.5 }}>The person pays anyone from it on the Pay page, under Salary.</p>
         </section>
       </aside>
     </div>

@@ -15,13 +15,13 @@ import { loadActivity, poolLabel, useApp, type ActivityItem } from "../../../lib
 import { short, walletName } from "../../../lib/wallet";
 import { getList, putSaved } from "../../../lib/saved";
 import { CreditCard } from "../../../lib/CreditCard";
+import { WalletField, useRecipient } from "../../../lib/ids";
 import { Icon } from "../../../lib/icons";
 import { AmountField, Details, HfBadge, PageHead, Pills, Row, Skel, Stat, Stepper, TxPanel, amt, hfText, useTx } from "../../../lib/ui";
 
 const LIVE = deploy.delegate.vaults.B; // the deployed Pool B2 sponsor vault, so anyone can inspect live Testnet state
 const LEDGERS_PER_DAY = 17_280;
 const trim = (v: bigint) => fmt(v, 7).replace(/0+$/, "").replace(/\.$/, "");
-const validAddr = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
 const tracked = (me: string, vault: string) => getList(me, `lines:${vault}`, `switch:lines:${vault}`);
 const track = async (me: string, vault: string, d: string) => {
   const next = [d, ...(await tracked(me, vault)).filter((x) => x !== d)].slice(0, 20);
@@ -197,7 +197,9 @@ function Hero({ vs, isSponsor }: { vs: VaultState; isSponsor: boolean }) {
 function Sponsor({ vs, isSponsor, address, refresh, balances }: { vs: VaultState; isSponsor: boolean; address: string; refresh: () => Promise<void>; balances: { xlm: bigint; usdc: bigint } | null }) {
   const [xlmText, setXlmText] = useState("");
   const [dText, setDText] = useState(""), [limText, setLimText] = useState("50"), [daysText, setDaysText] = useState("20"), [shockText, setShockText] = useState("20"), [floorText, setFloorText] = useState("1.30"), [reset, setReset] = useState(false);
+  const spender = useRecipient(dText), d = spender.address;
   const [trackText, setTrackText] = useState("");
+  const toTrack = useRecipient(trackText);
   const [list, setList] = useState<string[]>([]);
   const vaultColl = vs.risk.lines.find((l) => l.asset === vs.config.coll_asset)?.collateral ?? 0n;
   const hasColl = vaultColl > 0n;
@@ -215,13 +217,12 @@ function Sponsor({ vs, isSponsor, address, refresh, balances }: { vs: VaultState
   const xlm = xlmText.trim() === "" ? 0n : parseUnits(xlmText, 7);
   const lim = parseUnits(limText, 7), days = Number(daysText), shock = Number(shockText), floor = parseUnits(floorText, 7);
   const problems: string[] = [];
-  if (!validAddr(dText.trim()) && dText.trim() !== "") problems.push("Spender must be a Stellar address (G… or C…)");
-  if (dText.trim() === address) problems.push("The spender must be a different wallet from yours. You cannot give a credit line to yourself.");
+  if (d === address) problems.push("The spender must be a different wallet from yours. You cannot give a credit line to yourself.");
   if (lim === null || lim <= 0n) problems.push("Limit must be a USDC amount like 50");
   if (!Number.isInteger(days) || days < 1 || days > 90) problems.push("Valid for must be 1 to 90 days");
   if (!Number.isInteger(shock) || shock < 1 || shock > 90) problems.push("Price drop limit must be 1 to 90 percent");
   if (floor === null || floor < 1_1000000n) problems.push("Minimum health factor must be a number of at least 1.10");
-  const canIssue = isSponsor && dText.trim() !== "" && problems.length === 0 && !tx.running;
+  const canIssue = isSponsor && d !== "" && problems.length === 0 && !tx.running;
 
   return (
     <div className="stack">
@@ -251,7 +252,7 @@ function Sponsor({ vs, isSponsor, address, refresh, balances }: { vs: VaultState
         <div className="app-grid">
           <section className="card">
           <div className="card-head"><h2>New credit line</h2></div>
-          <TextField label="Spender wallet" value={dText} onChange={(v) => { setDText(v); tx.reset(); }} placeholder="G… or C… address that will spend" mono disabled={tx.running || !isSponsor} />
+          <WalletField label="Who can spend" value={dText} onChange={(v) => { setDText(v); tx.reset(); }} who={spender} disabled={tx.running || !isSponsor} />
           <div className="grid2s">
             <AmountField label="Spending limit" unit="USDC" value={limText} onChange={setLimText} disabled={tx.running || !isSponsor} hint="Total the spender can borrow through this line." />
             <AmountField label="Valid for" unit="days" value={daysText} onChange={setDaysText} disabled={tx.running || !isSponsor} />
@@ -262,7 +263,6 @@ function Sponsor({ vs, isSponsor, address, refresh, balances }: { vs: VaultState
           {problems.map((p) => <div key={p} className="alert alert-bad">{p}</div>)}
           <button className="btn btn-accent wide" disabled={!canIssue} onClick={async () => {
             if (!lim || floor === null) return;
-            const d = dText.trim();
             const r = await run(grantCall(vs.vault, { delegate: d, limit: lim, expiryLedger: vs.ledger + days * LEDGERS_PER_DAY, shockBps: BigInt(shock * 100), minStressHf: floor, resetSpent: reset }), "open", `Issued a ${amt(lim, 7, 2)} USDC credit line to ${short(d)}`);
             if (r?.status === "confirmed") { setPanel(null); setList(await track(address, vs.vault, d)); }
           }}>{tx.running ? "Working…" : `Create line with ${walletName(address)}`}</button>
@@ -270,7 +270,7 @@ function Sponsor({ vs, isSponsor, address, refresh, balances }: { vs: VaultState
           <button className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={() => setPanel(null)}>Close</button>
         </section>
           <aside className="cards-col">
-            <CreditCard holder={dText.trim() ? short(dText.trim()) : "SPENDER WALLET"} amount={lim !== null ? amt(lim, 7) : "0.00"} limit={lim !== null ? amt(lim, 7, 0) : "0"} usedPct={0} valid={`${Number.isInteger(days) ? days : 0} DAYS`} status="draft" />
+            <CreditCard holder={spender.named ? `${spender.named.name}@switch` : d ? short(d) : "SPENDER WALLET"} amount={lim !== null ? amt(lim, 7) : "0.00"} limit={lim !== null ? amt(lim, 7, 0) : "0"} usedPct={0} valid={`${Number.isInteger(days) ? days : 0} DAYS`} status="draft" />
             <p className="muted" style={{ fontSize: 13, textAlign: "center", margin: 0 }}>This is how the spender sees their line.</p>
           </aside>
         </div>
@@ -288,11 +288,9 @@ function Sponsor({ vs, isSponsor, address, refresh, balances }: { vs: VaultState
       {panel === null && <TxPanel tx={tx} done="Confirmed" />}
       <section className="card">
         <div className="card-head"><h2>Track another spender</h2></div>
-        <p className="muted" style={{ fontSize: 13.5, marginTop: 0 }}>The vault cannot list its lines, so this page shows the lines saved for your wallet. Paste a spender wallet to see its line too.</p>
-        <div className="row" style={{ gap: 8 }}>
-          <input className="font-mono !text-[13px] track-in" placeholder="Spender wallet (G… or C…)" value={trackText} onChange={(e) => setTrackText(e.target.value)} />
-          <button className="btn btn-sm" disabled={!validAddr(trackText.trim())} onClick={async () => { const d = trackText.trim(); setTrackText(""); setList(await track(address, vs.vault, d)); }}>Track</button>
-        </div>
+        <p className="muted" style={{ fontSize: 13.5, marginTop: 0 }}>The vault cannot list its lines, so this page shows the lines saved for your wallet. Add a spender to see its line too.</p>
+        <WalletField label="Spender" value={trackText} onChange={setTrackText} who={toTrack} />
+        <button className="btn btn-sm" disabled={!toTrack.address} onClick={async () => { const one = toTrack.address; setTrackText(""); setList(await track(address, vs.vault, one)); }}>Track</button>
       </section>
       <Hero vs={vs} isSponsor={isSponsor} />
     </div>
@@ -423,16 +421,17 @@ const remember = async (a: string, vault: string) => {
 /** Shown when this wallet has no line in the vault on screen: find the vault of whoever gave you credit. */
 function FindLine({ me, own, vault, found, onVault, onDemo }: { me: string; own: boolean; vault: string; found: string[] | null; onVault: (v: string) => void; onDemo?: () => void }) {
   const [text, setText] = useState(""), [busy, setBusy] = useState(false), [msg, setMsg] = useState<string | null>(null);
+  const issuer = useRecipient(text);
   const [mine, setMine] = useState<string[]>([]);
   useEffect(() => { let live = true; setMine([]); if (own) known(me).then((l) => live && setMine(l)); return () => { live = false; }; }, [me, own]);
   const saved = [...new Set([...(found ?? []), ...mine])].filter((v) => v !== vault);
   async function find() {
-    const x = text.trim();
+    const x = issuer.address;
     // A C-address is either a vault itself or a passkey wallet whose vault we have to work out.
     const v = StrKey.isValidEd25519PublicKey(x) ? vaultAddressFor(x)
       : StrKey.isValidContract(x) ? (await vaultIsPinned(x, deploy.delegate.wasmHash)) ? x : vaultAddressFor(x, await relayer().catch(() => undefined))
       : "";
-    if (!v) { setMsg("Paste the wallet address (G…) of the person who gave you the credit line."); return; }
+    if (!v) { setMsg("Type the ID or paste the address of the person who gave you the credit line."); return; }
     setBusy(true); setMsg(null);
     try {
       const line = await readLine(v, me);
@@ -443,11 +442,11 @@ function FindLine({ me, own, vault, found, onVault, onDemo }: { me: string; own:
   }
   return (
     <div className="empty-box" style={{ width: "100%" }}>
-      <p><b>{found === null ? "Looking for credit lines issued to you…" : saved.length > 0 ? "We found credit lines issued to this wallet. Pick one:" : `No credit line has been issued to ${short(me)} yet.`}</b> {saved.length === 0 && "When someone issues you a line, it appears here by itself. You can also paste their wallet address below."}</p>
-      <TextField label="Issuer's wallet address (optional)" value={text} onChange={setText} placeholder="Wallet that issued your line" mono disabled={busy} />
+      <p><b>{found === null ? "Looking for credit lines issued to you…" : saved.length > 0 ? "We found credit lines issued to this wallet. Pick one:" : `No credit line has been issued to ${short(me)} yet.`}</b> {saved.length === 0 && "When someone issues you a line, it appears here by itself. You can also type their ID or address below."}</p>
+      <WalletField label="Who gave you the line (optional)" value={text} onChange={setText} who={issuer} disabled={busy} />
       {msg && <div className="alert alert-bad" style={{ margin: 0 }}>{msg}</div>}
       <div className="actions" style={{ marginTop: 0 }}>
-        <button className="btn btn-primary btn-sm" disabled={!text.trim() || busy} onClick={find}>{busy ? "Looking…" : "Find my credit line"}</button>
+        <button className="btn btn-primary btn-sm" disabled={!issuer.address || busy} onClick={find}>{busy ? "Looking…" : "Find my credit line"}</button>
         {onDemo && <button className="btn btn-ghost btn-sm" onClick={onDemo}>Look at the demo card</button>}
       </div>
       {saved.length > 0 && <div className="chips">{saved.map((v) => <button key={v} className="chip" onClick={() => onVault(v)}>Vault {v.slice(0, 5)}…{v.slice(-4)}</button>)}</div>}
@@ -470,16 +469,17 @@ function Delegate({ found, vs, address, me, setViewAs, onVault, refresh, link }:
   useEffect(() => { setTo((t) => t || link.to || ""); setAmountText((t) => t || link.amount || ""); setLabel((t) => t || link.label || ""); }, [link]);
   useEffect(() => { let live = true; setLine(undefined); readLine(vs.vault, me).then((l) => live && setLine(l)).catch(() => live && setLine(null)); return () => { live = false; }; }, [vs.vault, me, vs.ledger]);
 
+  const payee = useRecipient(to), recipient = payee.address;
+
   // A G-address can only receive this USDC with a trustline (the delegate itself needs none: it never holds USDC).
   useEffect(() => {
-    const t = to.trim(); setNoTrust(false);
-    if (!StrKey.isValidEd25519PublicKey(t)) return;
-    let live = true; hasUsdcTrustline(t).then((ok) => live && setNoTrust(!ok)).catch(() => {});
+    setNoTrust(false);
+    if (!StrKey.isValidEd25519PublicKey(recipient)) return;
+    let live = true; hasUsdcTrustline(recipient).then((ok) => live && setNoTrust(!ok)).catch(() => {});
     return () => { live = false; };
-  }, [to]);
+  }, [recipient]);
 
   const amount = amountText.trim() === "" ? 0n : parseUnits(amountText, 7);
-  const recipient = to.trim();
   useEffect(() => { if (line && own) remember(address, vs.vault); }, [line, own, address, vs.vault]);
   const status = lineStatus(line ?? null, vs.ledger);
   const cap = line ? vaultCapacity(vs, lineStress(line, vs.config)) : 0n;
@@ -487,7 +487,6 @@ function Delegate({ found, vs, address, me, setViewAs, onVault, refresh, link }:
   const quote = useMemo(() => quoteDelegatedSpend(amount ?? 0n, vs, line ?? null, recipient), [amount, vs, line, recipient]);
   const problems: string[] = [];
   if (amount === null) problems.push("Amount must be a number like 12.5");
-  if (recipient && !validAddr(recipient)) problems.push("Recipient must be a Stellar address (G… or C…)");
   if (recipient === me) problems.push("You cannot pay yourself");
   if (noTrust) problems.push(`This recipient cannot receive the USDC used by this vault yet. It needs a trustline to the Testnet USDC issued by ${USDC_CLASSIC.issuer.slice(0, 6)}…${USDC_CLASSIC.issuer.slice(-4)}.`);
   const blocks = (amount ?? 0n) > 0n || status !== "active" ? quote.blocks.filter((b) => b.code !== "amount") : [];
@@ -500,7 +499,7 @@ function Delegate({ found, vs, address, me, setViewAs, onVault, refresh, link }:
     const c = spendCall(vs.vault, spendInput(address, recipient, quote, ledger));
     await tx.run(c.contract, c.fn, c.args, "pay", note, DELEGATE_ERRORS);
   }
-  const href = typeof window === "undefined" ? "" : `${window.location.origin}/app/cards?${payLinkQuery({ vault: vs.vault, to: validAddr(recipient) ? recipient : undefined, amount: (amount ?? 0n) > 0n ? amountText.trim() : undefined, label: label.trim() || undefined })}`;
+  const href = typeof window === "undefined" ? "" : `${window.location.origin}/app/cards?${payLinkQuery({ vault: vs.vault, to: recipient || undefined, amount: (amount ?? 0n) > 0n ? amountText.trim() : undefined, label: label.trim() || undefined })}`;
 
   const repayAmt = repayText.trim() === "" ? 0n : parseUnits(repayText, 7);
   async function selfRepay() {
@@ -540,7 +539,7 @@ function Delegate({ found, vs, address, me, setViewAs, onVault, refresh, link }:
         <div className="app-grid">
           <section className="card">
             <div className="card-head"><h2>Make a payment</h2></div>
-            <TextField label="Recipient" value={to} onChange={(v) => { setTo(v); tx.reset(); }} placeholder="G… or C… address" mono disabled={tx.running || !own} />
+            <WalletField label="Recipient" value={to} onChange={(v) => { setTo(v); tx.reset(); }} who={payee} disabled={tx.running || !own} />
             <AmountField label="Amount" unit="USDC" value={amountText} onChange={(v) => { setAmountText(v); tx.reset(); }} disabled={tx.running || !own}
               hint={spendable > 0n && <span className="chips"><button type="button" className="chip" onClick={() => setAmountText(trim(spendable))}>Use all {amt(spendable, 7, 2)}</button></span>} />
             <TextField label="Label (optional)" value={label} onChange={(v) => setLabel(v.slice(0, 40))} placeholder="Coffee, rent, invoice 12" disabled={tx.running || !own} />
