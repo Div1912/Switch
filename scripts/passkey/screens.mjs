@@ -42,7 +42,6 @@ for (const [p, who] of [[a, "desktop"], [b, "phone"]]) await step(p, `new wallet
   await shot(p, `01-new-${who}`);
   const order = await p.page.evaluate(() => { const y = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1; return [y(".start"), y(".leave-card")]; });
   if (!(order[0] < order[1])) throw new Error(`start card is not first: ${order}`);
-  if (await p.page.getByText("Add money").count()) throw new Error("a passkey wallet still sees Fund and swap");
   await p.page.getByRole("button", { name: "Get test XLM" }).click();
   await p.page.getByRole("button", { name: "Get test XLM" }).waitFor({ state: "detached" });
 });
@@ -103,6 +102,7 @@ await step(b, "Bina sees and takes the salary", async () => {
   await go(b, "/app"); await b.page.getByRole("heading", { name: "My salary" }).waitFor({ timeout: 90_000 }); await shot(b, "15-my-salary-phone");
   await b.page.getByRole("button", { name: /Take .*with passkey/ }).click(); await b.page.getByText("It is in your wallet").waitFor({ timeout: 120_000 });
 });
+await step(b, "Add money for a passkey", async () => { await go(b, "/app/fund"); await b.page.getByText("Receive from anyone").waitFor(); await b.page.getByRole("button", { name: "Show my QR" }).click(); await shot(b, "18-receive-phone", false); });
 await step(b, "phone menu", async () => { await go(b, "/app"); await b.page.getByRole("button", { name: "More" }).click(); await shot(b, "16-menu-phone", false); });
 await step(a, "menu open on desktop", async () => { await go(a, "/app"); await a.page.locator(".rail").hover(); await shot(a, "17-menu", false); });
 await step(a, "dark", async () => { await a.page.evaluate(() => document.documentElement.classList.add("dark")); await shot(a, "11-account-dark"); });
