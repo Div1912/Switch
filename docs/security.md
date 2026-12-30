@@ -31,7 +31,10 @@ Two parts do have an admin, on Testnet only: the Reflector adapter, which maps a
 
 ## Holes we know
 
-- **Backed pay:** if the pool has less than everybody needs, whoever is served first gets it. A fall of more than about 12% between two looks at the price can leave later pay short.
+- **Backed pay, shortage:** if the pool has less than everybody needs, whoever is served first gets it. An owner could promise pay to a second wallet of their own and serve that one first. They must lock 1.30 times cover for it as well, but in a crash the real payee can then lose a larger part of what was not set aside yet. A fall of more than about 12% between two looks at the price can leave later pay short.
+- **Backed pay, cost to the owner:** a payee with a lot of XLM can make a pool look busy for a moment and have all of their promised pay set aside. They get nothing early, and the owner pays interest sooner. `stop_pay` undoes it, unless the promise is firm.
+- **Backed pay, gifts:** USDC that somebody else pays in with `fund` belongs to the promise. If the pay is stopped, what is above the notice pays the owner's loan down.
+- **Backed pay, notice:** the contract takes any length of notice, also a very short one. The payee sees it before they start. The app offers one payday or more.
 - **Salary streams and single limits** borrow only when money is taken, so the owner can empty the vault first. Use a backed salary when that matters.
 - **Salary streams:** starting a new cycle early erases pay that was earned and not taken. The app warns first.
 - **MoveGuard** can refuse a move when the collateral has earned interest since the plan was made. The keeper has to try again with a fresh plan.
@@ -39,4 +42,4 @@ Two parts do have an admin, on Testnet only: the Reflector adapter, which maps a
 - **Passkeys:** the flows were tested with a browser's virtual authenticator. A lost passkey is a lost wallet.
 - **Testnet prices:** the pools and the second price share Reflector as one of their sources.
 
-How the tests were checked: we broke the contracts on purpose, one line at a time, and wrote a test for every break that nothing noticed. For the newest contract a tool did that, `cargo mutants -p backed-account`: 358 breaks, 12 of them did not compile, and the tests notice all but 5. Four of those only move a limit by the smallest unit, and one gives a permission that nothing uses.
+How the tests were checked: we broke the contracts on purpose, one line at a time, and wrote a test for every break that nothing noticed. For the newest contract a tool did that, `cargo mutants -p backed-account -p promise-book`: 399 breaks, 19 of them did not compile, and the tests notice all but 7. Four of those only move a limit by the smallest unit, two change how early storage rent is renewed, and one gives a permission that nothing uses.

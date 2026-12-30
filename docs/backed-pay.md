@@ -39,7 +39,7 @@ We replayed 72,912 promises of 90 days, one for every hour from May 2018 to Sept
 - When it came up short, 12% of the later pay was missing on average.
 - The worst case is 10 October 2025, when XLM fell 53% inside one hour: 49% of the later pay would have been missing. The payday already held was not touched.
 
-Run it yourself: `node scripts/replay/replay.mjs`. It needs no network and no packages. Prices are Binance spot candles.
+Run it yourself: `node scripts/replay/replay.mjs`. It needs no network and no packages. Prices are Binance spot candles. It is a test of prices only: the pool can always lend in it, and a real pool may not in a crash.
 
 ## How much XLM to lock
 
@@ -53,8 +53,16 @@ The contract accepts a cover of 1.30. That is enough for the people who are paid
 | 3.00 | all | 1.4% | 1.34 |
 
 - So the app shows how far XLM can fall before the owner loses some, and names the XLM to add for a cover of 3.00.
-- Setting everything aside on the first day costs 1.72 per 100 USDC and leaves the person who is paid with no price risk at all. The app offers that too. For 90 days the difference is small. Holding one payday ahead saves more on longer pay, and leaves the owner able to stop later months.
 - Nobody added XLM or repaid in this replay. An owner who does will lose less.
+
+**One payday ahead, or everything on the first day?** The app offers both. Everything on the first day leaves the person who is paid with no price risk at all, and the owner can no longer stop. Interest per 100 USDC of pay, at a cover of 3.00:
+
+| Length of the pay | One payday ahead | Everything on the first day | Later pay all held with one ahead |
+|---|---|---|---|
+| 3 months | 1.34 | 1.72 | all |
+| 12 months | 4.27 | 7.05 | 99.0% |
+
+For three months the difference is small, so everything on the first day is the simple choice. For a year, one payday ahead costs about 40% less. Run it with `node scripts/replay/compare.mjs 12`.
 
 ## What it does not do
 
@@ -71,6 +79,7 @@ The contract accepts a cover of 1.30. That is enough for the people who are paid
 | [Sablier Flow](https://docs.sablier.com/concepts/flow/overview) | The rest is a debt. "Voiding an insolvent stream forfeits the uncovered debt. Either party can void a stream at any time." |
 | [LlamaPay](https://github.com/LlamaPay/llamapay/blob/master/contracts/LlamaPay.sol) | Cancelling pays the funded time and clears the rest. |
 | [Sablier Lockup](https://docs.sablier.com/concepts/lockup/cancelability) | Cannot happen, because all of the pay is locked in dollars on the first day. |
+| [StreamRoll](https://ethglobal.com/showcase/streamroll-c4px0), a hackathon project | A DAO borrows its salary streams against its own token. Its page does not say what happens to the people who are paid when that token falls. |
 | Backed pay | Cannot happen to pay that is set aside. The rest is backed by XLM the owner still has. |
 
 Locking all the dollars on the first day protects a worker just as well. Backed pay is for owners who hold XLM and do not have those dollars, and for whom one lock should also carry bills and limits.
