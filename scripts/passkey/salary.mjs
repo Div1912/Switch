@@ -3,7 +3,7 @@
 import { mkdirSync, appendFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
-const BASE = "http://localhost:3000", OUT = "../../shots";
+const BASE = "https://swift-six-peach.vercel.app", OUT = "../../shots";
 mkdirSync(OUT, { recursive: true });
 const results = [];
 const note = (ok, what, more = "") => { results.push(`${ok ? "PASS" : "FAIL"} ${what}${more ? `: ${more}` : ""}`); console.log(results.at(-1)); };
@@ -49,6 +49,9 @@ await step(a, "salary for Bina from Business", async () => {
   await field(a, "Who gets paid").fill(`${b.name}@switch`); await field(a, "Pay for the cycle").fill("30"); await field(a, "Cycle length").fill("1"); await field(a, "Cliff").fill("0");
   await shot(a, "07-add-person"); await a.page.getByRole("button", { name: "Start vesting" }).click();
   await a.page.getByText("Can draw now").first().waitFor({ timeout: 90_000 }); await shot(a, "08-person-added");
+});
+await step(b, "test USDC on the main site", async () => {
+  await go(b, "/app/fund"); await b.page.locator(".card").getByRole("button", { name: "Get test USDC" }).click(); await b.page.waitForTimeout(25_000); await shot(b, "20-usdc-phone");
 });
 writeFileSync(`${OUT}/results.txt`, results.join("\n") + "\n");
 await browser.close();
