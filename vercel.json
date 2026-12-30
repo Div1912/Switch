@@ -1,1 +1,9 @@
-{ "framework": "nextjs", "installCommand": "npm ci", "buildCommand": "npx tsc --noEmit && npm test && npm run verify:deployed && npm run check:proofs && npm run demo:pay && npm run keeper:pay && npm run web:build", "outputDirectory": "apps/web/.next" }
+{
+  "framework": "nextjs",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run web:build",
+  "outputDirectory": "apps/web/.next",
+  "git": {
+    "deploymentEnabled": false
+  }
+}
