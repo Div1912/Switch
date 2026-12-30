@@ -11,7 +11,7 @@ One app for money in Blend pools on Stellar: borrow, move a loan, pay, share cre
 - Code: `contracts/seat-swap/src/lib.rs`, 271 lines
 - Live, no wallet needed: https://switch-exit.vercel.app/
 
-All contracts with their addresses: the table under Contracts in `README.md`. Built from Dec 17, 2026; what is new since the Build Your Bridge version of Dec 20 is listed at the end of `README.md`.
+All contracts with their addresses: the table under Contracts in `README.md`.
 
 ## The one command
 

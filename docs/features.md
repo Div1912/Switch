@@ -2,7 +2,7 @@
 
 The [README](../README.md) is the short version. This page has the long one: every feature, contract, check and error code. Leaving a pool has [its own page](./leave-a-pool.md). Testnet only, unaudited.
 
-[Video from December 20](https://youtu.be/juvtsiMYCWI)
+[Demo video](https://youtu.be/juvtsiMYCWI)
 
 ## Moving a loan
 

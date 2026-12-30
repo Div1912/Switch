@@ -45,7 +45,7 @@ SWITCH compares two pools and moves your debt and collateral together. The new p
 
 <img alt="Compare pools and move a loan" src="./assets/screenshots/06-switch-compare.jpg" />
 
-**It can also move by itself (new).** With a passkey wallet you set a rule once. A keeper or an AI agent can then move the loan, but only when the MoveGuard contract agrees that your rule holds.
+**It can also move by itself.** With a passkey wallet you set a rule once. A keeper or an AI agent can then move the loan, but only when the MoveGuard contract agrees that your rule holds.
 
 ### 3. Borrow, pay and repay without selling your XLM
 
@@ -123,10 +123,10 @@ graph LR
 
 | Contract | What it does | Tests |
 |---|---|---|
-| [SeatSwap](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) (new) | Leave a pool or vault with no cash | [9](./contracts/seat-swap) |
+| [SeatSwap](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) | Leave a pool or vault with no cash | [9](./contracts/seat-swap) |
 | [SwitchRouter](https://stellar.expert/explorer/testnet/contract/CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK) and [FlashReceiver](https://stellar.expert/explorer/testnet/contract/CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P) | Move a whole loan between pools | [17](./contracts/switch-router) |
-| [MoveGuard](https://stellar.expert/explorer/testnet/contract/CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW) (new) | Automatic moves, only inside the owner's rule | [11](./contracts/move-guard) |
-| [PriceGuard](https://stellar.expert/explorer/testnet/contract/CDK6B46UPN2VEHKXI4WMT3S4I3DA2UPRVPAEGRY5IGPJVTGZE4KZQUPI) (new) | One price from three feeds, or none | [9](./contracts/price-guard) |
+| [MoveGuard](https://stellar.expert/explorer/testnet/contract/CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW) | Automatic moves, only inside the owner's rule | [11](./contracts/move-guard) |
+| [PriceGuard](https://stellar.expert/explorer/testnet/contract/CDK6B46UPN2VEHKXI4WMT3S4I3DA2UPRVPAEGRY5IGPJVTGZE4KZQUPI) | One price from three feeds, or none | [9](./contracts/price-guard) |
 | [CreditPayRouter](https://stellar.expert/explorer/testnet/contract/CD2PGO7TIWE7M4MP2FWBZFJVRIXUISIZ5DYUQPUDPNJOQKUKBRQY5ESK) | Pay, and borrow what is missing | [6](./contracts/credit-pay-router) |
 | [DelegatedCreditVault](https://stellar.expert/explorer/testnet/contract/CDN4J6JAIT4MYBMBGFAJNXRHDIBTMTXPQBFSAJY6DIEJNVL6MBU354KE) | Spending limits | [6](./contracts/delegated-credit-vault) |
 | [PrivateCreditVault](https://stellar.expert/explorer/testnet/contract/CAJQSMKHQFC6LKUW6DEN34DFOIRQ5LJBJIENYOC5MRVMQAZFOYMWBCDN) | Private cards | [10](./contracts/private-credit-vault) |
@@ -182,11 +182,5 @@ The web app: `cp apps/web/.env.example apps/web/.env.local`, then `npm run web`.
 - **Private cards:** one person did the setup of the proofs, so do not trust them with real money.
 - **Bridging** was run live from Stellar to Base, not yet the other way.
 - **Automatic moves** were proven with a test signer, not with a real passkey.
-
-## What changed since December 20
-
-SWITCH was first entered in Build Your Bridge, with the version from Dec 20, 2026. The first commit is from Dec 17. New since then: leaving a pool, automatic moves, the three feed price check, loan tools for AI agents, the Mainnet pages, the no wallet demo and Musical chairs.
-
-Not finished, and not used by the app: `contracts/save-desk` and `sdk/save.ts`, a deposit that takes open offers first.
 
 [MIT license](./LICENSE). `packages/mcp-server` uses GPL proving tools and is GPL-3.0.
