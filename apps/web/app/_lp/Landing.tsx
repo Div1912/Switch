@@ -5,10 +5,7 @@ import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import { LiveCash } from "../../lib/LiveCash";
-import { SaverDemo } from "../../lib/SaverDemo";
 import { ThemeToggle } from "../../lib/ThemeToggle";
-import { APART, CATEGORY, COST, HEADLINE, HERO } from "../../lib/identity";
 import "./landing.css";
 import { sharedState } from "./shared-state";
 import type { SharedScene } from "./scene-shared";
@@ -64,11 +61,6 @@ const HW_STEPS: [string, string, string][] = [
   ["Get your ID", "Get paid to a name.", "rahul@switch instead of a 56 letter address."],
   ["Review", "See every amount first.", "Pools, amounts and limits, before you sign."],
   ["Sign once", "One tap. Done.", "One transaction and a receipt you can open."],
-];
-const PARTS: [string, string, string, string][] = [
-  ["Your account", "Lock XLM, borrow USDC, pay anyone.", "#l-account", "bar"],
-  ["Family and business", "Give a limit, a card or a salary.", "#l-shared", "dots"],
-  ["Move or leave", "Change pools in one signature. New: leave one that has no cash.", "#l-leave", "slide"],
 ];
 const STEP_WORDS = ["Borrow", "Repay", "Move", "Verify"];
 const STEP_COPY = [
@@ -144,7 +136,7 @@ export default function Landing() {
       { const w = q("#l-wlist span"); let i = 0; const id = setInterval(() => { w.forEach((x, j) => x.classList.toggle("on", j === i)); i = (i + 1) % w.length; }, 1300); cleanups.push(() => clearInterval(id)); }
 
       if (!reduced) {
-        q(".l-part .l-bento").forEach((b) => gsap.from(b.querySelectorAll(".l-bt"), { opacity: 0, y: 40, scale: 0.96, stagger: 0.09, duration: 1, ease: "expo.out", scrollTrigger: { trigger: b, start: "top 82%" } }));
+        gsap.from("#l-bento .l-bt", { opacity: 0, y: 40, scale: 0.96, stagger: 0.09, duration: 1, ease: "expo.out", scrollTrigger: { trigger: "#l-bento", start: "top 82%" } });
         gsap.fromTo("#l-giant", { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, ease: "none", scrollTrigger: { trigger: "#l-giant", start: "top bottom", end: "bottom bottom", scrub: true } });
       }
 
@@ -388,8 +380,7 @@ export default function Landing() {
           ["#l-checks", "#l-checks > .l-wrap"],
           [".l-statement", ".l-statement > .l-wrap"],
           ["#l-savings", "#l-savings > .l-wrap"],
-          ["#l-account", "#l-account > .l-wrap"],
-          ["#l-team", "#l-team > .l-wrap"],
+          ["#l-more", "#l-more > .l-wrap"],
         ].forEach(([sec, inner]) => {
           gsap.fromTo(inner,
             { scale: 1, y: 0, opacity: 1 },
@@ -424,7 +415,7 @@ export default function Landing() {
 
       <div className="l-nav" id="l-nav"><div className="l-wrap"><div className="l-nav-in">
         <Link className="l-logo" href="/"><Mark />SWITCH</Link>
-        <nav className="l-links"><a href="#l-account">Your account</a><a href="#l-shared">Family and business</a><a href="#l-leave">Move or leave</a><Link href="/proof">Proof</Link></nav>
+        <nav className="l-links"><a href="#l-how">How it works</a><a href="#l-migrate">The move</a><a href="#l-more">Features</a><a href="#l-savings">Savings</a></nav>
         <div className="l-actions"><ThemeToggle variant="lp" /><Link className="l-btn l-dark" href="/login">Launch app</Link></div>
       </div></div></div>
 
@@ -432,58 +423,99 @@ export default function Landing() {
         <div className="l-hero-card l-grain" id="l-hero">
           {[0, 1, 2, 3].map((i) => <div key={i} className={`l-lyr s${i}`} />)}
           <div className="l-hero-copy">
-            <div className="l-badge l-mono"><b />{CATEGORY}. Live on Stellar Testnet.</div>
-            <h1 className="l-h1 l-rv">{HEADLINE[0]}<br /><span className="l-soft">{HEADLINE[1]}</span></h1>
-            <p className="l-lede l-rv">{HERO}</p>
+            <div className="l-badge l-mono"><b />Blend V2 on Stellar · live on Testnet</div>
+            <h1 className="l-h1 l-rv">Switch pools.<br /><span className="l-soft">In one transaction.</span></h1>
+            <p className="l-lede l-rv">Move your whole Blend loan to a better pool. One signature. No cash needed first. Checked on chain.</p>
             <div className="l-ctas l-rv">
               <Link className="l-btn l-dark l-big" href="/login">Launch app <span className="l-dot"><Arrow /></span></Link>
-              <a className="l-link" href="#l-leave">Try leaving a pool, no wallet</a>
+              <a className="l-link" href="#l-engrave">How it works</a>
             </div>
           </div>
-          {/* The 3D card shows the same account. This picture takes its place where the browser has no WebGL. */}
+          {/* A still picture of the 3D card, for browsers with no WebGL. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="l-acct" src="/account-card.svg" alt="Example credit account: 40 USDC ready to spend, 1,500 XLM locked" />
+          <img className="l-nogl" loading="lazy" src="/card-3d.png" alt="The SWITCH card: Pool A to Pool B in one transaction" />
           <div className="l-hint l-mono">Scroll<i /></div>
         </div>
       </section>
 
-      <section className="l-sec l-parts-sec" id="l-parts"><div className="l-wrap">
-        <div className="l-bento three">
-          {PARTS.map(([t, d, href, pic]) => (
-            <a key={href} href={href} className="l-bt l-partcard"><span className={`l-slot3 ${pic}`} aria-hidden="true"><i /><b /></span><h3>{t}</h3><p>{d}</p></a>
-          ))}
+      <section className="l-engrave" id="l-engrave">
+        <div className="l-engrave-card l-grain">
+          {[0, 1, 2, 3].map((i) => <div key={i} className={`l-lyr e${i}`} />)}
+          <div className="l-engrave-copy">
+            <h2 className="l-h2 l-rv">Read the position.<br /><span className="l-soft">Seal the move.</span></h2>
+            <p className="l-rv">SWITCH reads your loan, checks the new pool and writes one exact move. You sign it once.</p>
+            <div className="l-brief l-rv">
+              <div className="l-mono">Your move</div>
+              <div className="l-q" id="l-q" />
+              <div className="l-chips" id="l-chips"><span className="l-chip">REPAY 100.10 USDC</span><span className="l-chip">MOVE 3000 XLM</span><span className="l-chip">HEALTH ≥ 1.10</span><span className="l-chip soft">LEFT BEHIND 0</span></div>
+            </div>
+          </div>
+          <div className="l-prog l-mono"><i><b id="l-progBar" /></i><span id="l-progLabel">Reading your position</span></div>
         </div>
-        <p className="l-know"><b>Know first.</b> {COST} {APART}</p>
-      </div></section>
+      </section>
 
-      <section className="l-sec l-part" id="l-account"><div className="l-wrap">
-        <div className="l-split"><div className="l-hglass"><div className="l-eyebrow l-mono">Your account</div><h2 className="l-h2 l-rv">Lock XLM.<br /><span className="l-soft">Spend USDC.</span></h2></div>
-          <p>Your own cash goes first, and only the missing part is borrowed. Repay in USDC or XLM. Save what you do not need yet.</p></div>
-        <div className="l-bento three">
-          <div className="l-bt bt-name">
-            <div className="vis" aria-hidden="true">
-              <div className="bt-addr l-mono">GCR3R3D6QGXA66QBI2AW77CZF2KCTWC5EFDLP7G65Q7HJ24F66OOUZUE</div>
-              <div className="pill"><span className="av">R</span><span>rahul<i>@switch</i></span></div>
-              <div className="got l-mono">+20.00 USDC</div>
+      <section className="l-sx" id="l-shared">
+        <div className="l-sx-card">
+          <canvas id="l-sxc" role="img" aria-label="A 50 USDC shared credit card: spent from, stopped at its limit, then revoked" />
+          <div className="l-sx-copy">
+            <div className="l-eyebrow l-mono">Shared credit</div>
+            <h2 className="l-h2">Share your credit.<br /><em>Keep the limit.</em></h2>
+            <ol className="l-sx-steps">
+              <li className="on"><b>1</b><span>Grant<small>50 USDC, for 24 hours.</small></span></li>
+              <li><b>2</b><span>Spend<small>One signature. No collateral of their own.</small></span></li>
+              <li><b>3</b><span>Limit holds<small>The contract refuses anything over 50.</small></span></li>
+              <li><b>4</b><span>Revoke<small>One tap and the line is gone.</small></span></li>
+            </ol>
+            <div className="l-sx-log" id="l-sxlog">
+              {V3.map(([what, hash, , bad]) => (
+                <a className={bad ? "r bad" : "r"} key={hash} href={EXPLORER + hash} target="_blank" rel="noreferrer"><i />{what}<span>{hash.slice(0, 8)}… ↗</span></a>
+              ))}
             </div>
-            <h3>Pay a name</h3><p>rahul@switch, not a 56 letter address.</p>
           </div>
-          <div className="l-bt bt-inr">
-            <div className="vis" aria-hidden="true">
-              <span className="node usdc">$</span><span className="bt-rail"><i className="coin" /></span><span className="node inr">₹</span>
-              <div className="lab l-mono"><span>USDC</span><span>UPI or bank</span></div>
-            </div>
-            <h3>Cash out to INR</h3><p>Pay a UPI ID, bank account or bank QR. The bank side is simulated on Testnet.</p>
-          </div>
-          <div className="l-bt bt-bridge">
-            <div className="vis" aria-hidden="true">
-              <svg viewBox="0 0 220 110"><path className="arc" d="M30 80 C 70 10, 150 10, 190 80" /><circle className="bt-dot" r="7"><animateMotion dur="2.4s" repeatCount="indefinite" path="M30 80 C 70 10, 150 10, 190 80" /></circle></svg>
-              <div className="ends l-mono"><span>Base · Arbitrum · Ethereum</span><span>Stellar</span></div>
-            </div>
-            <h3>Swap, buy or bridge</h3><p>Bring USDC from other chains with Circle, or repay a loan with XLM.</p>
-          </div>
+          <div className="l-sx-ban" id="l-sxban" aria-live="polite" />
         </div>
-      </div></section>
+      </section>
+
+      <section className="l-mig" id="l-mig">
+        <div id="l-migrate" style={{ position: "absolute", top: 0 }} />
+        <div className="l-mig-card">
+         <div className="l-vpanel l-grain">
+          {[0, 1, 2, 3].map((i) => <div key={i} className={`l-lyr s${i}`} />)}
+          <h2 className="l-vh"><span className="l-slot" id="l-slot">{STEP_WORDS.map((w, i) => <span key={w} className="l-sw"><span className="ic"><Candy k={i} /></span>{w}</span>)}</span><span className="l-vh-rest">in one transaction.</span></h2>
+          {STEP_COPY.map((p, i) => <div key={i} className="l-cap"><div className="l-eyebrow l-mono">Step {i + 1} of 4</div><p>{p}</p></div>)}
+          <div className="l-stage">
+            <div className="l-bracket" id="l-bracket"><i /><span className="l-mono" id="l-brLabel">One transaction</span></div>
+            <canvas id="l-mvc" role="img" aria-label="USDC flies from Pool B through the router to repay Pool A, then the XLM collateral moves across to Pool B" />
+            <div className="l-pool a" id="l-poolA"><i className="edge" aria-hidden="true" />
+              <div className="ph"><span className="av">A</span><h4>Pool A</h4><span className="role l-mono">source</span></div>
+              <div className="l-mono lab">Debt</div><div className="v"><span id="l-aDebt">100.10</span><small>USDC</small></div><div className="m"><i id="l-aDebtM" className="m-debt" style={{ width: "100%" }} /></div>
+              <div className="l-mono lab">Collateral</div><div className="v"><span id="l-aColl">3,000</span><small>XLM</small></div><div className="m"><i id="l-aCollM" className="m-coll" style={{ width: "100%" }} /></div>
+              <div className="pf"><div className="hf"><span className="l-mono">Health</span><b id="l-aHf">1.62</b></div><div className="stt"><i className="d" /><span id="l-aSt">Position open</span></div></div></div>
+            <div className="l-pool b" id="l-poolB"><i className="edge" aria-hidden="true" />
+              <div className="ph"><span className="av">B</span><h4>Pool B</h4><span className="role l-mono">destination</span></div>
+              <div className="l-mono lab">Debt</div><div className="v"><span id="l-bDebt">0.00</span><small>USDC</small></div><div className="m"><i id="l-bDebtM" className="m-debt" style={{ width: "100%", transform: "scaleX(0)" }} /></div>
+              <div className="l-mono lab">Collateral</div><div className="v"><span id="l-bColl">0</span><small>XLM</small></div><div className="m"><i id="l-bCollM" className="m-coll" style={{ width: "100%", transform: "scaleX(0)" }} /></div>
+              <div className="pf"><div className="hf"><span className="l-mono">Health</span><b id="l-bHf">none</b></div><div className="stt"><i className="d" /><span id="l-bSt">Empty</span></div></div></div>
+          </div>
+         </div>
+         <div className="l-strip">
+          <svg className="l-notch" viewBox="0 0 1440 62" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62 H1062 C1092 62 1098 54 1116 34 C1138 9 1146 1 1178 1 H1440 V62 Z" /></svg>
+          <div className="l-shint l-mono">↓ Keep scrolling</div>
+          <div className="l-strip-in">
+            <div className="l-strip-t">Nothing left<br />behind.</div>
+            <div className="l-st4 l-mono" id="l-st4"><i><b id="l-st4Bar" /></i><div className="l-st4-pill" id="l-st4Pill" /><div className="l-st4-dot" id="l-st4Dot" /><span className="on">Borrow</span><span>Repay</span><span>Move</span><span>Verify</span></div>
+            <div className="l-stats">
+              <div className="l-stat"><b>0</b><span>Source debt left</span></div>
+              <div className="l-stat"><b>0</b><span>Router balance</span></div>
+              <div className="l-stat"><b>≥1.10</b><span>Health you chose</span></div>
+            </div>
+          </div>
+         </div>
+         <div className="l-flash" id="l-flash" />
+        </div>
+      </section>
+
+
 
       <section className="l-hw" id="l-how">
         <div className="l-hw-card l-grain">
@@ -537,119 +569,6 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="l-sx" id="l-shared">
-        <div className="l-sx-card">
-          <canvas id="l-sxc" role="img" aria-label="A 50 USDC shared credit card: spent from, stopped at its limit, then revoked" />
-          <div className="l-sx-copy">
-            <div className="l-eyebrow l-mono">Family and business</div>
-            <h2 className="l-h2">Share your credit.<br /><em>Keep the limit.</em></h2>
-            <ol className="l-sx-steps">
-              <li className="on"><b>1</b><span>Grant<small>50 USDC, for 24 hours.</small></span></li>
-              <li><b>2</b><span>Spend<small>One signature. No collateral of their own.</small></span></li>
-              <li><b>3</b><span>Limit holds<small>The contract refuses anything over 50.</small></span></li>
-              <li><b>4</b><span>Revoke<small>One tap and the line is gone.</small></span></li>
-            </ol>
-            <div className="l-sx-log" id="l-sxlog">
-              {V3.map(([what, hash, , bad]) => (
-                <a className={bad ? "r bad" : "r"} key={hash} href={EXPLORER + hash} target="_blank" rel="noreferrer"><i />{what}<span>{hash.slice(0, 8)}… ↗</span></a>
-              ))}
-            </div>
-          </div>
-          <div className="l-sx-ban" id="l-sxban" aria-live="polite" />
-        </div>
-      </section>
-
-      <section className="l-sec l-part" id="l-team"><div className="l-wrap">
-        <div className="l-split"><div className="l-hglass"><div className="l-eyebrow l-mono">For your team</div><h2 className="l-h2 l-rv">Pay people.<br /><span className="l-soft">Keep it private.</span></h2></div>
-          <p>Salaries they take as they earn, cards whose limit stays hidden, vendors and one statement for your accountant.</p></div>
-        <div className="l-bento two">
-          <div className="l-bt bt-stream">
-            <div className="vis" aria-hidden="true">
-              {["Priya", "Arjun", "Meera"].map((n, i) => <div className="sr" key={n} style={{ "--d": `${i * 0.6}s` } as React.CSSProperties}><span>{n}</span><i><b /></i></div>)}
-            </div>
-            <h3>Run payroll</h3><p>Stream salaries from company credit, or pay a whole CSV in one signature.</p>
-          </div>
-          <div className="l-bt bt-zk">
-            <div className="vis" aria-hidden="true">
-              <div className="pc"><span className="l-mono">PRIVATE CARD</span><b><span>$4,820.00</span><i>••••••••</i></b><div className="zk l-mono"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" pathLength="1" /></svg>Proof verified</div></div>
-            </div>
-            <h3>Private cards</h3><p>For your team or an AI agent. A zero knowledge proof pays, and limits stay secret.</p>
-          </div>
-        </div>
-      </div></section>
-
-      <section className="l-sec" id="l-leave"><div className="l-wrap">
-        <div className="l-split"><div className="l-hglass"><div className="l-eyebrow l-mono">Move or leave · New</div><h2 className="l-h2 l-rv">The pool can&apos;t pay?<br /><span className="l-soft">Leave anyway.</span></h2></div>
-          <p>A pool lends your savings out, so it can run short of cash. SWITCH hands them to someone who wants to save. They pay you, the pool pays nothing. Try it here, no wallet needed.</p></div>
-        <div className="l-fee">
-          <div className="l-fee-in" style={{ display: "grid", gap: 18, alignContent: "start", justifyItems: "start" }}>
-            <SaverDemo />
-            <p><Link href="/offer" style={{ textDecoration: "underline" }}>Make an offer</Link> with your own wallet, or see <Link href="/leave" style={{ textDecoration: "underline" }}>what the big pools could pay today</Link>.</p>
-            <p><b>Why would someone buy it?</b> At a 1% discount, 9,900 USDC buys 10,000 USDC of savings.</p>
-          </div>
-          <LiveCash />
-        </div>
-      </div></section>
-
-      <section className="l-engrave" id="l-engrave">
-        <div className="l-engrave-card l-grain">
-          {[0, 1, 2, 3].map((i) => <div key={i} className={`l-lyr e${i}`} />)}
-          <div className="l-engrave-copy">
-            <div className="l-eyebrow l-mono">Move a loan</div><h2 className="l-h2 l-rv">Read the position.<br /><span className="l-soft">Seal the move.</span></h2>
-            <p className="l-rv">SWITCH reads your loan, checks the new pool and writes one exact move. You sign it once.</p>
-            <div className="l-brief l-rv">
-              <div className="l-mono">Your move</div>
-              <div className="l-q" id="l-q" />
-              <div className="l-chips" id="l-chips"><span className="l-chip">REPAY 100.10 USDC</span><span className="l-chip">MOVE 3000 XLM</span><span className="l-chip">HEALTH ≥ 1.10</span><span className="l-chip soft">LEFT BEHIND 0</span></div>
-            </div>
-          </div>
-          <div className="l-prog l-mono"><i><b id="l-progBar" /></i><span id="l-progLabel">Reading your position</span></div>
-        </div>
-      </section>
-
-
-      <section className="l-mig" id="l-mig">
-        <div id="l-migrate" style={{ position: "absolute", top: 0 }} />
-        <div className="l-mig-card">
-         <div className="l-vpanel l-grain">
-          {[0, 1, 2, 3].map((i) => <div key={i} className={`l-lyr s${i}`} />)}
-          <h2 className="l-vh"><span className="l-slot" id="l-slot">{STEP_WORDS.map((w, i) => <span key={w} className="l-sw"><span className="ic"><Candy k={i} /></span>{w}</span>)}</span><span className="l-vh-rest">in one transaction.</span></h2>
-          {STEP_COPY.map((p, i) => <div key={i} className="l-cap"><div className="l-eyebrow l-mono">Step {i + 1} of 4</div><p>{p}</p></div>)}
-          <div className="l-stage">
-            <div className="l-bracket" id="l-bracket"><i /><span className="l-mono" id="l-brLabel">One transaction</span></div>
-            <canvas id="l-mvc" role="img" aria-label="USDC flies from Pool B through the router to repay Pool A, then the XLM collateral moves across to Pool B" />
-            <div className="l-pool a" id="l-poolA"><i className="edge" aria-hidden="true" />
-              <div className="ph"><span className="av">A</span><h4>Pool A</h4><span className="role l-mono">source</span></div>
-              <div className="l-mono lab">Debt</div><div className="v"><span id="l-aDebt">100.10</span><small>USDC</small></div><div className="m"><i id="l-aDebtM" className="m-debt" style={{ width: "100%" }} /></div>
-              <div className="l-mono lab">Collateral</div><div className="v"><span id="l-aColl">3,000</span><small>XLM</small></div><div className="m"><i id="l-aCollM" className="m-coll" style={{ width: "100%" }} /></div>
-              <div className="pf"><div className="hf"><span className="l-mono">Health</span><b id="l-aHf">1.62</b></div><div className="stt"><i className="d" /><span id="l-aSt">Position open</span></div></div></div>
-            <div className="l-pool b" id="l-poolB"><i className="edge" aria-hidden="true" />
-              <div className="ph"><span className="av">B</span><h4>Pool B</h4><span className="role l-mono">destination</span></div>
-              <div className="l-mono lab">Debt</div><div className="v"><span id="l-bDebt">0.00</span><small>USDC</small></div><div className="m"><i id="l-bDebtM" className="m-debt" style={{ width: "100%", transform: "scaleX(0)" }} /></div>
-              <div className="l-mono lab">Collateral</div><div className="v"><span id="l-bColl">0</span><small>XLM</small></div><div className="m"><i id="l-bCollM" className="m-coll" style={{ width: "100%", transform: "scaleX(0)" }} /></div>
-              <div className="pf"><div className="hf"><span className="l-mono">Health</span><b id="l-bHf">none</b></div><div className="stt"><i className="d" /><span id="l-bSt">Empty</span></div></div></div>
-          </div>
-         </div>
-         <div className="l-strip">
-          <svg className="l-notch" viewBox="0 0 1440 62" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62 H1062 C1092 62 1098 54 1116 34 C1138 9 1146 1 1178 1 H1440 V62 Z" /></svg>
-          <div className="l-shint l-mono">↓ Keep scrolling</div>
-          <div className="l-strip-in">
-            <div className="l-strip-t">Nothing left<br />behind.</div>
-            <div className="l-st4 l-mono" id="l-st4"><i><b id="l-st4Bar" /></i><div className="l-st4-pill" id="l-st4Pill" /><div className="l-st4-dot" id="l-st4Dot" /><span className="on">Borrow</span><span>Repay</span><span>Move</span><span>Verify</span></div>
-            <div className="l-stats">
-              <div className="l-stat"><b>0</b><span>Source debt left</span></div>
-              <div className="l-stat"><b>0</b><span>Router balance</span></div>
-              <div className="l-stat"><b>≥1.10</b><span>Health you chose</span></div>
-            </div>
-          </div>
-         </div>
-         <div className="l-flash" id="l-flash" />
-        </div>
-      </section>
-
-
-
-
       <section className="l-sec" id="l-checks"><div className="l-wrap">
         <div className="l-hglass" style={{ marginBottom: 72 }}><div className="l-eyebrow l-mono">On-chain checks</div><h2 className="l-h2 l-rv">Three rules.<br /><span className="l-soft">Enforced in the contract.</span></h2></div>
         <div className="l-gcards">
@@ -668,7 +587,7 @@ export default function Landing() {
           <div className="l-n"><div className="v" data-to="1"><small>tx</small></div><p>One signature moves debt and collateral together.</p></div>
           <div className="l-n"><div className="v" data-to="0"><small>USDC</small></div><p>No cash needed first. A flash loan covers it.</p></div>
           <div className="l-n"><div className="v" data-to="3"><small>checks</small></div><p>Any failed check undoes the whole move.</p></div>
-          <div className="l-n"><div className="v" data-to="80"><small>tests</small></div><p>Contract tests, on the real Blend V2 pool code.</p></div>
+          <div className="l-n"><div className="v" data-to="49"><small>tests</small></div><p>Tested on a real Blend V2 pool stack.</p></div>
         </div>
         <div className="l-fee">
           <div className="l-fee-in"><h3>Your loan.</h3>
@@ -721,6 +640,45 @@ export default function Landing() {
         </div>
       </section>
 
+      <section className="l-sec" id="l-more" style={{ paddingTop: 40 }}><div className="l-wrap">
+        <div className="l-hglass" style={{ marginBottom: 48 }}><div className="l-eyebrow l-mono">One wallet</div><h2 className="l-h2 l-rv">More than a switch.<br /><span className="l-soft">All in one app.</span></h2></div>
+        <div className="l-bento" id="l-bento">
+          <div className="l-bt bt-name">
+            <div className="vis" aria-hidden="true">
+              <div className="bt-addr l-mono">GCR3R3D6QGXA66QBI2AW77CZF2KCTWC5EFDLP7G65Q7HJ24F66OOUZUE</div>
+              <div className="pill"><span className="av">R</span><span>rahul<i>@switch</i></span></div>
+              <div className="got l-mono">+20.00 USDC</div>
+            </div>
+            <h3>Pay a name</h3><p>rahul@switch, not a 56 letter address.</p>
+          </div>
+          <div className="l-bt bt-zk">
+            <div className="vis" aria-hidden="true">
+              <div className="pc"><span className="l-mono">PRIVATE CARD</span><b><span>$4,820.00</span><i>••••••••</i></b><div className="zk l-mono"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" pathLength="1" /></svg>Proof verified</div></div>
+            </div>
+            <h3>Private cards</h3><p>Spend with a zero knowledge proof. Limits stay secret.</p>
+          </div>
+          <div className="l-bt bt-inr">
+            <div className="vis" aria-hidden="true">
+              <span className="node usdc">$</span><span className="bt-rail"><i className="coin" /></span><span className="node inr">₹</span>
+              <div className="lab l-mono"><span>USDC</span><span>UPI or bank</span></div>
+            </div>
+            <h3>Cash out to INR</h3><p>Send USDC to a UPI ID or bank account.</p>
+          </div>
+          <div className="l-bt bt-bridge">
+            <div className="vis" aria-hidden="true">
+              <svg viewBox="0 0 220 110"><path className="arc" d="M30 80 C 70 10, 150 10, 190 80" /><circle className="bt-dot" r="7"><animateMotion dur="2.4s" repeatCount="indefinite" path="M30 80 C 70 10, 150 10, 190 80" /></circle></svg>
+              <div className="ends l-mono"><span>Base · Arbitrum · Ethereum</span><span>Stellar</span></div>
+            </div>
+            <h3>Bridge USDC</h3><p>Move USDC to and from EVM chains with Circle.</p>
+          </div>
+          <div className="l-bt bt-stream">
+            <div className="vis" aria-hidden="true">
+              {["Priya", "Arjun", "Meera"].map((n, i) => <div className="sr" key={n} style={{ "--d": `${i * 0.6}s` } as React.CSSProperties}><span>{n}</span><i><b /></i></div>)}
+            </div>
+            <h3>Stream salaries</h3><p>Pay your team by the second from company credit.</p>
+          </div>
+        </div>
+      </div></section>
 
       <section className="l-cta l-grain">
         <div className="l-cta-glass">
@@ -732,8 +690,8 @@ export default function Landing() {
 
       <footer className="l-foot-wrap"><div className="l-wrap">
         <div className="l-foot">
-          <div><Link className="l-logo" href="/"><Mark />SWITCH</Link><p className="tagl">{CATEGORY}. Stellar Testnet. Unaudited.</p></div>
-          <div><h6>Product</h6><Link href="/login">Launch app</Link><Link href="/try">Try it, no wallet</Link><Link href="/offer">Make an offer</Link><a href="#l-how">How it works</a></div>
+          <div><Link className="l-logo" href="/"><Mark />SWITCH</Link><p className="tagl">Atomic Blend V2 loan migration on Stellar Testnet. Unaudited.</p></div>
+          <div><h6>Product</h6><Link href="/login">Launch app</Link><Link href="/try">Leave a pool, no wallet</Link><a href="#l-how">How it works</a><a href="#l-checks">On-chain checks</a></div>
           <div><h6>Trust</h6><Link href="/proof">Proof</Link><a href="https://github.com/Div1912/Switch" target="_blank" rel="noreferrer">Source code</a></div>
           <div><h6>Network</h6><a href="https://stellar.expert/explorer/testnet" target="_blank" rel="noreferrer">Stellar Testnet</a><a href="https://varialwallet.com" target="_blank" rel="noreferrer">Varial (Freighter)</a></div>
         </div>

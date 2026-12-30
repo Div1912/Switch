@@ -123,8 +123,8 @@ html.lp-on body { color: #14121c; }
 .l-sec { padding: 160px 0; position: relative; z-index: 7; background: var(--page); }
 .l-sec > .l-wrap, .l-statement > .l-wrap { transform-origin: center bottom; will-change: transform, opacity; }
 .l-statement { position: relative; z-index: 7; background: var(--page); }
-.l-part, .l-proof-sec, .l-cta, .l-foot-wrap { position: relative; z-index: 9; }
-.l-part, .l-proof-sec, .l-foot-wrap { background: var(--page); }
+#l-more, .l-proof-sec, .l-cta, .l-foot-wrap { position: relative; z-index: 9; }
+#l-more, .l-proof-sec, .l-foot-wrap { background: var(--page); }
 .l-cta { transform-origin: center bottom; will-change: transform, opacity; }
 .l-split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: end; margin-bottom: 72px; }
 .l-split > p { font-size: 24px; line-height: 1.4; color: var(--ink-2); letter-spacing: -0.02em; }
@@ -769,7 +769,7 @@ html.lp-on.dark .l-proof-link { border-bottom-color: rgba(255, 255, 255, 0.24); 
 html.lp-on.dark .l-giant { background: linear-gradient(180deg, rgba(245, 245, 247, 0.12), rgba(245, 245, 247, 0) 85%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 /* ---------- shared credit: a dark 3D stage in both themes (scene-shared.ts) ---------- */
-.l-sx { height: 560vh; padding: 0 16px; position: relative; z-index: 7; }
+.l-sx { height: 560vh; padding: 0 16px; position: relative; z-index: 4; }
 .l-sx-card { position: sticky; top: 16px; height: calc(100vh - 32px); min-height: 640px; border-radius: var(--radius); overflow: hidden; background: #030d0a; color: #eafff3; isolation: isolate; contain: paint; transform-origin: center top; will-change: transform, opacity; box-shadow: 0 -18px 60px rgba(3, 20, 14, 0.25); }
 .l-sx-card canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .l-sx-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(2, 10, 7, 0.88) 0%, rgba(2, 10, 7, 0.55) 30%, transparent 48%); }
@@ -933,27 +933,7 @@ html.lp-on.dark .bt-inr .bt-rail { background: repeating-linear-gradient(90deg, 
 html.lp-on.dark .bt-stream .sr i { background: rgba(255, 255, 255, 0.08); }
 html.lp-on.dark .bt-name .got { background: rgba(48, 209, 88, 0.14); color: #30d158; }
 
-/* the menu stays on phones, under the logo */
-@media (max-width: 900px) {
-  .l-nav-in { flex-wrap: wrap; border-radius: 26px; }
-  .l-links { display: flex; order: 3; width: 100%; justify-content: space-between; margin-top: 4px; }
-  .l-links a { padding: 7px 6px; font-size: 13.5px; white-space: nowrap; }
-  #l-leave { scroll-margin-top: 40px; }
-}
-
-/* ---------- the three parts, and the account card where there is no WebGL ---------- */
-.l-bento.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .l-bento.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.l-bento.three .l-bt.bt-name { grid-column: auto; } .l-bento.three .bt-name .bt-addr { font-size: 11px; }
-.l-parts-sec { padding: 72px 0 40px; } .l-part { padding: 110px 0; }
-.l-partcard { padding: 28px 28px 30px; } .l-partcard:focus-visible { outline: 3px solid var(--iris); outline-offset: 3px; }
-.l-know { margin-top: 26px; color: var(--ink-2); font-size: 17px; line-height: 1.5; max-width: 92ch; } .l-know b { color: var(--ink); font-weight: 600; }
-.l-slot3 { position: relative; display: block; width: 128px; height: 34px; border: 2.5px solid var(--iris); border-radius: 99px; }
-.l-slot3 i { position: absolute; inset: 4px auto 4px 4px; width: 46px; border-radius: 99px; background: var(--iris); opacity: 0.45; }
-.l-slot3 b { position: absolute; top: 4px; left: 32px; width: 21px; height: 21px; border-radius: 50%; background: var(--iris); transition: left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.l-partcard:hover .l-slot3.bar b { left: 48px; } .l-slot3.bar i { transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); } .l-partcard:hover .l-slot3.bar i { width: 62px; }
-.l-slot3.dots i { width: auto; right: 34px; background: radial-gradient(circle, var(--iris) 3.2px, transparent 3.8px) 0 50% / 15px 12px repeat-x; opacity: 0.8; } .l-slot3.dots b { left: auto; right: 4px; }
-.l-slot3.slide i { display: none; } .l-slot3.slide b { left: 5px; } .l-partcard:hover .l-slot3.slide b { left: 97px; }
-.l-acct { display: none; position: absolute; right: clamp(24px, 6vw, 110px); top: 52%; width: min(500px, 36vw); transform: translateY(-50%); z-index: 5; filter: drop-shadow(0 30px 60px rgba(48, 36, 110, 0.18)); }
-.lp.no3d .l-acct { display: block; }
-@media (max-width: 900px) { .l-bento.three, .l-bento.two { grid-template-columns: minmax(0, 1fr); } .l-parts-sec, .l-part { padding: 48px 0; } .l-know { font-size: 15.5px; } .lp.no3d .l-acct { display: none; } }
-@media (max-width: 600px) { .l-hero .l-badge { display: inline-flex; margin-bottom: 14px; padding: 6px 12px 6px 10px; font-size: 11.5px; letter-spacing: 0; text-transform: none; } .l-hero .l-badge b { flex: none; } }
+/* a picture of the 3D card, only where there is no WebGL */
+.l-nogl { display: none; position: absolute; right: clamp(24px, 6vw, 110px); top: 52%; width: min(500px, 36vw); transform: translateY(-50%); z-index: 5; filter: drop-shadow(0 30px 60px rgba(48, 36, 110, 0.18)); }
+.lp.no3d .l-nogl { display: block; }
+@media (max-width: 900px) { .lp.no3d .l-nogl { display: none; } }
