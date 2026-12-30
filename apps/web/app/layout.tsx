@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { CatMascot } from "../lib/mascot/CatMascot";
 import { MascotContextProvider } from "../lib/mascot/MascotContextProvider";
+import { CATEGORY, ONE_LINE } from "../lib/identity";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -26,8 +27,8 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SWITCH: borrow once, do it all here",
-  description: "Move a Blend loan, pay anyone, share credit, run payroll, and leave a pool that has no cash. Stellar Testnet. Unaudited.",
+  title: `SWITCH: ${CATEGORY[0].toLowerCase()}${CATEGORY.slice(1)}`,
+  description: `${ONE_LINE} For yourself, your family or your business. Stellar Testnet. Unaudited.`,
 };
 
 const THEME_INIT = `(function(){try{localStorage.removeItem("switch-theme");var t=sessionStorage.getItem("switch-theme");var d=t==="dark";if(d){document.documentElement.classList.add("dark");document.documentElement.dataset.theme="dark";}else{document.documentElement.classList.remove("dark");document.documentElement.dataset.theme="light";}}catch(e){document.documentElement.classList.remove("dark");document.documentElement.dataset.theme="light";}})();`;
