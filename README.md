@@ -12,7 +12,7 @@ Lock XLM, spend USDC, sell nothing. And if your lending pool cannot pay you back
 
 [Your account](#your-account) · [Family and business](#family-and-business) · [Move or leave](#move-or-leave) · [How it works](#how-it-works) · [Stellar tools](#stellar-tools-used) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Project layout](#project-layout) · [Limits](#limits)
 
-[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-80-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-64-brightgreen)
+[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-80-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-71-brightgreen)
 
 Built for **Stellar Hacks: Full Orbit**. Testnet only, do not use real funds.
 
@@ -738,7 +738,7 @@ All of them are optional, for Testnet only, and go in `apps/web/.env.local`. Nev
 
 ```bash
 cargo test --workspace     # 80 contract tests on the real Blend V2 pool code, 3 of them over 348 random cases
-npm test                   # 50 SDK and server tests
+npm test                   # 53 SDK and server tests
 npm run test:v4            # 11 private card, relayer and x402 tests
 npm run test:zk            # 7 circuit and prover tests
 npm run web:build          # production build of the web app
