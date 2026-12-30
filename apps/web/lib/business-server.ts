@@ -12,7 +12,7 @@ export async function requireSponsor(req: Request, wallet: unknown, vault: unkno
   if (typeof wallet !== "string" || !ADDRESS.test(wallet)) throw new Refused(400, "wallet must be a Stellar address");
   if (!(await walletSignedIn(req, wallet))) throw new Refused(401, "sign in with the wallet first");
   if (typeof vault !== "string" || !VAULT.test(vault)) throw new Refused(400, "vault must be a contract address");
-  const pinned = (await vaultIsPinned(vault, deploy.streaming.wasmHash)) || (await vaultIsPinned(vault, deploy.delegate.wasmHash));
+  const pinned = (await vaultIsPinned(vault, deploy.backed.wasmHash)) || (await vaultIsPinned(vault, deploy.streaming.wasmHash)) || (await vaultIsPinned(vault, deploy.delegate.wasmHash));
   if (!pinned) throw new Refused(403, "That contract is not a SWITCH vault.");
   const sponsor = (await read<{ sponsor: string }>(vault, "get_config")).value.sponsor;
   if (sponsor !== wallet) throw new Refused(403, "Only the vault's owner can do this.");

@@ -6,6 +6,7 @@ import { readVaultState, vaultConfigScVal } from "../../../../../sdk/delegate";
 import { createPasskeyRelay } from "../../../lib/passkey-relay";
 import { relaySessionCookie } from "../../../lib/wallet-auth";
 import { privateVaultArgs, privateVaultSalt } from "../../../../../sdk/private-vault";
+import { backedConfigScVal, backedSalt, readBackedConfig } from "../../../../../sdk/backed";
 import { readStreamConfig, streamConfigScVal, streamVaultSalt } from "../../../../../sdk/streaming";
 import { moveContracts, policyKey, policySigner } from "../../../../../sdk/keeper";
 
@@ -20,7 +21,7 @@ function key(): Keypair | null {
 }
 // The app's own contracts. Credit line vaults are per wallet, so they are recognised by their pinned WASM instead.
 const apps = [
-  deploy.assets.USDC, deploy.assets.XLM, deploy.names.contract, deploy.pools.A, deploy.pools.B, deploy.private.vault, deploy.streaming.vault,
+  deploy.assets.USDC, deploy.assets.XLM, deploy.names.contract, deploy.pools.A, deploy.pools.B, deploy.private.vault, deploy.streaming.vault, deploy.backed.demo,
   deploy.router, ...deploy.routes.map((r) => r.router), ...Object.values(deploy.credit.routers), deploy.moveGuard.contract, deploy.seatSwap.contract,
 ];
 // A new vault copies the limits of the published Pool B demo vault; only the owner differs.
@@ -29,6 +30,8 @@ const vaultConfig = async (sponsor: string) => vaultConfigScVal({ ...(await read
 const privateVault = { wasm: deploy.private.wasmHash, count: 2, salt: privateVaultSalt, args: async (sponsor: string) => (await privateVaultArgs(deploy.private.vault, sponsor)).map((a) => a.toXDR("base64")).join() };
 // A salary vault copies the demo company's pool and limits; only the sponsor differs.
 const salaryVault = { wasm: deploy.streaming.wasmHash, count: 1, salt: streamVaultSalt, args: async (sponsor: string) => streamConfigScVal({ ...(await readStreamConfig(deploy.streaming.vault)), sponsor }).toXDR("base64") };
+// A backed account copies the demo account's pool and price sources; only the sponsor differs.
+const backedAccount = { wasm: deploy.backed.wasmHash, count: 1, salt: backedSalt, args: async (sponsor: string) => backedConfigScVal({ ...(await readBackedConfig(deploy.backed.demo)), sponsor }).toXDR("base64") };
 // A wallet may add the app's MoveGuard as a policy signer limited to the move's contracts, or remove it. Nothing else
 // that changes the wallet's own signers is paid for.
 const guardRoute = { guard: deploy.moveGuard.contract, router: deploy.router, poolA: deploy.pools.A, poolB: deploy.pools.B, debt: deploy.assets.USDC, collateral: deploy.assets.XLM };
@@ -36,7 +39,7 @@ const addGuard = policySigner(guardRoute.guard, moveContracts(guardRoute)).toXDR
 const guardKey = policyKey(guardRoute.guard).toXDR("base64");
 const selfCalls = (fn: string, args: string[]) =>
   args.length === 1 && ((fn === "add_signer" && args[0] === addGuard) || (fn === "remove_signer" && args[0] === guardKey));
-const relay = createPasskeyRelay({ seat: deploy.seatSwap.contract, selfCalls, key, server: server(), apps, vaultWasm: deploy.delegate.wasmHash, vaultConfig, created: [privateVault, salaryVault], signedBy: relaySessionCookie });
+const relay = createPasskeyRelay({ seat: deploy.seatSwap.contract, selfCalls, key, server: server(), apps, vaultWasm: deploy.delegate.wasmHash, vaultConfig, created: [privateVault, salaryVault, backedAccount], signedBy: relaySessionCookie });
 
 export const GET = (req: Request) => relay.get(req);
 export const POST = (req: Request) => relay.post(req);
