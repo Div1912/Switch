@@ -67,7 +67,7 @@ export function bossDemo(deploy: BossDemoDeploy, emit: (e: DemoEvent) => void, o
         if (!fb.ok) throw new Error(`Friendbot answered ${fb.status}. Try again in a minute.`);
       }));
       emit({ kind: "step", n: 2, title: "This run gets its own lending pool" });
-      const salt = Keypair.random().rawPublicKey(), me = boss.publicKey();
+      const salt = Buffer.from(Keypair.random().rawPublicKey()), me = boss.publicKey();
       const hashes = xdr.ScVal.scvMap([["pool", H.poolHash], ["world", H.worldHash]].map(([k, v]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: bytes(v) })));
       record("open the pool", await untilIncluded(() => executeOp(Operation.createCustomContract({
         address: new Address(me), wasmHash: Buffer.from(H.stageHash, "hex"), salt, constructorArgs: [addr(me), addr(me), addr(XLM), i128(PRICE), hashes],
