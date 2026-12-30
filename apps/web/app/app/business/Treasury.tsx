@@ -31,7 +31,7 @@ export function Treasury({ vaults, tick, onGo }: { vaults: BizVault[]; tick: num
         const q = quotePay(0n, 0n, risk.lines, market, DEFAULT_STRESS, false);
         return {
           v, collateral: risk.lines.find((l) => l.asset === XLM)?.collateral ?? 0n, debt: risk.lines.find((l) => l.asset === USDC)?.debt ?? 0n,
-          headroom: v.kind === "Backed" ? (await readBacked(v.vault)).room : q.eligible, // promises are already taken stressed: q.stressedAfter,
+          headroom: v.kind === "Backed" ? (await readBacked(v.vault)).room : q.eligible, stressed: q.stressedAfter,
         };
       }));
       const [a, b] = await Promise.all([deploy.pools.A, deploy.pools.B].map((p) => read<{ config: RateConfig; data: RateData }>(p, "get_reserve", addr(USDC)).then((r) => r.value)));
