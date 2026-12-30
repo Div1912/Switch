@@ -1,20 +1,26 @@
 // The way out of an empty pool, on Stellar Testnet with the real Blend V2 pools and three fresh accounts:
 // 1. a saver puts 200 USDC in Pool A
-// 2. one big borrower takes almost all of Pool A's cash, as on Mainnet on Dec 24, 2026
+// 2. one big borrower takes almost all of Pool A's cash, as on Mainnet on Dec 24, 2026. Its test XLM grows with
+//    the cash, so the demo works however much people save in the pool
 // 3. the saver asks for the money back and Blend refuses
 // 4. the saver signs one offer, a buyer takes it: the saver is paid and Pool A's cash does not move
 // 5. everyone pays back, so the pools are ready for the next run
 // `seatDemo` gives the parts, so a page can stop and let a person press Withdraw and Leave (apps/web/lib/SaverDemo.tsx).
 // `runSeatDemo` runs them in a row, for `npm run demo:seat` and /api/try. The accounts hold test money only.
-import { Asset, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { addr, fmt, getReserve, read } from "./positions";
-import { REQUEST, USDC_CLASSIC, submitArgs, tokenBalance, type BlendRequest } from "./credit";
+import { REQUEST, USDC_CLASSIC, readMarket, submitArgs, tokenBalance, type BlendRequest } from "./credit";
 import { executeCall, executeClassic, prepareCall, trustlineOp, untilIncluded, type Receipt, type Signer } from "./tx";
 import { changedOfferRefused, decodeOffer, depositsIn, encodeOffer, readQuote, signOffer, takeOffer, type Offer, type SignedOffer } from "./seat";
 import type { DemoEvent } from "./demo";
 
 const UNIT = 10_000_000n;
 const SAVED = 200n * UNIT;
+const FIRST_BACKING = 9_500n * UNIT, TOP_UP = 9_990n * UNIT, MAX_TOP_UPS = 12;
+
+/** Test XLM a borrower must put in to owe `debt`, with 3% to spare. Prices and factors have 7 decimals, as Blend gives them. */
+export const backingFor = (debt: bigint, m: { collPrice: bigint; debtPrice: bigint; cFactor: number; lFactor: number }): bigint =>
+  debt * m.debtPrice * UNIT * UNIT * 103n / (m.collPrice * BigInt(m.cFactor) * BigInt(m.lFactor) * 100n) + 1n;
 
 export interface SeatDemoDeploy { pools: { A: string; B: string }; assets: { XLM: string; USDC: string }; seatSwap: { contract: string } }
 export interface SeatDemoLeft { received: bigint; cashBefore: bigint; cashAfter: bigint; swap: Receipt }
@@ -50,23 +56,39 @@ export function seatDemo(deploy: SeatDemoDeploy, emit: (e: DemoEvent) => void, o
   const cash = () => tokenBalance(USDC, A);
   let taken: SignedOffer | null = null;
 
-  /** The big borrower takes all the cash Blend lets anyone borrow. */
-  let backed = false;
+  /** One Friendbot account gives 10,000 XLM. When the pool holds more cash than that can borrow, more accounts send theirs. */
+  const topUp = async () => {
+    const kp = Keypair.random();
+    const fb = await fetch(`${o.friendbot ?? "https://friendbot.stellar.org"}/?addr=${kp.publicKey()}`);
+    if (!fb.ok) throw new Error(`Friendbot answered ${fb.status}. Try again in a minute.`);
+    const pay = Operation.payment({ destination: whale.publicKey(), asset: Asset.native(), amount: String(TOP_UP / UNIT) });
+    const r = await untilIncluded(() => executeClassic(pay, kp.publicKey(), signer(kp)));
+    if (r.status !== "confirmed") throw new Error(`test XLM for the big borrower: ${r.error ?? r.status}`);
+  };
+
+  /** The big borrower takes all the cash Blend lets anyone borrow, with as much test XLM behind it as that needs. */
+  let backed = 0n, borrowed = 0n;
   const empty = async () => {
-    const r = await getReserve(A, USDC);
+    const [r, m] = await Promise.all([getReserve(A, USDC), readMarket(A, XLM, USDC)]);
     const supplied = BigInt(r.data.b_supply) * BigInt(r.data.b_rate) / 10n ** 12n, owed = BigInt(r.data.d_supply) * BigInt(r.data.d_rate) / 10n ** 12n;
     const take = supplied * (BigInt(r.config.max_util) - 5_000n) / UNIT - owed;
     if (take <= 0n) return;
+    if (m.collPrice === 0n || m.debtPrice === 0n) throw new Error("Pool A has no price right now. Try again in a minute.");
+    const short = backingFor(borrowed + take, m) - (backed || FIRST_BACKING);
+    const topUps = short > 0n ? Number((short + TOP_UP - 1n) / TOP_UP) : 0;
+    if (topUps > MAX_TOP_UPS) throw new Error("Pool A holds more test cash than this demo can borrow. Try again later.");
+    await Promise.all(Array.from({ length: topUps }, topUp));
+    const add = (backed ? 0n : FIRST_BACKING) + BigInt(topUps) * TOP_UP;
     await submit("big borrower empties Pool A", whale, A, [
-      ...(backed ? [] : [{ type: REQUEST.SupplyCollateral, asset: XLM, amount: 9_500n * UNIT }]), { type: REQUEST.Borrow, asset: USDC, amount: take },
+      ...(add > 0n ? [{ type: REQUEST.SupplyCollateral, asset: XLM, amount: add }] : []), { type: REQUEST.Borrow, asset: USDC, amount: take },
     ]);
-    backed = true;
+    backed += add; borrowed += take;
   };
 
   const savedIn = async (kp: Keypair) => (await depositsIn(A, kp.publicKey())).filter((d) => d.asset === USDC && d.amount > 2n * UNIT);
   const returnAll = async () => {
-    const borrowed = await tokenBalance(USDC, whale.publicKey());
-    if (borrowed > 0n) await submit("big borrower pays back", whale, A, [{ type: REQUEST.Repay, asset: USDC, amount: borrowed }]);
+    const owed = await tokenBalance(USDC, whale.publicKey());
+    if (owed > 0n) await submit("big borrower pays back", whale, A, [{ type: REQUEST.Repay, asset: USDC, amount: owed }]);
     for (const [who, kp] of [["saver", seller], ["buyer", buyer]] as const) {
       for (const d of await savedIn(kp)) await submit(`${who} withdraws, now that there is cash`, kp, A, [{ type: d.collateral ? REQUEST.WithdrawCollateral : REQUEST.Withdraw, asset: USDC, amount: SAVED * 2n }]);
       const held = await tokenBalance(USDC, kp.publicKey());
