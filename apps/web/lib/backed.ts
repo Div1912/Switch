@@ -65,7 +65,8 @@ export function usePromisesToMe(address: string, tick = 0): Promised[] | null {
           if (!config) return null;
           const { sponsor } = config, { nextId } = await readBacked(account);
           const all = await readPromises(account, nextId), now = BigInt(Math.floor(Date.now() / 1000));
-          const pays = all.pays.filter((p) => p.pay.payee === address && (p.pay.drawn < p.pay.total || p.pay.end + 604_800n > now)) // paid in full stays for a week;
+          // Pay that was taken in full stays on the screen for a week.
+          const pays = all.pays.filter((p) => p.pay.payee === address && (p.pay.drawn < p.pay.total || p.pay.end + 604_800n > now));
           const limits = all.limits.filter((l) => l.payee === address && l.active && l.expires > now && l.spent < l.amount);
           if (!pays.length && !limits.length) return null;
           const n = await nameOf(deploy.names.contract, sponsor).catch(() => null);
