@@ -144,7 +144,7 @@ export default function Landing() {
       { const w = q("#l-wlist span"); let i = 0; const id = setInterval(() => { w.forEach((x, j) => x.classList.toggle("on", j === i)); i = (i + 1) % w.length; }, 1300); cleanups.push(() => clearInterval(id)); }
 
       if (!reduced) {
-        q(".l-bento").forEach((b) => gsap.from(b.querySelectorAll(".l-bt"), { opacity: 0, y: 40, scale: 0.96, stagger: 0.09, duration: 1, ease: "expo.out", scrollTrigger: { trigger: b, start: "top 82%" } }));
+        q(".l-part .l-bento").forEach((b) => gsap.from(b.querySelectorAll(".l-bt"), { opacity: 0, y: 40, scale: 0.96, stagger: 0.09, duration: 1, ease: "expo.out", scrollTrigger: { trigger: b, start: "top 82%" } }));
         gsap.fromTo("#l-giant", { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, ease: "none", scrollTrigger: { trigger: "#l-giant", start: "top bottom", end: "bottom bottom", scrub: true } });
       }
 
@@ -450,7 +450,7 @@ export default function Landing() {
       <section className="l-sec l-parts-sec" id="l-parts"><div className="l-wrap">
         <div className="l-bento three">
           {PARTS.map(([t, d, href, pic]) => (
-            <a key={href} href={href} className="l-bt l-partcard"><span className={`l-pill ${pic}`} aria-hidden="true"><i /><b /></span><h3>{t}</h3><p>{d}</p></a>
+            <a key={href} href={href} className="l-bt l-partcard"><span className={`l-slot3 ${pic}`} aria-hidden="true"><i /><b /></span><h3>{t}</h3><p>{d}</p></a>
           ))}
         </div>
         <p className="l-know"><b>Know first.</b> {COST} {APART}</p>
