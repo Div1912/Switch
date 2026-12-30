@@ -13,4 +13,5 @@ if (account) {
   console.log(`Stellar Mainnet, ledger ${s.ledger}`);
   for (const p of s.places) console.log(`${p.name.padEnd(46)} saved ${usd(p.saved).padStart(12)}   cash ${usd(p.cash).padStart(12)}`);
   console.log("The last two keep their money inside the Blend pool, so those three share the same cash.");
+  if (s.stuck.accounts) console.log(`\nIn the earnUSDC vault, at least ${s.stuck.accounts} accounts cannot take everything out today. They hold ${usd(s.stuck.saved)}, and the vault has ${usd(s.stuck.payable)} to pay them.`);
 }

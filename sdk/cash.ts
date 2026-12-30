@@ -15,8 +15,16 @@ export const SAVINGS_PLACES = [
 export type PlaceId = (typeof SAVINGS_PLACES)[number]["id"];
 
 export interface PlaceCash { id: PlaceId; name: string; place: string; saved: bigint; cash: bigint }
-export interface CashSnapshot { ledger: number; at: string; places: PlaceCash[] }
+/** `stuck`: accounts of the earnUSDC vault that hold more than the vault says it can pay them now. */
+export interface CashSnapshot { ledger: number; at: string; places: PlaceCash[]; stuck: { accounts: number; saved: bigint; payable: bigint } }
 export interface MySavings { id: PlaceId; name: string; saved: bigint; payable: bigint }
+
+/** The four largest accounts we found in the earnUSDC vault, from about a week of its events in December 2026. There may
+ *  be others, so the count is "at least". We do not know who they are or whether they want to leave. */
+const LARGEST = [
+  "GCI6L6W746DJWTFH5VZUR6ZFFCX4APHL5QM5JEOQYVHX4QR2VXSUSJKK", "GC7IUIQ7R6NOIFNB4PYFNVYVNHSLJIULSWQTXG7UK33UTIC6NSZIW2BC",
+  "GAIOVQURGZ4OFU5NIJRS5GLFKAKXNTQQGFE5ZHQPUV476GZFNQLUEMYR", "GAHBXQUD5ALLP33GEE3ZUTGTPMC74CZVBQHKNGP2UOR763AR4W3V3Y7I",
+];
 
 const big = async (net: Net, c: string, fn: string, ...args: xdr.ScVal[]) => {
   const { value, ledger } = await readOn<bigint>(net, c, fn, ...args);
@@ -27,20 +35,29 @@ const cashOf = (net: Net, holder: string) => big(net, USDC, "balance", addr(hold
 /** Savings and cash in each place now. The last two keep their money in the Blend pool, so they share its cash. */
 export async function cashSnapshot(net: Net = MAINNET): Promise<CashSnapshot> {
   const [earn, blend, meru, fee] = SAVINGS_PLACES;
-  const [earnSaved, earnCash, reserve, poolCash, managed, summary] = await Promise.all([
+  const [earnSaved, earnCash, reserve, poolCash, managed, summary, largest] = await Promise.all([
     big(net, earn.place, "total_assets"),
     cashOf(net, earn.place),
     readOn<Reserve>(net, blend.place, "get_reserve", addr(USDC)),
     cashOf(net, blend.place),
     readOn<{ total_amount: bigint }[]>(net, meru.place, "fetch_total_managed_funds"),
     readOn<{ vault: { total_b_tokens: bigint; b_rate: bigint } }>(net, fee.place, "get_vault_summary"),
+    Promise.all(LARGEST.map(async (a) => {
+      const shares = (await big(net, earn.place, "balance", addr(a))).value;
+      if (shares === 0n) return { saved: 0n, payable: 0n };
+      const [saved, payable] = await Promise.all([big(net, earn.place, "convert_to_assets", scValI128(shares)), big(net, earn.place, "max_withdraw", addr(a))]);
+      return { saved: saved.value, payable: payable.value };
+    })),
   ]);
+  // One dollar of slack for rounding. Together they can never take out more than the vault's cash.
+  const over = largest.filter((h) => h.saved > h.payable + 10_000_000n), sum = over.reduce((t, h) => t + h.saved, 0n);
   const supplied = (tokens: bigint, rate: bigint) => (BigInt(tokens) * BigInt(rate)) / 10n ** 12n;
   const d = reserve.value.data, v = summary.value.vault;
   const saved = { earn: earnSaved.value, blend: supplied(d.b_supply, d.b_rate), meru: BigInt(managed.value[0].total_amount), fee: supplied(v.total_b_tokens, v.b_rate) };
   return {
     ledger: Math.max(earnCash.ledger, poolCash.ledger), at: new Date().toISOString(),
     places: SAVINGS_PLACES.map(({ id, name, place }) => ({ id, name, place, saved: saved[id], cash: id === "earn" ? earnCash.value : poolCash.value })),
+    stuck: { accounts: over.length, saved: sum, payable: sum < earnCash.value ? sum : earnCash.value },
   };
 }
 

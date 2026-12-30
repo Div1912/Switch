@@ -6,7 +6,7 @@ import { ThemeToggle } from "../../lib/ThemeToggle";
 // Can you leave today? Live from Stellar Mainnet: how much is saved in each place and how much cash is there to pay it
 // out, then the same for one address. Read only.
 type Place = { id: string; name: string; place: string; saved: string; cash: string };
-type Snap = { ledger: number; at: string; places: Place[] };
+type Snap = { ledger: number; at: string; places: Place[]; stuck?: { accounts: number; saved: string; payable: string } };
 type Mine = { id: string; name: string; saved: string; payable: string };
 
 const dollars = (v: string) => `$${(Number(BigInt(v)) / 1e7).toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
@@ -67,6 +67,9 @@ export default function Leave() {
             </div>
           )}
           <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>The last two keep their money inside the Blend pool, so all three share the same cash.</p>
+          {!!snap?.stuck?.accounts && (
+            <p style={{ margin: "14px 0 0" }}><b>At least {snap.stuck.accounts} accounts cannot take all of their savings out today.</b> They hold {dollars(snap.stuck.saved)} in the earnUSDC vault, and it has {dollars(snap.stuck.payable)} to pay them. This is what the vault itself answers for the four largest accounts we found. We do not know who they are or whether they want to leave.</p>
+          )}
         </section>
         <section className="card">
           <h2 style={{ margin: "0 0 10px" }}>Check your own savings</h2>
