@@ -11,6 +11,20 @@ Every row is a real Stellar Testnet transaction; open any hash on Stellar Expert
 | A buyer takes the saver's signed offer: 199.98 USDC to the saver, the pool's cash does not move | [`22d614a0…1210`](https://stellar.expert/explorer/testnet/tx/22d614a0d403aac93d60c9e8261fdc73c371cdf686b638a9d02f32366fad1210) |
 | A saver leaves a vault that has 8 USDC of cash and 200 USDC of savings: a buyer takes the signed offer, 199.96 USDC to the saver, the shares to the buyer. The [test vault](https://stellar.expert/explorer/testnet/contract/CAZRLLHGXIKELXRHJXVHWQZYGWACSNNQ53EAPUEIWKDNHJROLSNOZ7QD) runs the same code as the Mainnet earnUSDC vault, with test money (`npm run demo:vault`) | [`f3765e67…6e33`](https://stellar.expert/explorer/testnet/tx/f3765e675dacd31f7334a8c8f41afffb81c26b8ea0c5dfe1cc37422cc6706e33) |
 
+## Backed pay (BackedAccount)
+
+Demo account [`CAFB4OTP…AKXQ`](https://stellar.expert/explorer/testnet/contract/CAFB4OTP5IYS5QMQWPJWHB37B2DD3CNRVTAGLCN66IBNUTDBJICAAKXQ), on Pool B with PriceGuard as second price. Break one yourself with `npm run demo:pay`.
+
+| What | Transaction |
+|---|---|
+| BackedAccount deployed (no admin, no upgrade) | [`45d9a1ed…62e1`](https://stellar.expert/explorer/testnet/tx/45d9a1ed826feac622fa36b0c826f17968640016ed00ba0fb05f55ca5a4562e1) |
+| The owner locks 3,000 XLM | [`35d307dc…0a70`](https://stellar.expert/explorer/testnet/tx/35d307dc3a7fd00271a81b6455b768c735ca099798888d3da16d3924314c0a70) |
+| 90 USDC promised over three paydays, 30 USDC held at once | [`226dd2af…fe48`](https://stellar.expert/explorer/testnet/tx/226dd2af6f8e7f2aa624d7ba387f4dc06a972f569a0498c05b8355b98a7dfe48) |
+| A limit of 20 USDC on the same XLM | [`fe298773…ef9a`](https://stellar.expert/explorer/testnet/tx/fe298773c5c5bf6fac663bb617f53b73d5840b143d1bc999ed64aa7ec4b7ef9a) |
+| The worker takes earned pay | [`18d364cb…22e3`](https://stellar.expert/explorer/testnet/tx/18d364cbf319f2e532ef0510e40023bb781794bf8bddb9324273e2b0f14322e3) |
+| 5 USDC spent from the limit | [`960eccf4…fe02`](https://stellar.expert/explorer/testnet/tx/960eccf4bc4b17d826d00b57885ad8b22fe614136a767715a33306b43d25fe02) |
+| In the demo's own pool: XLM falls 14%, and a stranger moves all of the pay into USDC | [`37d2d6ec…d900`](https://stellar.expert/explorer/testnet/tx/37d2d6ecf8b70ebb442752e458d94e94a8d4e1ee6d63b64f0ba999487a24d900) |
+
 ## Own card vaults and payroll
 
 | What | Transaction |

@@ -65,6 +65,15 @@ The same names work in Family limits, Add a person, Vendors and Private Pay. The
 
 <img width="820" alt="Pay hub" src="../assets/screenshots/05-pay.jpg" />
 
+### Promise a salary that is already set aside
+
+- One contract per owner. It locks XLM in Blend and holds USDC for the people who are paid.
+- Choose who, how much each payday, how many paydays, and how many to hold ahead: one, two or three. The screen shows what is borrowed today, what later, and about how much interest it costs.
+- Pay opens by the second. The person who is paid sees what is earned, what is set aside and up to which date, and takes it with one tap.
+- The owner can stop later pay after the notice, or make the promise firm. Earned pay stays.
+- Bills work the same way: held before the due day. Limits share the same XLM and are refused before they could harm pay.
+- The rules, a replay on real prices and the limits: [backed-pay.md](./backed-pay.md).
+
 ### Give someone a spending limit
 Give a capped USDC limit that ends on a date to a family member, teammate or bot. They pay with one signature and own no collateral and no USDC. You see every spend and can cancel at any time.
 
