@@ -8,9 +8,11 @@
 
 One app on Stellar for your money in Blend pools. And when a pool has no cash to pay you, you can still leave.
 
-[**Open the app**](https://switch-exit.vercel.app/) · [**Try it, no wallet**](https://switch-exit.vercel.app/try) · [Features](#what-you-can-do) · [How it works](#how-it-works) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Limits](#limits)
+[**Open the app**](https://switch-exit.vercel.app/) · [**Try it, no wallet**](https://switch-exit.vercel.app/try) · [**Demo video**](https://youtu.be/juvtsiMYCWI)
 
-[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red)
+[Features](#what-you-can-do) · [How it works](#how-it-works) · [Stellar tools](#stellar-tools-used) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Project layout](#project-layout) · [Limits](#limits)
+
+[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-72-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-64-brightgreen)
 
 Built for **Stellar Hacks: Full Orbit**. Testnet only, do not use real funds.
 
@@ -25,9 +27,13 @@ A Blend loan or deposit sits in one pool. Doing anything with it takes spare cas
 | Saving in a pool that ran out of cash | Wait until borrowers pay back |
 | Paying more interest than another pool charges | Find cash for the whole debt, then repay, withdraw, deposit and borrow again |
 | Holding XLM but paying in USDC | Sell your XLM, or borrow first and send later |
-| Letting family, a team or a bot spend | Send money up front, or share a key with no limit |
+| Owing USDC but holding XLM, or USDC on another chain | Find an exchange or a bridge, then come back to repay |
+| Letting family, a team or a bot spend | Send money up front, or share a key with no limit and no way to take it back |
+| A company that wants cards | Show every limit and balance on chain |
 | Running payroll | Type each wallet and amount, one by one |
-| New to crypto | Install an extension and keep a seed phrase |
+| New to crypto | Install an extension, keep a seed phrase and copy 56 character addresses |
+
+**Pools can also be attacked.** In February 2026 a false price drained more than $10 million from one Blend V2 pool ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)). SWITCH cannot undo such a loss. It warns you, and lets you move while a safe way out still exists.
 
 ## What you can do
 
@@ -51,45 +57,70 @@ SWITCH compares two pools and moves your debt and collateral together. The new p
 
 Lock XLM and borrow USDC, with room for a 20% price drop. A payment uses your own cash first and borrows only what is missing, in the same transaction.
 
+- **Repay** shows how much brings you back to the health you want.
+- **A risk monitor** watches both pools while the app is open.
+
 | <img alt="Overview" src="./assets/screenshots/02-overview.jpg" /> | <img alt="Repay" src="./assets/screenshots/04-repay.jpg" /> |
 |---|---|
 
 ### 4. Pay a name, an address or a bank QR
 
-Type `name@switch`, paste an address, or scan a bank QR. The blockchain part is real. **The bank part is simulated** on Testnet.
+Type `name@switch` or part of a name, paste an address, scan a QR, or cash out to INR.
+
+- **Pay from** your wallet and credit, a shared card, a private card or your salary.
+- The blockchain part is real. **The bank part is simulated** on Testnet.
 
 <img alt="Pay" src="./assets/screenshots/05-pay.jpg" />
 
 ### 5. Give someone a spending limit
 
-A capped USDC line that ends on a date, for family, a teammate or a bot. They pay with one signature and lock nothing. You can cancel it any time.
+A capped USDC line that ends on a date, for family, a teammate or a bot. They pay with one signature and lock nothing.
+
+- **You stay in control:** you see every spend and can cancel any time.
+- **Working abroad?** Give your family a monthly limit instead of sending cash home.
 
 | <img alt="The lines you gave" src="./assets/screenshots/07-credit-lines-issuer.jpg" /> | <img alt="What the spender sees" src="./assets/screenshots/09-credit-line-spender.jpg" /> |
 |---|---|
 
 ### 6. Private cards, for your team or an AI agent
 
-Each payment is a zero knowledge proof. The merchant and the amount are public. The card, its limit and its balance stay hidden. An AI agent can hold a card through the MCP server and buy data over x402.
+Each payment is a zero knowledge proof. The merchant and the amount are public. The card, its limit and its balance stay hidden.
+
+- **Anyone can open a card vault** in the app, lock XLM and issue cards. The holder needs no XLM.
+- **AI agents** hold one card through the MCP server and buy data over x402, after a policy check.
+- **Accounting:** each payment can carry an encrypted invoice note. Share a read only auditor link, or export CSV and PDF.
 
 <img alt="Private cards" src="./assets/screenshots/13-private-cards.jpg" />
 
 ### 7. Run a business
 
-Pay a whole CSV or Excel file in one signature, up to 100 wallets. Stream salaries from company credit. Pay approved vendors, and export one statement as PDF or CSV.
+- **Payroll from a file:** upload CSV or Excel and pay up to 100 `G…` wallets in one signature.
+- **Salary streams:** pay that builds up ledger by ledger from company credit. Nothing is borrowed until the employee draws. You can freeze or revoke a stream.
+- **Vendors and invoices:** pay approved vendors only, after a rule check.
+- **One statement:** payments, borrowing, interest, repayments and proof on chain, as PDF, QuickBooks CSV, Tally CSV or an auditor link.
 
 | <img alt="Business" src="./assets/screenshots/14-business.jpg" /> | <img alt="Payroll from a file" src="./assets/screenshots/15-payroll.jpg" /> |
 |---|---|
 
 ### 8. Swap, buy or bridge
 
-Swap on Stellar's own exchange, buy through a Stellar anchor, or bring USDC from Base, Arbitrum or Ethereum with Circle CCTP. You can also repay a loan with XLM.
+One screen, on real Testnet services. Each step ends in a transaction you can open.
+
+- **Swap** XLM, both kinds of test USDC and SRT on Stellar's own exchange. A missing trustline is added in the same signature.
+- **Repay a loan with XLM or Circle USDC.** Type the debt to clear, and the app buys exactly that much. Two signatures.
+- **Buy** XLM, Circle USDC or SRT through a Stellar anchor: sign in with SEP-10, pay on its own page with SEP-24. The app follows the deposit until it lands.
+- **Bridge USDC** to and from Base, Arbitrum and Ethereum with Circle CCTP V2, Fast or Standard, with the fee shown first. USDC is burned on one side and minted on the other, so there is no wrapped token.
+- **No gas needed** on the other chain when Circle delivers. Into Stellar, claim it yourself or have it minted at no fee.
+- **Closed the tab?** Pick up an unfinished transfer, or track any burn by its hash.
 
 | <img alt="Bridge USDC" src="./assets/screenshots/17-fund-bridge.jpg" /> | <img alt="Repay with XLM" src="./assets/screenshots/18-fund-repay.jpg" /> |
 |---|---|
 
+<img alt="Buy through a Stellar anchor" src="./assets/screenshots/19-fund-buy.jpg" />
+
 ### 9. Start without a wallet
 
-Sign in with Face ID, a fingerprint or Windows Hello. No seed phrase, no fee, and you get a `name@switch` ID. [Varial](https://varialwallet.com) (formerly Freighter) works too.
+Sign in with Face ID, a fingerprint or Windows Hello. No seed phrase, the app pays the network fee, and you get a `name@switch` ID. [Varial](https://varialwallet.com) (formerly Freighter) works too.
 
 **Also in the app:** the [Exit desk](https://switch-exit.vercel.app/exit) reads any Blend loan on Mainnet and shows the way out, [Can you leave?](https://switch-exit.vercel.app/leave) reads what the big savings pools could pay today, and [Musical chairs](https://switch-exit.vercel.app/chairs) turns the loan move into a game with friends.
 
@@ -110,7 +141,15 @@ graph LR
     ROUTER --> PRICE["PriceGuard<br/>Reflector, RedStone, Chainlink"]
 ```
 
-**The app only suggests. The contracts decide.** You sign exact pools, amounts and limits. If a check fails, the whole transaction undoes. Fee payers and relayers can never move your money.
+**The app only suggests. The contracts decide.**
+
+What keeps your money safe:
+
+- **You sign exact limits:** the pools, the amounts and the expiry. The approval is for the exact amount and ends at zero.
+- **A move undoes** unless the new pool's price is fresh and close to PriceGuard's, the old debt is zero and your lowest health holds.
+- **Every card and credit line payment** is checked on chain against its limit, expiry, price and health after a price drop.
+- **Fee payers and relayers** only pay fees. They can never move your money.
+- **Amounts are whole numbers** everywhere, and nothing shows as done until the chain confirms it.
 
 | | Leaving a pool | Moving a loan |
 |---|---|---|
@@ -119,21 +158,469 @@ graph LR
 | 3 | You get the price, the buyer gets the discount | Your collateral and debt are now on Pool B |
 | Checked | Your lowest price, one use only | Fresh prices, old debt zero, your lowest health |
 
+<details>
+<summary><b>Full architecture</b></summary>
+
+```mermaid
+graph TD
+    classDef client fill:#101a16,stroke:#0f7a62,stroke-width:2px,color:#fff;
+    classDef server fill:#101a16,stroke:#94A1F9,stroke-width:2px,color:#fff;
+    classDef chain fill:#101a16,stroke:#facc15,stroke-width:2px,color:#fff;
+    classDef ext fill:#101a16,stroke:#f87171,stroke-width:2px,color:#fff;
+
+    subgraph Clients
+        WEB["Web app (Next.js)<br/>landing · login · /app/* · /proof<br/>/try · /offer · /leave · /exit · /chairs"]
+        CLI["CLI<br/>inspect · quote · compare · watch · history<br/>exit · prices · moves · keeper"]
+        AG["AI agent<br/>MCP server"]
+    end
+
+    SDK["@switch/sdk (TypeScript)<br/>positions · risk · credit · delegate · private · streaming<br/>seat · keeper · exit · swap · sep24 · cctp · tx"]
+
+    subgraph Server["Server routes (Testnet only)"]
+        FEE["/api/sponsor · /api/passkey<br/>fee payers"]
+        RLY["/api/relay<br/>submits ZK spends"]
+        X402["/api/x402<br/>paid data, HTTP 402"]
+        FUND["/api/swap · /api/sep24 · /api/cctp<br/>quotes, anchor, bridge"]
+        BIZ["/api/business · /api/cashout · /api/gaian<br/>vendors, invoices, payouts"]
+        KEEP["/api/keeper<br/>automatic moves"]
+        READ["/api/cash · /api/exit · /api/mainnet<br/>Mainnet, read only"]
+        DATA["/api/activity · /api/data<br/>saved history and settings"]
+    end
+
+    subgraph Stellar["Stellar Testnet"]
+        SEAT["SeatSwap<br/>leave a pool or vault"]
+        MG["MoveGuard<br/>the owner's rule"]
+        PG["PriceGuard<br/>one price from three feeds"]
+        FV["Fee vault<br/>savings on top of a pool"]
+        RTR["SwitchRouter<br/>move a loan A to B"]
+        RCV["FlashReceiver<br/>single-use context"]
+        CPR["CreditPayRouter<br/>borrow and pay"]
+        DCV["DelegatedCreditVault<br/>capped lines"]
+        ZKV["PrivateCreditVault<br/>ZK card spends"]
+        SCV["StreamingCreditVault<br/>salary that vests"]
+        NAM["SwitchNames<br/>name@switch"]
+        PA["Blend V2 Pool A"]
+        PB["Blend V2 Pool B"]
+        ADP["Reflector adapter (SEP-40)"]
+        DEX["Stellar exchange<br/>offers, path payments"]
+        CCTP["Circle CCTP V2 contracts<br/>domain 27"]
+    end
+
+    subgraph External
+        WAL["Varial wallet or passkey"]
+        REF["Reflector price feed"]
+        RS["RedStone · Chainlink<br/>price feeds"]
+        MAIN["Stellar Mainnet<br/>Blend pools and vaults"]
+        ANC["testanchor.stellar.org<br/>SEP-10 · SEP-24"]
+        CIR["Circle attestation service"]
+        EVM["Base · Arbitrum · Ethereum Sepolia"]
+        GAI["Gaian sandbox"]
+        DB["Supabase (optional)"]
+    end
+
+    WEB --> SDK
+    CLI --> SDK
+    AG --> RLY
+    AG --> X402
+    WEB -->|sign| WAL
+    WEB --> Server
+    SDK -->|simulate and send| Stellar
+    FEE --> RTR
+    RLY --> ZKV
+    AG -->|loan move, fee key only| RTR
+    KEEP --> RTR
+    READ -.->|reads| MAIN
+    SEAT -->|deposit, then withdraw| PA
+    SEAT -->|deposit, then withdraw| FV
+    MG -.->|allows or refuses a keeper| RTR
+    RTR -->|reference price| PG
+    PG --> REF
+    PG --> RS
+    RTR -->|prepare| RCV
+    RTR -->|flash_loan| PB
+    PB -->|exec_op callback| RCV
+    RCV -->|repay and withdraw| PA
+    CPR -->|borrow| PA
+    CPR -->|borrow| PB
+    DCV -->|owns a position| PB
+    ZKV -->|owns a position| PB
+    SCV -->|owns a position| PB
+    PB -.->|oracle| ADP
+    ADP --> REF
+    SDK --> DEX
+    FUND --> ANC
+    FUND --> CIR
+    CIR -.->|attests burns| CCTP
+    EVM <-->|burn and mint| CCTP
+    BIZ --> GAI
+    DATA --> DB
+    class WEB,CLI,AG client;
+    class FEE,RLY,X402,FUND,BIZ,KEEP,READ,DATA server;
+    class SEAT,MG,PG,FV,RTR,RCV,CPR,DCV,ZKV,SCV,NAM,PA,PB,ADP,DEX,CCTP chain;
+    class WAL,REF,RS,MAIN,ANC,CIR,EVM,GAI,DB ext;
+```
+
+The SDK and the servers only *estimate* and *relay*. The contracts *enforce*.
+
+</details>
+
+<details>
+<summary><b>A loan move, step by step</b></summary>
+
+```mermaid
+sequenceDiagram
+    participant U as Borrower (wallet)
+    participant R as SwitchRouter
+    participant X as FlashReceiver
+    participant B as Pool B (destination)
+    participant A as Pool A (source)
+
+    U->>R: migrate(intent) [borrower.require_auth]
+    R->>R: preflight: pinned pools, expiry, B oracle fresh and near reference
+    R->>B: (via token) approve(borrower → B, exact S, short expiry)
+    R->>X: prepare(ctx)  [router only, single-use]
+    R->>B: flash_loan(borrower, receiver, debt asset, R, [SupplyCollateral S])
+    B->>X: exec_op(borrower, asset, R, fee)  [caller must be Pool B]
+    X->>X: consume ctx first, authorize exact debt.transfer(X → A, R)
+    X->>A: submit(borrower, spender=X, to=borrower, [Repay R, WithdrawCollateral W])
+    A-->>U: collateral W and any over-repay refund go to the borrower
+    B->>U: settle: pull S collateral (transfer_from), book new debt
+    R->>R: source debt == 0, balances unchanged, debt ≤ max, HF ≥ min, emit Migrated
+```
+
+</details>
+
+<details>
+<summary><b>What the borrower signs</b></summary>
+
+Only the borrower signs, and only this tree. There is no other address and no extra call:
+
+```
+SwitchRouter.migrate(intent)
+  ├─ collateral.approve(borrower → Pool B, S, expiry bucket)     exact S, never unlimited
+  └─ PoolB.flash_loan(borrower, FlashLoan{R, receiver}, [SupplyCollateral S])
+       └─ PoolA.submit(borrower, spender = receiver, to = borrower, [Repay R, WithdrawCollateral W])
+```
+
+The receiver pre-authorizes only the exact deeper call `debt.transfer(receiver → Pool A, R)` with `authorize_as_current_contract`.
+
+</details>
+
+## Stellar tools used
+
+| Tool | Used for |
+|---|---|
+| **Soroban** contracts and authorization | Every money rule, and one signature that covers nested calls |
+| **Blend V2**, with its `flash_loan` and fee vaults | Lending, borrowing, moving a loan without cash, leaving a pool |
+| **Reflector** (SEP-40 adapter) | Prices and health in the Testnet pools |
+| **RedStone** and **Chainlink** Data Feeds, with Reflector | PriceGuard: a move goes through only when fresh feeds agree |
+| **BLS12-381 and Poseidon** host functions | Checking zero knowledge proofs on chain |
+| **Passkey Kit** smart wallets and policy signers | Sign in with no seed phrase, and MoveGuard's automatic moves |
+| **Varial** (formerly Freighter) | Wallet sign in and signing |
+| **Fee bump** transactions | Paying fees for users |
+| **Stellar Asset Contract**, payments and trustlines | XLM and USDC, and payroll in one signature |
+| **Stellar's exchange** (offers, path payments) | Swaps, and repaying with another asset |
+| **SEP-10** and **SEP-24** | Buying through an anchor |
+| **SEP-7** and **SEP-53** | Payment QRs, and proving who owns a wallet |
+| **Circle CCTP V2** | USDC to and from other chains |
+| **x402** and **MCP** | Paid data and guarded loan moves for AI agents |
+| **Soroban RPC, Horizon, `@stellar/stellar-sdk`** | Simulating, sending, events and history |
+
+Also: the **Gaian v2** sandbox reads local bank QRs, and **Supabase** keeps saved history.
+
 ## Contracts
 
-| Contract | What it does | Tests |
-|---|---|---|
-| [SeatSwap](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) | Leave a pool or vault with no cash | [9](./contracts/seat-swap) |
-| [SwitchRouter](https://stellar.expert/explorer/testnet/contract/CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK) and [FlashReceiver](https://stellar.expert/explorer/testnet/contract/CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P) | Move a whole loan between pools | [17](./contracts/switch-router) |
-| [MoveGuard](https://stellar.expert/explorer/testnet/contract/CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW) | Automatic moves, only inside the owner's rule | [11](./contracts/move-guard) |
-| [PriceGuard](https://stellar.expert/explorer/testnet/contract/CDK6B46UPN2VEHKXI4WMT3S4I3DA2UPRVPAEGRY5IGPJVTGZE4KZQUPI) | One price from three feeds, or none | [9](./contracts/price-guard) |
-| [CreditPayRouter](https://stellar.expert/explorer/testnet/contract/CD2PGO7TIWE7M4MP2FWBZFJVRIXUISIZ5DYUQPUDPNJOQKUKBRQY5ESK) | Pay, and borrow what is missing | [6](./contracts/credit-pay-router) |
-| [DelegatedCreditVault](https://stellar.expert/explorer/testnet/contract/CDN4J6JAIT4MYBMBGFAJNXRHDIBTMTXPQBFSAJY6DIEJNVL6MBU354KE) | Spending limits | [6](./contracts/delegated-credit-vault) |
-| [PrivateCreditVault](https://stellar.expert/explorer/testnet/contract/CAJQSMKHQFC6LKUW6DEN34DFOIRQ5LJBJIENYOC5MRVMQAZFOYMWBCDN) | Private cards | [10](./contracts/private-credit-vault) |
-| [StreamingCreditVault](https://stellar.expert/explorer/testnet/contract/CAKXTF3PEVCCHAGBKRYBH2BPGL7GYTMWN5IS2CAIC3BUAMBLWALXGZ6X) | Salary streams | [4](./contracts/streaming-credit-vault) |
-| [SwitchNames](https://stellar.expert/explorer/testnet/contract/CALAIPPGZN6NIYVVUI564IEU56J2BDVMSHN3KGCGNQ6OOS2LENS5PYDQ) | `name@switch` IDs | [none yet](./contracts/switch-names) |
+Twelve Soroban contracts on Stellar Testnet. The tests run on the real Blend V2 pool code.
 
-The tests run on the real Blend V2 pool code. Built with Soroban, Blend V2, Reflector, RedStone, Chainlink, Passkey Kit, Circle CCTP V2, SEP-10, SEP-24, x402 and MCP.
+| Contract | What it does | Code |
+|---|---|---|
+| [SeatSwap](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) | Leave a pool or vault with no cash | [271 lines, 9 tests](./contracts/seat-swap) |
+| [SwitchRouter](https://stellar.expert/explorer/testnet/contract/CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK) | Move a whole loan between pools | [272 lines, 17 tests](./contracts/switch-router) |
+| [FlashReceiver](https://stellar.expert/explorer/testnet/contract/CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P) | Take Blend's flash loan and repay Pool A | [99 lines, tested with the router](./contracts/flash-receiver) |
+| [MoveGuard](https://stellar.expert/explorer/testnet/contract/CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW) | Automatic moves, only inside the owner's rule | [339 lines, 11 tests](./contracts/move-guard) |
+| [PriceGuard](https://stellar.expert/explorer/testnet/contract/CDK6B46UPN2VEHKXI4WMT3S4I3DA2UPRVPAEGRY5IGPJVTGZE4KZQUPI) | One price from three feeds, or none | [238 lines, 9 tests](./contracts/price-guard) |
+| CreditPayRouter ([Pool A](https://stellar.expert/explorer/testnet/contract/CD2PGO7TIWE7M4MP2FWBZFJVRIXUISIZ5DYUQPUDPNJOQKUKBRQY5ESK), [Pool B](https://stellar.expert/explorer/testnet/contract/CBL347D44AGW5JMO2WAKH7DYUQX7GU4LD6CK7P7SXU5ZLQ2Y3KTP7RMM)) | Pay, and borrow what is missing | [166 lines, 6 tests](./contracts/credit-pay-router) |
+| [DelegatedCreditVault](https://stellar.expert/explorer/testnet/contract/CDN4J6JAIT4MYBMBGFAJNXRHDIBTMTXPQBFSAJY6DIEJNVL6MBU354KE) | Spending limits, one vault per owner | [218 lines, 6 tests](./contracts/delegated-credit-vault) |
+| [PrivateCreditVault](https://stellar.expert/explorer/testnet/contract/CAJQSMKHQFC6LKUW6DEN34DFOIRQ5LJBJIENYOC5MRVMQAZFOYMWBCDN) | Private cards | [332 lines, 10 tests](./contracts/private-credit-vault) |
+| [StreamingCreditVault](https://stellar.expert/explorer/testnet/contract/CAKXTF3PEVCCHAGBKRYBH2BPGL7GYTMWN5IS2CAIC3BUAMBLWALXGZ6X) | Salary streams | [289 lines, 4 tests](./contracts/streaming-credit-vault) |
+| [SwitchNames](https://stellar.expert/explorer/testnet/contract/CALAIPPGZN6NIYVVUI564IEU56J2BDVMSHN3KGCGNQ6OOS2LENS5PYDQ) | `name@switch` IDs | [112 lines, no tests yet](./contracts/switch-names) |
+| [ReflectorAdapter](https://stellar.expert/explorer/testnet/contract/CAX2QB43UZDQVNDLDGK4J2JR6X4FVNS4DZQOI5A2E5RK53DP3OLXQE4C) | Turn Reflector's feed into the SEP-40 oracle Blend reads | [67 lines, no tests yet](./contracts/reflector-adapter) |
+| [MockOracle](https://stellar.expert/explorer/testnet/contract/CCKOV2W2MK7LTUHZXTIYKLN2V22C7V45YQ5HHBRJLGFAHHXVSRMUNEWC) | Prices we can set, for tests and the first pools only | [48 lines, used by the tests](./contracts/mock-oracle) |
+
+<details>
+<summary><b>All addresses: contracts, pools and tokens</b></summary>
+
+| Contract | Address |
+|---|---|
+| SeatSwap | [`CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ`](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) |
+| SwitchRouter | [`CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK`](https://stellar.expert/explorer/testnet/contract/CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK) |
+| FlashReceiver | [`CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P`](https://stellar.expert/explorer/testnet/contract/CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P) |
+| MoveGuard | [`CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW`](https://stellar.expert/explorer/testnet/contract/CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW) |
+| PriceGuard | [`CDK6B46UPN2VEHKXI4WMT3S4I3DA2UPRVPAEGRY5IGPJVTGZE4KZQUPI`](https://stellar.expert/explorer/testnet/contract/CDK6B46UPN2VEHKXI4WMT3S4I3DA2UPRVPAEGRY5IGPJVTGZE4KZQUPI) |
+| CreditPayRouter, Pool A | [`CD2PGO7TIWE7M4MP2FWBZFJVRIXUISIZ5DYUQPUDPNJOQKUKBRQY5ESK`](https://stellar.expert/explorer/testnet/contract/CD2PGO7TIWE7M4MP2FWBZFJVRIXUISIZ5DYUQPUDPNJOQKUKBRQY5ESK) |
+| CreditPayRouter, Pool B | [`CBL347D44AGW5JMO2WAKH7DYUQX7GU4LD6CK7P7SXU5ZLQ2Y3KTP7RMM`](https://stellar.expert/explorer/testnet/contract/CBL347D44AGW5JMO2WAKH7DYUQX7GU4LD6CK7P7SXU5ZLQ2Y3KTP7RMM) |
+| DelegatedCreditVault (demo vault) | [`CDN4J6JAIT4MYBMBGFAJNXRHDIBTMTXPQBFSAJY6DIEJNVL6MBU354KE`](https://stellar.expert/explorer/testnet/contract/CDN4J6JAIT4MYBMBGFAJNXRHDIBTMTXPQBFSAJY6DIEJNVL6MBU354KE) |
+| PrivateCreditVault | [`CAJQSMKHQFC6LKUW6DEN34DFOIRQ5LJBJIENYOC5MRVMQAZFOYMWBCDN`](https://stellar.expert/explorer/testnet/contract/CAJQSMKHQFC6LKUW6DEN34DFOIRQ5LJBJIENYOC5MRVMQAZFOYMWBCDN) |
+| StreamingCreditVault (demo vault) | [`CAKXTF3PEVCCHAGBKRYBH2BPGL7GYTMWN5IS2CAIC3BUAMBLWALXGZ6X`](https://stellar.expert/explorer/testnet/contract/CAKXTF3PEVCCHAGBKRYBH2BPGL7GYTMWN5IS2CAIC3BUAMBLWALXGZ6X) |
+| SwitchNames | [`CALAIPPGZN6NIYVVUI564IEU56J2BDVMSHN3KGCGNQ6OOS2LENS5PYDQ`](https://stellar.expert/explorer/testnet/contract/CALAIPPGZN6NIYVVUI564IEU56J2BDVMSHN3KGCGNQ6OOS2LENS5PYDQ) |
+| ReflectorAdapter | [`CAX2QB43UZDQVNDLDGK4J2JR6X4FVNS4DZQOI5A2E5RK53DP3OLXQE4C`](https://stellar.expert/explorer/testnet/contract/CAX2QB43UZDQVNDLDGK4J2JR6X4FVNS4DZQOI5A2E5RK53DP3OLXQE4C) |
+| MockOracle | [`CCKOV2W2MK7LTUHZXTIYKLN2V22C7V45YQ5HHBRJLGFAHHXVSRMUNEWC`](https://stellar.expert/explorer/testnet/contract/CCKOV2W2MK7LTUHZXTIYKLN2V22C7V45YQ5HHBRJLGFAHHXVSRMUNEWC) |
+
+**Pools and tokens they use**
+
+| Item | Address |
+|---|---|
+| **Pool A2** (source, Reflector-priced) | [`CABLICNPMG2NVW5THEIZX7UJA7XGOV77BEBQC3PHDUKI3O2CA2W2HRES`](https://stellar.expert/explorer/testnet/contract/CABLICNPMG2NVW5THEIZX7UJA7XGOV77BEBQC3PHDUKI3O2CA2W2HRES) |
+| **Pool B2** (destination, Reflector-priced) | [`CBZVZOFB5UQ6V4SOAQYSKR27WYKA25JDBLJVY43CVYY47MDGALLDRAPU`](https://stellar.expert/explorer/testnet/contract/CBZVZOFB5UQ6V4SOAQYSKR27WYKA25JDBLJVY43CVYY47MDGALLDRAPU) |
+| Test USDC (debt) | [`CACBQB2YRZSIHRKN4HIZ2H7R7MBKNNCQI4CKXFINV3A74EOWPEHQU4II`](https://stellar.expert/explorer/testnet/contract/CACBQB2YRZSIHRKN4HIZ2H7R7MBKNNCQI4CKXFINV3A74EOWPEHQU4II) |
+| XLM (collateral) | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
+| Reflector Testnet CEX/USD feed (14 decimals, 300 s resolution) | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
+| RedStone Testnet feed | [`CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3`](https://stellar.expert/explorer/testnet/contract/CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3) |
+| Chainlink Testnet feed | [`CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4`](https://stellar.expert/explorer/testnet/contract/CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4) |
+
+All IDs are also in [`apps/cli/testnet.json`](./apps/cli/testnet.json), which the CLI, the scripts and the web app read.
+
+</details>
+
+<details>
+<summary><b>SeatSwap: the signed offer, calls and errors</b></summary>
+
+#### `take(offer, buyer, max_price)` in [`contracts/seat-swap/src/lib.rs`](./contracts/seat-swap/src/lib.rs)
+
+The buyer sends it. The seller has already signed the exact `Offer`:
+
+| Field | Meaning |
+|---|---|
+| `seller` | Who owns the savings |
+| `door` | Where they are: a Blend pool, a Blend fee vault, a share token or a DeFindex vault |
+| `asset` | The token saved, and the token the buyer pays with |
+| `amount` | How much, in the asset or in shares |
+| `start`, `end` | First and last ledger. The discount is zero at `start` and highest at `end` |
+| `max_discount_bps` | The highest discount |
+| `min_receive` | The seller never gets less than this |
+| `id` | Lets a seller sign several equal offers |
+
+- `cancel(offer)`: the seller ends an offer, and it can never be taken.
+- `quote(offer)`: the value and the price in this ledger. Read only.
+- No admin, no upgrade, and no funds kept between calls. It does not check that a `door` is honest, so the app only shows pools it knows.
+
+Errors: 1 BadOffer, 2 NotOpen, 3 Used, 4 AboveMaxPrice, 5 BelowMinReceive, 6 ShortPaid.
+
+</details>
+
+<details>
+<summary><b>SwitchRouter and FlashReceiver: signed fields, the three rules and errors</b></summary>
+
+#### SwitchRouter: `contracts/switch-router/src/lib.rs`
+
+| Function | Description |
+|---|---|
+| `__constructor(config)` | Pins pool A, pool B, debt token, collateral token, the reference oracle, the receiver, max oracle age and max deviation (bps). Pools must differ. |
+| `migrate(intent)` | The atomic migration. Requires `borrower` auth, runs preflight, calls the receiver and Pool B, then verifies the final state. |
+
+**`MigrationIntent`** (signed by the borrower, nothing hidden):
+
+| Field | Meaning |
+|---|---|
+| `borrower` | Position owner, signs |
+| `source_pool` | Pool A (must equal the pinned one) |
+| `dest_pool` | Pool B (pinned, ≠ A) |
+| `repay_cap` R | Flash amount = max new debt on B |
+| `withdraw_cap` W | Collateral out of A |
+| `deposit` S | Collateral into B, `S ≤ W` |
+| `expiry_ledger` | Router reverts after this ledger |
+| `min_hf` | Your minimum health factor on B after (7 decimals) |
+| `max_dest_debt` | Your cap on the new debt on B |
+
+**The three rules. If one fails, everything undoes:**
+
+1. **Explicit auth:** `borrower.require_auth()` in the router; the receiver accepts `prepare` only from the router and `exec_op` only from pinned Pool B with a matching context.
+2. **Destination oracle fresh and valid:** SEP-40 `lastprice` exists, price > 0, timestamp not in the future and within max age, for both assets, *before* calling Pool B; B's price must also be within `max_deviation_bps` of the independent reference oracle, which on Testnet is PriceGuard (the median of Reflector, RedStone and Chainlink). The source oracle deviation is only *reported* in the event (so an evacuation from a failing source still works).
+3. **After B returns:** `source_debt == 0` and router + receiver token balance delta `== 0` per touched token.
+
+Extra reconciliation: collateral actually released by A, collateral actually deposited on B (dust tolerance 10 stroops), borrower wallet delta ≥ 0, new debt ≤ `max_dest_debt`, in-contract health factor ≥ max(`min_hf`, Blend's minimum).
+
+| Error | Code | Meaning |
+|---|---|---|
+| `BadPool` | 1 | Pools not the pinned pair |
+| `BadAmount` | 2 | Invalid R / W / S / max debt |
+| `BadOracle` | 3 | Destination oracle missing, stale, future or non-positive |
+| `SourceDebtLeft` | 4 | Source debt not fully cleared |
+| `BalanceDelta` | 5 | Router/receiver balance changed |
+| `Expired` | 6 | Intent past its expiry ledger |
+| `HfTooLow` | 7 | Health factor on B below your minimum |
+| `DestDebtTooHigh` | 8 | New debt above your cap |
+| `OracleDeviation` | 9 | Destination price too far from the reference |
+| `Reconcile` | 10 | Collateral accounting mismatch |
+
+#### FlashReceiver: `contracts/flash-receiver/src/lib.rs`
+
+| Function | Description |
+|---|---|
+| `prepare(ctx)` | Router only. Stores a single-use context (borrower, assets, R, W). |
+| `exec_op(from, token, amount, fee)` | Blend callback. Requires Pool B as caller, **consumes the context first**, checks borrower/asset/amount/fee, authorizes only the exact `debt.transfer(self → A, R)`, then calls `A.submit`. Never calls the router or Pool B. |
+
+#### Supporting code
+
+- [`contracts/reflector-adapter`](./contracts/reflector-adapter): maps a Stellar token to a Reflector symbol, gives 7 decimals and passes the time through.
+- [`contracts/mock-oracle`](./contracts/mock-oracle): prices we can set, for tests and the first Testnet pools.
+- `contracts/blend-wasm/pool_v2.0.0.wasm`: Blend's own V2 pool code, pinned by its sha256 `a41fc53d…350e`.
+
+</details>
+
+<details>
+<summary><b>MoveGuard: the owner's rule, calls and errors</b></summary>
+
+A Passkey Kit policy signer. The owner adds it to their wallet, limited to the router, the two pools and XLM.
+
+| Call | Signed by | What it does |
+|---|---|---|
+| `set_rule(wallet, rule)` | the wallet | `trigger_hf`: move when health on Pool A falls below this. `min_hf_after`: lowest health on Pool B. `cooldown`: seconds between moves |
+| `policy__(source, signer, contexts)` | **nobody, the rule is the permission** | Says yes or no to a move that a keeper sends |
+| `triggered(wallet)`, `rule(wallet)`, `route()` | read only | Would the rule allow a move now, and what is set |
+| `uninstall(wallet)` | anyone | Clears the rule, once the wallet has removed the signer |
+
+It says yes only when all of these hold:
+
+- The call is exactly one `SwitchRouter.migrate` of the whole loan, from Pool A to Pool B.
+- Pool A is no longer active, its price is missing or old, or health is below the trigger.
+- The move asks for at least the owner's lowest health on Pool B.
+- The cooldown has passed.
+
+No admin. Errors: 1 NoRule, 2 BadRule, 3 WrongSigner, 4 NotTheMove, 5 BadIntent, 6 NotTriggered, 7 Cooldown, 8 StillInstalled.
+
+</details>
+
+<details>
+<summary><b>PriceGuard: calls and limits</b></summary>
+
+- `lastprice(asset)` gives the middle price of the fresh feeds, or no price at all.
+- `readings(asset)` shows every feed, fresh or not. `params()` shows the limits.
+
+| Limit | On Testnet |
+|---|---|
+| Fresh feeds needed | 2 of 3 |
+| Largest gap between them | 1.5% |
+| Oldest Reflector price | 15 minutes |
+| Oldest RedStone or Chainlink price | 24 hours, because they write on price moves plus a daily update |
+
+The router also needs the newest of these prices to be under 30 minutes old. A feed that fails counts as missing. Everything is fixed at deploy, with no admin. Error: 1 BadParams.
+
+</details>
+
+<details>
+<summary><b>CreditPayRouter: what it checks</b></summary>
+
+`borrow_and_pay(intent)` is signed once by the borrower. It allows exactly two calls: `Pool.submit(Borrow B)`, then `USDC.transfer(borrower -> recipient, P)`. There is one router per pool. It holds nothing and needs no token approval.
+
+It undoes everything unless:
+
+- the price is fresh and close to the reference
+- the recipient got exactly P
+- the collateral is unchanged
+- the debt is at most `max_final_debt`
+- health after a price drop is at least `min_stress_hf`
+
+Errors: 1 BadPool, 2 BadAmount, 3 BadOracle, 4 Expired, 5 StressHf, 6 DebtTooHigh, 7 BalanceDelta, 8 CollateralChanged, 9 Underpaid, 10 OracleDeviation.
+
+</details>
+
+<details>
+<summary><b>DelegatedCreditVault: calls and checks</b></summary>
+
+One vault per sponsor. The **vault contract itself owns the Blend position**, so the delegate never needs collateral and the sponsor signs nothing when a delegate spends.
+
+| Call | Signed by | What it does |
+|---|---|---|
+| `deposit_collateral` / `withdraw_collateral` | sponsor | move XLM collateral in or out of the vault's Blend position |
+| `grant_line` / `revoke_line` | sponsor | cap (cumulative USDC), expiry ledger, stress test (price drop and HF floor); revoke is effective on the next ledger |
+| `spend(delegate, recipient, amount, max_final_debt, tx_expiry)` | **delegate only** | the vault borrows USDC on its own position and Blend pays it straight to the recipient |
+| `repay(payer, amount)` | payer (anyone) | pay down the vault debt; Blend refunds any over-payment to the payer |
+
+Every `spend` checks:
+
+- the line is active, not expired, and the amount is within what is left
+- the pool's price is fresh for both assets and close to the reference
+- the recipient got exactly the amount, and the vault's idle USDC and collateral are unchanged
+- the debt is at most the signed `max_final_debt`
+- health after the line's price drop is above both the line's floor and the vault's floor
+
+Errors: 1 Unauthorized, 2 LineRevoked, 3 LineExpired, 4 LimitExceeded, 5 BadRecipient, 6 BadOracle, 7 OracleDeviation, 8 StressHf, 9 DebtTooHigh, 10 Reconcile. A `#10` from the USDC token itself is shown as a token balance error.
+
+</details>
+
+<details>
+<summary><b>PrivateCreditVault: calls and checks</b></summary>
+
+| Call | Signed by | What it does |
+|---|---|---|
+| `deposit_collateral` / `withdraw_collateral` | sponsor | move XLM collateral in or out of the vault's Blend position |
+| `set_active_cards_root` | sponsor | replace the set of active cards (issue or revoke) |
+| `zk_spend(proof, public_inputs, recipient, max_final_debt, tx_expiry, memo_hash)` | **nobody, the proof is the permission** | the vault borrows USDC and Blend pays it to the recipient |
+| `repay(payer, amount)` | payer (anyone) | pay down the vault debt |
+
+A spend goes through only if:
+
+- the Groth16 proof checks out, and the card set is the current one
+- the state root is known and the nullifier is unused
+- the recipient, memo, debt cap and vault match what was proven
+- after borrowing, the price, the exact amount, the debt cap and health after a price drop all hold
+
+**Public:** amount, recipient, vault, time and vault debt. **Private:** the card secret, its limit, what is left and which card paid. See [`zk/README.md`](./zk/README.md).
+
+Errors: 1 InvalidProof, 2 StaleActiveRoot, 3 UnknownStateRoot, 4 NullifierSpent, 5 Expired, 6 TreeFull, 7 BadRecipient, 8 BadOracle, 9 OracleDeviation, 10 StressHf, 11 DebtTooHigh, 12 Reconcile, 13 NonCanonicalInput, 14 BadAmount, 15 BadConfig, 16 ContextMismatch.
+
+</details>
+
+<details>
+<summary><b>StreamingCreditVault: calls and checks</b></summary>
+
+| Call | Signed by | What it does |
+|---|---|---|
+| `deposit_collateral` / `withdraw_collateral` | sponsor | move XLM collateral |
+| `create_stream(employee, total, start, cliff, end)` | sponsor | a salary that vests ledger by ledger |
+| `terminate_stream(employee, freeze_earned)` | sponsor | keep the earned part drawable, or revoke at once |
+| `roll_cycle(employee, …)` | sponsor | start the next pay cycle |
+| `draw(employee, recipient, amount, max_final_debt, tx_expiry, memo_hash)` | **employee** | borrow earned salary at that moment and pay it out |
+| `repay(payer, amount)` | payer (anyone) | pay down the vault debt |
+
+A draw cannot exceed what has vested and not yet been drawn. It also checks the price, the exact amount received, the debt cap and the vault's stressed health floor.
+
+Errors: 1 StreamNotFound, 2 LineRevoked, 3 BadParams, 4 ExceedsVested, 5 Expired, 6 BadRecipient, 7 BadOracle, 8 OracleDeviation, 9 StressHf, 10 Reconcile.
+
+</details>
+
+<details>
+<summary><b>SwitchNames: calls</b></summary>
+
+- `claim(owner, name, label)` ties a `name@switch` ID to one wallet, once, signed by the owner.
+- `resolve(name)`, `name_of(owner)`, `count()` and `list(from, limit)` are read only, for paying and search.
+
+Errors: 1 BadName, 2 BadLabel, 3 NameTaken, 4 AlreadyNamed.
+
+</details>
+
+<details>
+<summary><b>Older versions, Blend's own contracts and Circle's</b></summary>
+
+| Item | Address |
+|---|---|
+| SwitchRouter v3 (checks Reflector only) | [`CBRUXKXWKQR445IZ3VIB5CUYLXCB5RJPGNLCZAP7I5AT5D7EJVKFAPEK`](https://stellar.expert/explorer/testnet/contract/CBRUXKXWKQR445IZ3VIB5CUYLXCB5RJPGNLCZAP7I5AT5D7EJVKFAPEK) |
+| FlashReceiver v3 | [`CA2T2455RO3MUZYTSU24YIPCZFMSYGIAWGNJZEN3G7QIHDOYHZOUZTMH`](https://stellar.expert/explorer/testnet/contract/CA2T2455RO3MUZYTSU24YIPCZFMSYGIAWGNJZEN3G7QIHDOYHZOUZTMH) |
+| SwitchRouter v2 (older, mock-oracle pools) | [`CCAAPKSOQRXCZB72XIQJWTGEJ3GT3DIZCPEBSHRDEBYJRCRPHEUI5CX6`](https://stellar.expert/explorer/testnet/contract/CCAAPKSOQRXCZB72XIQJWTGEJ3GT3DIZCPEBSHRDEBYJRCRPHEUI5CX6) |
+| FlashReceiver v2 | [`CCHLB5RZYVYHZ72IABDGWUYQHT4MBUQD3MSVWPHU3VGXRCVMUPMYILFD`](https://stellar.expert/explorer/testnet/contract/CCHLB5RZYVYHZ72IABDGWUYQHT4MBUQD3MSVWPHU3VGXRCVMUPMYILFD) |
+| Old Pool A (mock oracle) | [`CBC3DIG2IMNMCC2UDC7ZVVEOTARK6QD5HQMST7VK735HOO7XQTCC7SVB`](https://stellar.expert/explorer/testnet/contract/CBC3DIG2IMNMCC2UDC7ZVVEOTARK6QD5HQMST7VK735HOO7XQTCC7SVB) |
+| Old Pool B (mock oracle) | [`CDJNW44UEJ7OM5FAGSZABXQ3MJC75H6EV3THEYO7PSPDDKTZT27KFPGM`](https://stellar.expert/explorer/testnet/contract/CDJNW44UEJ7OM5FAGSZABXQ3MJC75H6EV3THEYO7PSPDDKTZT27KFPGM) |
+| Pool factory | [`CAPQXQ3UKMBZEK3PGZELR46D7DMT3R4E3URVNT524YYXSLEQWVCMRIKK`](https://stellar.expert/explorer/testnet/contract/CAPQXQ3UKMBZEK3PGZELR46D7DMT3R4E3URVNT524YYXSLEQWVCMRIKK) |
+| Backstop | [`CAYPN3UTAWY7ZSR6VO7DPDZ7YZ5ICJIXN2QBYHA6E6GZLRSTSLLWUBQB`](https://stellar.expert/explorer/testnet/contract/CAYPN3UTAWY7ZSR6VO7DPDZ7YZ5ICJIXN2QBYHA6E6GZLRSTSLLWUBQB) |
+| Emitter | [`CBCOVFWXMMSTC5AUQYLW6N4KPCQICTNQHS6GL3Q6VN4PSUBMQGVLLIPK`](https://stellar.expert/explorer/testnet/contract/CBCOVFWXMMSTC5AUQYLW6N4KPCQICTNQHS6GL3Q6VN4PSUBMQGVLLIPK) |
+| Fee sponsor account (Testnet) | [`GCYOWNF4MLPXXIW4TS2LSRGFXBEEGBV6XEZNV7FSXZJ7NPSAGCEN7PX2`](https://stellar.expert/explorer/testnet/account/GCYOWNF4MLPXXIW4TS2LSRGFXBEEGBV6XEZNV7FSXZJ7NPSAGCEN7PX2) |
+| Credit vault WASM hash | `1ab39abb9bfa3d42fdeb16a8fb27b6dd7df411c8ffbb6475d0590c6ecaf92f4d` |
+| Private vault WASM sha256 | `f1d2f83bc5797800da02c9950b03f18016488119dcb2bc59d53823455b1a1b27` |
+
+Circle's CCTP V2 contracts, used by the bridge: [TokenMessengerMinter](https://stellar.expert/explorer/testnet/contract/CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP), [MessageTransmitter](https://stellar.expert/explorer/testnet/contract/CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY), [CctpForwarder](https://stellar.expert/explorer/testnet/contract/CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ).
+
+</details>
 
 ## Proof
 
@@ -145,14 +632,32 @@ The tests run on the real Blend V2 pool code. Built with Soroban, Blend V2, Refl
 | 7 USDC paid from cash and credit together | [`585d7d58…5859`](https://stellar.expert/explorer/testnet/tx/585d7d583895e6691f942b8de69df095e6b42516edff7593964335e3caf05859) |
 | Someone with no collateral paid from a shared line | [`a2063add…8560`](https://stellar.expert/explorer/testnet/tx/a2063adddc634cad64b3a6dfce499bdd509bf9869aa7be82b0aa9ead74638560) |
 | A private card payment with a zero knowledge proof | [`35732ce3…3f6b`](https://stellar.expert/explorer/testnet/tx/35732ce35ecbb175c561824225fd5ce463f05033aba287104ff6542ff1fa3f6b) |
+| A private payment with a changed amount, rejected on chain | [`9ce2ccfa…0a38`](https://stellar.expert/explorer/testnet/tx/9ce2ccfabf1524fbae45c28837588abd10338e0dc819f621985315be70050a38) |
+| A payment from a card vault that a new user made in the app | [`6e8869c3…5149`](https://stellar.expert/explorer/testnet/tx/6e8869c33e28bf4e05efd223da0dfeef761520d680ecd616f38858e7f88f5149) |
 | Three salaries from a file in one signature | [`3958f190…eac3`](https://stellar.expert/explorer/testnet/tx/3958f190537461b4fb54f14346523293aac35f52691aa47bca1a1a29a60beac3) |
+| An employee drew from a salary stream | [`9ff98368…0ef7`](https://stellar.expert/explorer/testnet/tx/9ff98368de6b5e2ae35ed05f07f35eb96dc5989b6130b8b6dfc8e27398e90ef7) |
+| A loan repaid with XLM: swap, then repay | [`af358f4c…133c`](https://stellar.expert/explorer/testnet/tx/af358f4c9eceb2da41ddf9149b52ba625a2d70fab5fb5b43125385f74597133c) · [`1ee8b69d…27e0`](https://stellar.expert/explorer/testnet/tx/1ee8b69da4553a436e875be05ed4b3f8d1b533216bb62d2a72e684c42cef27e0) |
 | XLM bought through a Stellar anchor | [`708f0072…890c`](https://stellar.expert/explorer/testnet/tx/708f007200544f2d903c49d991c9b529b3f5a448471062e0042b013f9d6e890c) |
+| 1 USDC bridged to Base Sepolia: burn, then mint | [`1f9b88cd…6827`](https://stellar.expert/explorer/testnet/tx/1f9b88cd34bd5c00d8fc9c1b7c25fc638f05623bd1d7b38d93d589bf62086827) · [`0x4b4bfa34…32e9`](https://sepolia.basescan.org/tx/0x4b4bfa34311906eada0e5fb9bd67500ede97caf58086c4c22b97ebd844a132e9) |
+| A keeper moved a loan with no owner signature, inside the owner's rule | [`fd14fd8f…bdbc`](https://stellar.expert/explorer/testnet/tx/fd14fd8f37b60886d5e6f906582de25db5e28135f24a7d36bf01db0c7f57bdbc) |
+| An AI agent moved a loan with only a fee key | [`22843bf2…5fa3`](https://stellar.expert/explorer/testnet/tx/22843bf2f8e7e2f6a6991118982548beee625f0d67cee15936484989ba865fa3) |
 
-All of them, with the failures sent on purpose: [PROOFS.md](./PROOFS.md).
+All of them, with the failures sent on purpose: [PROOFS.md](./PROOFS.md) and the app's [Proof page](https://switch-exit.vercel.app/proof).
+
+<details>
+<summary><b>Two of them on Stellar Expert, in pictures</b></summary>
+
+<a href="https://stellar.expert/explorer/testnet/tx/bded7be07ff5140a27ff6420bf5afca1e509e5108b8dfbada867f0946d9135a9"><img width="900" alt="Stellar Expert: loan moved from pool A to B in one transaction" src="./assets/screenshots/20-stellar-expert-move.jpg" /></a>
+
+<a href="https://stellar.expert/explorer/testnet/tx/35732ce35ecbb175c561824225fd5ce463f05033aba287104ff6542ff1fa3f6b"><img width="900" alt="Stellar Expert: gasless private card spend with a zero knowledge proof" src="./assets/screenshots/21-stellar-expert-private-spend.jpg" /></a>
+
+</details>
 
 ## Run it
 
-Node 22.12 or newer. No keys, no wallet.
+**No install:** open the [app](https://switch-exit.vercel.app/), sign in with a passkey, then press **Get test XLM** and **Get test USDC**.
+
+**On your computer:** Node 22.12 or newer. No keys, no wallet.
 
 ```bash
 git clone -b full-orbit https://github.com/Div1912/Switch.git
@@ -170,17 +675,130 @@ npm run demo:seat          # a saver leaves a pool that cannot pay
 | `npm run check:proofs` | Every transaction cited here is real |
 | `cargo test --workspace` and `npm test` | The contract, SDK and server tests |
 
-The web app: `cp apps/web/.env.example apps/web/.env.local`, then `npm run web`. Passkeys, private cards and saved history need the optional keys in [that file](./apps/web/.env.example). For judges and coding agents: [AGENTS.md](./AGENTS.md).
+**The web app:**
+
+```bash
+cp apps/web/.env.example apps/web/.env.local
+npm run web                # http://localhost:3000
+```
+
+With no keys you can already connect Varial, borrow, repay, pay, move a loan and use credit lines. For judges and coding agents: [AGENTS.md](./AGENTS.md).
+
+<details>
+<summary><b>Optional server keys</b></summary>
+
+All of them are optional, for Testnet only, and go in `apps/web/.env.local`. Never use a `NEXT_PUBLIC_` name for them.
+
+| Variable | Turns on |
+|---|---|
+| `SWITCH_RELAYER_SECRET` | Passkey wallets, private card payments and bridge mints at no fee. This account pays their fees |
+| `SWITCH_KEEPER_SECRET` | A separate account that pays for automatic moves. The relayer pays when it is not set |
+| `SPONSOR_SECRET_KEY` | Fees paid for loan moves |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Saved history and records, with the tables in [`supabase/schema.sql`](./supabase/schema.sql) |
+| `USDC_FAUCET_SECRET_KEY` | The **Get test USDC** button |
+| `GAIAN_API_KEY`, `GAIAN_API_SECRET` | Bank QR reading and rates from Gaian's sandbox |
+| `COINGECKO_API_KEY` | Token logos |
+| `SEP24_ANCHOR_DOMAIN`, `CCTP_IRIS_API_URL` | Another anchor or Circle service. Both use Testnet when not set |
+
+</details>
+
+<details>
+<summary><b>Tests and builds, one by one</b></summary>
+
+```bash
+cargo test --workspace     # 72 contract tests on the real Blend V2 pool code, 3 of them over 348 random cases
+npm test                   # 46 SDK and server tests
+npm run test:v4            # 11 private card, relayer and x402 tests
+npm run test:zk            # 7 circuit and prover tests
+npm run web:build          # production build of the web app
+npm run scan               # reads Blend's pools on Mainnet, writes apps/web/public/mainnet-scan.json
+```
+
+</details>
+
+<details>
+<summary><b>CLI commands</b></summary>
+
+Run each as `npm run switch -- <command>`.
+
+| Command | What it does |
+|---|---|
+| `inspect <wallet>` | A wallet's loans |
+| `quote <A> <B> --owner <wallet>` | The exact move, before signing |
+| `compare <wallet>` | The pools side by side |
+| `watch <wallet>` | Follow the risk of a loan |
+| `history <wallet>` | Past moves |
+| `exit <mainnet address>` | The way out for any Blend loan on Mainnet |
+| `prices` | PriceGuard's price and each feed behind it |
+| `moves` | Every loan move on Testnet |
+| `keeper <smart wallet>` | Act as the keeper for a wallet with automatic moves |
+
+</details>
+
+## Project layout
+
+<details>
+<summary><b>Every folder</b></summary>
+
+```
+Switch/
+├── contracts/
+│   ├── seat-swap/                # leave a pool or vault that has no cash (271 lines, 9 tests)
+│   ├── switch-router/            # SwitchRouter.migrate (272 lines, 17 tests)
+│   ├── flash-receiver/           # FlashReceiver.{prepare, exec_op} (99 lines)
+│   ├── credit-pay-router/        # borrow and pay in one transaction (166 lines, 6 tests)
+│   ├── delegated-credit-vault/   # capped credit lines (218 lines, 6 tests)
+│   ├── private-credit-vault/     # zero-knowledge card spends (332 lines, 10 tests)
+│   ├── streaming-credit-vault/   # salary that vests (289 lines, 4 tests)
+│   ├── switch-names/             # name@switch IDs
+│   ├── price-guard/              # median of Reflector, RedStone and Chainlink, no admin (238 lines, 9 tests)
+│   ├── move-guard/               # policy signer: a keeper may move the loan when the owner's rule holds (339 lines, 11 tests)
+│   ├── reflector-adapter/        # SEP-40 adapter over the Reflector feed
+│   ├── mock-oracle/              # controllable prices for tests
+│   └── blend-wasm/               # pinned Blend V2 pool WASM (contractimport!)
+├── sdk/                          # @switch/sdk, shared by the web app and CLI
+│   ├── positions  risk  rates  discover  guard  policy  history  tx
+│   ├── seat  seat-demo  cash     # leaving a pool: offers, the demo, Mainnet cash
+│   ├── keeper  price-guard  exit  scan  stats  chairs
+│   ├── credit  delegate  private  private-vault  streaming  names  statements
+│   ├── swap  sep24  cctp         # Fund & Swap: exchange, anchor, bridge
+│   └── zk  poseidon  memo  card  agent  critic  x402
+├── apps/
+│   ├── cli/                      # switch.ts and testnet.json (every Testnet ID)
+│   └── web/                      # Next.js, React, plain useState
+│       ├── app/
+│       │   ├── page.tsx, login/, proof/, try/, offer/, leave/, exit/, chairs/, audit/
+│       │   ├── app/              # signed-in app: Overview, leave, borrow, repay, pay, switch,
+│       │   │                     # fund, cards, private, activity, business, proof
+│       │   └── api/              # sponsor, passkey, relay, x402, swap, sep24, cctp,
+│       │                         # business, cashout, gaian, activity, data, faucet, v4,
+│       │                         # try, payback, cash, exit, mainnet, moves, keeper, profile
+│       └── lib/                  # wallet, passkey, server helpers, shared UI
+├── zk/                           # circuit, proving keys and scripts
+├── packages/mcp-server/          # MCP server for AI agents: cards, x402, exit plans, guarded loan moves
+├── scripts/                      # scripts that reproduce the Testnet proofs
+├── supabase/schema.sql           # optional tables (row level security on)
+├── docs/                         # each feature in detail
+├── tests/                        # node:test unit tests
+├── assets/                       # logo and screenshots
+└── .github/workflows/            # CI, and the demo from a fresh clone
+```
+
+</details>
 
 ## Limits
 
-- **Testnet and unaudited.** Only the Mainnet pages read real pools, and they send nothing.
+- **Testnet and unaudited.** Real money needs an independent audit first. Only the Mainnet pages read real pools, and they send nothing.
 - **Leaving a pool needs a buyer.** SWITCH cannot promise one. The buyer takes over the wait and the risk.
+- **Loan moves** cover one debt and one collateral, between two pools. No partial moves.
+- **Swaps** use the offers on Stellar's Testnet exchange. They are few and partly ours, so the rate is far from the real price. The app shows the real rate and says so.
+- **Bridging** was run live from Stellar to Base. The other way needs test ETH and has not been run live.
+- **Prices:** PriceGuard needs two fresh feeds, but the Testnet pools themselves read Reflector alone.
+- **Private cards:** one person did the setup of the proofs. Whoever kept its secret could fake proofs, up to a vault's safety floor. Privacy is only as large as the number of cards in a vault.
+- **Passkey wallets are experimental.** A lost passkey means a lost wallet, and they cannot use the swap and bridge screen yet. Save your vault's view key: it is kept only in that browser.
+- **Automatic moves** were proven with a test signer, not with a real passkey. Our keeper runs only when somebody starts it.
 - **Bank payouts are simulated.** A real one needs a licensed partner.
-- **Loan moves** cover one debt and one collateral, between two pools.
-- **Passkey wallets are experimental,** and cannot use the swap and bridge screen yet.
-- **Private cards:** one person did the setup of the proofs, so do not trust them with real money.
-- **Bridging** was run live from Stellar to Base, not yet the other way.
-- **Automatic moves** were proven with a test signer, not with a real passkey.
+- **Credit and card vaults:** the owner carries the risk of liquidation.
+- **History:** the network keeps events for about 7 days. Older items come from saved records or a pasted address.
 
-[MIT license](./LICENSE). `packages/mcp-server` uses GPL proving tools and is GPL-3.0.
+[MIT license](./LICENSE). `packages/mcp-server` uses the GPL-3.0 proving tools `snarkjs` and `circomlib`, and is GPL-3.0.
