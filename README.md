@@ -146,7 +146,7 @@ The [contract tests](./contracts/seat-swap/tests/swap.rs) also try to cheat: a b
 - **A pool that is frozen, at its deposit limit, or 100% lent out** stops the swap too.
 - **The offer page** takes deposits in our two Testnet pools. Taking an offer needs a Varial wallet (formerly Freighter).
 - **In the demo we play every part:** the saver, the big borrower and the buyer.
-- **Vaults:** the exit ran on a Testnet copy of the earnUSDC vault's code, not on the Mainnet vault. Fee vaults and DeFindex vaults are tested against small stand ins only.
+- **Vaults:** the exit ran on a Testnet copy of the earnUSDC vault's code, not on the Mainnet vault. Fee vaults are tested on the code a savings app runs on Mainnet. DeFindex vaults are tested against a small stand in.
 
 ## Where things are
 

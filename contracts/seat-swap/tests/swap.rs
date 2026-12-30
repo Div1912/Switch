@@ -1,6 +1,6 @@
 //! SeatSwap against the real Blend V2 pool code, with a pool as short of cash as Mainnet's was on Dec 24, 2026:
-//! one account has borrowed nearly everything. The fee vault and the share vaults are small stand ins that keep their
-//! money in that same pool.
+//! one account has borrowed nearly everything. The fee vault is the code of the one a savings app runs on Mainnet
+//! (CCSPXH3T...SW7YF, script3/fee-vault-v2, MIT). The share vaults are small stand ins.
 use seat_swap::{Door, Error, Offer, SeatSwap, SeatSwapClient};
 use soroban_sdk::{
     contract, contractimpl, contracttype,
@@ -13,6 +13,13 @@ mod pool {
     soroban_sdk::contractimport!(
         file = "../blend-wasm/pool_v2.0.0.wasm",
         sha256 = "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e"
+    );
+}
+
+mod fee_vault {
+    soroban_sdk::contractimport!(
+        file = "../blend-wasm/fee_vault_mainnet.wasm",
+        sha256 = "24fd221dfdc1f29a69eb7840f0ef7c6b91addd7503b46893560b5a2b56f6c765"
     );
 }
 
@@ -61,46 +68,8 @@ impl Oracle {
 // ---------- vaults over the pool ----------
 #[contracttype]
 enum K {
-    Pool,
-    Asset,
     Of(Address),
 }
-fn pool_submit(env: &Env, from: &Address, to: &Address, amount: i128, kind: u32) {
-    let get = |k: K| env.storage().instance().get::<K, Address>(&k).unwrap();
-    let asset = get(K::Asset);
-    let request = pool::Request { address: asset, amount, request_type: kind };
-    pool::Client::new(env, &get(K::Pool)).submit(&env.current_contract_address(), from, to, &vec![env, request]);
-}
-
-/// Same interface as the Blend fee vault: accounts, not tokens.
-#[contract]
-pub struct Accounts;
-#[contractimpl]
-impl Accounts {
-    pub fn __constructor(env: Env, pool: Address, asset: Address) {
-        env.storage().instance().set(&K::Pool, &pool);
-        env.storage().instance().set(&K::Asset, &asset);
-    }
-    pub fn of(env: Env, user: Address) -> i128 {
-        env.storage().persistent().get(&K::Of(user)).unwrap_or(0)
-    }
-    pub fn deposit(env: Env, user: Address, amount: i128) -> i128 {
-        user.require_auth();
-        pool_submit(&env, &user, &user, amount, 0);
-        env.storage().persistent().set(&K::Of(user.clone()), &(Self::of(env.clone(), user) + amount));
-        amount
-    }
-    /// Pays the whole account when asked for more, like the real one.
-    pub fn withdraw(env: Env, user: Address, amount: i128) -> i128 {
-        user.require_auth();
-        let has = Self::of(env.clone(), user.clone());
-        let pay = amount.min(has);
-        env.storage().persistent().set(&K::Of(user.clone()), &(has - pay));
-        pool_submit(&env, &user, &user, pay, 1);
-        pay
-    }
-}
-
 /// Share token priced at 1.05, readable both ways vaults on Mainnet do it.
 #[contract]
 pub struct ShareVault;
@@ -133,7 +102,7 @@ struct S<'a> {
     env: Env,
     pool: pool::Client<'a>,
     usdc: TokenClient<'a>,
-    accounts: AccountsClient<'a>,
+    accounts: fee_vault::Client<'a>,
     shares: ShareVaultClient<'a>,
     swap: SeatSwapClient<'a>,
     seller: Address,
@@ -176,7 +145,9 @@ fn setup<'a>() -> S<'a> {
     mint(&usdc, &buyer, 1_000);
     mint(&usdc, &fast, 200);
     mint(&xlm, &whale, 5_000);
-    let accounts = AccountsClient::new(&env, &env.register(Accounts, (id.clone(), usdc.clone())));
+    // 10% of the interest goes to the vault's owner, as on Mainnet.
+    let fee_args = (admin.clone(), id.clone(), usdc.clone(), 0u32, 0_1000000u32, None::<Address>);
+    let accounts = fee_vault::Client::new(&env, &env.register(fee_vault::WASM, fee_args));
     let shares = ShareVaultClient::new(&env, &env.register(ShareVault, ()));
     pool.submit(&seller, &seller, &seller, &req(&env, &usdc, 400 * U, 2));
     accounts.deposit(&seller, &(400 * U));
@@ -242,7 +213,7 @@ fn leaves_a_fee_vault_whose_pool_has_no_cash() {
     let s = setup();
     assert!(s.accounts.try_withdraw(&s.seller, &(300 * U)).is_err(), "a normal withdrawal is refused");
     s.swaps(&s.offer(Door::FeeVault(s.accounts.address.clone())), 300 * U);
-    assert_eq!((s.accounts.of(&s.seller), s.accounts.of(&s.buyer)), (100 * U, 300 * U));
+    assert_eq!((s.accounts.get_underlying_tokens(&s.seller), s.accounts.get_underlying_tokens(&s.buyer)), (100 * U, 300 * U));
 }
 
 #[test]
