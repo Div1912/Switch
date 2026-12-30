@@ -6,9 +6,11 @@ import { signMessage } from "@stellar/varial-sdk";
 import deploy from "../../../../cli/testnet.json";
 import { vaultAddressFor, vaultExists } from "../../../../../sdk/delegate";
 import { streamVaultAddress } from "../../../../../sdk/streaming";
-import { viewKeyFromSignature, viewKeyMessage, fromB64, type ViewKey } from "../../../../../sdk/memo";
+import { viewKeyFromSecret, viewKeyFromSignature, viewKeyMessage, fromB64, type ViewKey } from "../../../../../sdk/memo";
 import { NET } from "../../../../../sdk/positions";
-import { signIn } from "../../../lib/saved";
+import { newViewSecret, storedViewSecret } from "../../../lib/card-vaults";
+import { vaultDeployer } from "../../../lib/passkey";
+import { signInToApi } from "../../../lib/profile";
 
 export const LEDGERS_PER_DAY = 17_280;
 export interface BizVault { kind: "Salary" | "Shared card" | "Private card"; vault: string; sponsor: string }
@@ -29,12 +31,11 @@ export function useBusiness(address: string): Business {
     let live = true;
     (async () => {
       const own: BizVault[] = DEMO.filter((v) => v.sponsor === address);
-      if (address.startsWith("G")) {
-        const salary = streamVaultAddress(address), cards = vaultAddressFor(address);
-        const [s, c] = await Promise.all([vaultExists(salary), vaultExists(cards)]);
-        if (s && !own.some((v) => v.vault === salary)) own.push({ kind: "Salary", vault: salary, sponsor: address });
-        if (c && !own.some((v) => v.vault === cards)) own.push({ kind: "Shared card", vault: cards, sponsor: address });
-      }
+      const by = await vaultDeployer(address);
+      const salary = streamVaultAddress(address, by), cards = vaultAddressFor(address, by);
+      const [s, c] = await Promise.all([vaultExists(salary), vaultExists(cards)]);
+      if (s && !own.some((v) => v.vault === salary)) own.push({ kind: "Salary", vault: salary, sponsor: address });
+      if (c && !own.some((v) => v.vault === cards)) own.push({ kind: "Shared card", vault: cards, sponsor: address });
       if (live) setMine(own);
     })().catch(() => live && setMine([]));
     return () => { live = false; };
@@ -51,14 +52,16 @@ export function useBusiness(address: string): Business {
 export async function bizApi<T>(wallet: string, path: string, method = "GET", body?: object): Promise<T> {
   const call = () => fetch(path, { method, cache: "no-store", ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}) });
   let r = await call();
-  if (r.status === 401) { await signIn(wallet); r = await call(); }
+  if (r.status === 401) { await signInToApi(wallet); r = await call(); }
   const j = (await r.json().catch(() => ({}))) as T & { error?: string };
   if (!r.ok) throw new Error(j.error ?? "The server refused the request.");
   return j;
 }
 
-/** The sponsor's view key, derived from a wallet signature. It stays in this tab. */
+/** The sponsor's view key. A Varial wallet derives it from a signature and it stays in this tab. A passkey cannot sign a
+ *  message, so its key is made here and kept in this browser. */
 export async function unlockView(wallet: string, vault: string): Promise<ViewKey> {
+  if (wallet.startsWith("C")) return viewKeyFromSecret(storedViewSecret(vault) ?? newViewSecret(vault));
   const r = await signMessage(viewKeyMessage(vault), { networkPassphrase: NET.passphrase, address: wallet });
   if (r.error || !r.signedMessage) throw new Error("The wallet did not sign the message.");
   return viewKeyFromSignature(typeof r.signedMessage === "string" ? fromB64(r.signedMessage) : new Uint8Array(r.signedMessage));

@@ -81,7 +81,7 @@ Type `name@switch` or part of a name, paste an address, scan a QR, or cash out t
 A capped USDC line that ends on a date, for family, a teammate or a bot. They pay with one signature and lock nothing.
 
 - **You stay in control:** you see every spend and can cancel any time.
-- **Working abroad?** Give your family a monthly limit instead of sending cash home.
+- **Working abroad?** Give your family a limit for the month instead of sending cash home. It ends by itself, and one signature renews it for 30 more days.
 
 | <img alt="The lines you gave" src="./assets/screenshots/07-credit-lines-issuer.jpg" /> | <img alt="What the spender sees" src="./assets/screenshots/09-credit-line-spender.jpg" /> |
 |---|---|

@@ -109,18 +109,19 @@ export function streamConfigScVal(c: StreamConfig): xdr.ScVal {
   ];
   return xdr.ScVal.scvMap(fields.map(([k, v]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: v })));
 }
-/** Fixed salt: a wallet's salary vault address is always the same, so it is found again on any device. */
-const SALT = hash(Buffer.from("SWITCH salary vault v1"));
-export function streamVaultAddress(sponsor: string): string {
+/** Fixed salt: a wallet's salary vault address is always the same, so it is found again on any device. A smart wallet
+ *  cannot sign a deploy, so the app's fee account (`deployer`) creates its vault under a per-owner salt. */
+export const streamVaultSalt = (owner: string, deployer?: string) => hash(Buffer.from(deployer ? `SWITCH salary vault v1:${owner}` : "SWITCH salary vault v1"));
+export function streamVaultAddress(sponsor: string, deployer?: string): string {
   const preimage = xdr.HashIdPreimage.envelopeTypeContractId(new xdr.HashIdPreimageContractId({
     networkId: hash(Buffer.from(NET.passphrase)),
-    contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(sponsor).toScAddress(), salt: SALT })),
+    contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer ?? sponsor).toScAddress(), salt: streamVaultSalt(sponsor, deployer) })),
   }));
   return StrKey.encodeContract(hash(preimage.toXDR()));
 }
-/** Deploy the pinned streaming WASM with the same pool and limits as `template`, `sponsor` as owner. G wallets only. */
-export const deployStreamVaultOp = (sponsor: string, wasmHash: string, template: StreamConfig): xdr.Operation =>
-  Operation.createCustomContract({ address: new Address(sponsor), salt: SALT, wasmHash: Buffer.from(wasmHash, "hex"), constructorArgs: [streamConfigScVal({ ...template, sponsor })] });
+/** Deploy the pinned streaming WASM with the same pool and limits as `template`, `sponsor` as owner. */
+export const deployStreamVaultOp = (sponsor: string, wasmHash: string, template: StreamConfig, deployer?: string): xdr.Operation =>
+  Operation.createCustomContract({ address: new Address(deployer ?? sponsor), salt: streamVaultSalt(sponsor, deployer), wasmHash: Buffer.from(wasmHash, "hex"), constructorArgs: [streamConfigScVal({ ...template, sponsor })] });
 
 /** Transactions that emitted an event from any of these vaults, within the RPC's recent window (about 7 days). One read, no watcher. */
 export async function vaultTxHashes(vaults: string[], lookbackLedgers = 120_000): Promise<string[]> {

@@ -1,9 +1,10 @@
 // Passkey fee relay: which calls a wallet makes to itself the relayer pays for (node:test, no network).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Address, Keypair, StrKey, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
 import { judge } from "../apps/web/lib/passkey-relay";
 import { authSigner, offerToScVal, unsignedOffer, type Offer } from "../sdk/seat";
+import { streamConfigScVal, streamVaultSalt, type StreamConfig } from "../sdk/streaming";
 import { moveContracts, policyKey, policySigner } from "../sdk/keeper";
 
 const c = () => StrKey.encodeContract(Keypair.random().rawPublicKey());
@@ -56,4 +57,17 @@ test("taking an offer is paid for with the seller's own signature beside the wal
   const cancel = signedCall(seat, "cancel", [offerToScVal({ ...offer, seller: wallet })]);
   assert.deepEqual(judge(cancel.func, cancel.auth, withSeat), { wallet, vault: undefined });
   assert.ok("why" in judge(cancel.func, [theirs, ...cancel.auth], withSeat));
+});
+
+test("the relayer creates a passkey wallet's own salary vault, at its own address, and no other", () => {
+  const wasm = "ab".repeat(32), withSalary = { ...deps, created: [{ wasm, count: 1, salt: streamVaultSalt }] };
+  const config: StreamConfig = { sponsor: wallet, pool: c(), debt_asset: c(), coll_asset: c(), ref_oracle: c(), max_oracle_age: 1n, max_deviation_bps: 1n, vault_min_stress_hf: 2n, shock_bps: 1n };
+  const made = (sponsor: string, code = wasm, salt = streamVaultSalt(sponsor, deps.relayer)) => {
+    const op = Operation.createCustomContract({ address: new Address(deps.relayer), salt, wasmHash: Buffer.from(code, "hex"), constructorArgs: [streamConfigScVal({ ...config, sponsor })] });
+    return (Operation.fromXDRObject(op) as unknown as { func: xdr.HostFunction }).func;
+  };
+  assert.deepEqual(judge(made(wallet), [], withSalary), { wallet, made: { wasm, args: streamConfigScVal(config).toXDR("base64") } });
+  assert.ok("why" in judge(made(Keypair.random().publicKey()), [], withSalary)); // a classic wallet creates its own
+  assert.ok("why" in judge(made(wallet, wasm, streamVaultSalt(c(), deps.relayer)), [], withSalary)); // another owner's address
+  assert.ok("why" in judge(made(wallet, "cd".repeat(32)), [], withSalary)); // unknown code
 });

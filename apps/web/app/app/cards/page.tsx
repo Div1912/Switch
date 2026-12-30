@@ -21,6 +21,7 @@ import { AmountField, Details, HfBadge, PageHead, Pills, Row, Skel, Stat, Steppe
 
 const LIVE = deploy.delegate.vaults.B; // the deployed Pool B2 sponsor vault, so anyone can inspect live Testnet state
 const LEDGERS_PER_DAY = 17_280;
+const RENEW_DAYS = 30;
 const trim = (v: bigint) => fmt(v, 7).replace(/0+$/, "").replace(/\.$/, "");
 const tracked = (me: string, vault: string) => getList(me, `lines:${vault}`, `switch:lines:${vault}`);
 const track = async (me: string, vault: string, d: string) => {
@@ -283,7 +284,8 @@ function Sponsor({ vs, isSponsor, address, refresh, balances }: { vs: VaultState
           <button className="btn btn-primary" disabled={!isSponsor} onClick={() => setPanel(hasColl ? "new" : "collateral")}>{hasColl ? "Create a credit line" : "Add collateral"}</button>
         </div>
       ) : list.map((d) => (
-        <LineItem key={d + vs.ledger} vs={vs} delegate={d} address={address} balances={balances} refresh={refresh} history={activity.filter((a) => a.note.includes(short(d)))} canRevoke={isSponsor && !tx.running} onRevoke={() => run(revokeCall(vs.vault, d), "open", `Cancelled the credit line of ${short(d)}`)} />
+        <LineItem key={d + vs.ledger} vs={vs} delegate={d} address={address} balances={balances} refresh={refresh} history={activity.filter((a) => a.note.includes(short(d)))} canManage={isSponsor && !tx.running} onRenew={(l) => run(grantCall(vs.vault, { delegate: d, limit: l.limit, expiryLedger: vs.ledger + RENEW_DAYS * LEDGERS_PER_DAY, shockBps: l.shock_bps, minStressHf: l.min_stress_hf, resetSpent: true }), "open", `Renewed the credit line of ${short(d)} for ${RENEW_DAYS} days, limit ${amt(l.limit, 7, 2)} USDC`)}
+          onRevoke={() => run(revokeCall(vs.vault, d), "open", `Cancelled the credit line of ${short(d)}`)} />
       ))}
       {panel === null && <TxPanel tx={tx} done="Confirmed" />}
       <section className="card">
@@ -375,7 +377,7 @@ function HistoryList({ items, empty }: { items: ActivityItem[]; empty: string })
   );
 }
 
-function LineItem({ vs, delegate, address, balances, refresh, history, canRevoke, onRevoke }: { vs: VaultState; delegate: string; address: string; balances: { xlm: bigint; usdc: bigint } | null; refresh: () => Promise<void>; history: ActivityItem[]; canRevoke: boolean; onRevoke: () => void }) {
+function LineItem({ vs, delegate, address, balances, refresh, history, canManage, onRenew, onRevoke }: { vs: VaultState; delegate: string; address: string; balances: { xlm: bigint; usdc: bigint } | null; refresh: () => Promise<void>; history: ActivityItem[]; canManage: boolean; onRenew: (l: VaultLine) => void; onRevoke: () => void }) {
   const [line, setLine] = useState<VaultLine | null | undefined>(undefined);
   const [repay, setRepay] = useState(false), [copied, setCopied] = useState(false);
   const chain = useLineHistory(vs.vault, delegate, vs.ledger);
@@ -399,8 +401,10 @@ function LineItem({ vs, delegate, address, balances, refresh, history, canRevoke
         <div className="actions" style={{ marginTop: 10 }}>
           <button className="btn btn-sm" onClick={() => setRepay((r) => !r)}>{repay ? "Hide repay" : "Repay"}</button>
           <button className="btn btn-ghost btn-sm" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/app/cards?${payLinkQuery({ vault: vs.vault })}`); setCopied(true); setTimeout(() => setCopied(false), 1600); }}>{copied ? "Link copied" : "Copy link for spender"}</button>
-          {st === "active" && <button className="btn btn-ghost btn-sm" disabled={!canRevoke} onClick={onRevoke}>Cancel this line</button>}
+          {st === "active" && <button className="btn btn-ghost btn-sm" disabled={!canManage} onClick={onRevoke}>Cancel this line</button>}
+          <button className="btn btn-ghost btn-sm" disabled={!canManage} onClick={() => onRenew(line)}>Renew for {RENEW_DAYS} days</button>
         </div>
+        <p className="muted" style={{ fontSize: 12.5, margin: "8px 0 0" }}>Renewing keeps the {amt(line.limit, 7)} USDC limit, sets the used amount back to zero and ends {RENEW_DAYS} days from today. What was already borrowed stays owed.</p>
       </div>
       {repay && <div className="line-wide"><RepayPanel vs={vs} address={address} balances={balances} refresh={refresh} /></div>}
       <div className="line-wide">

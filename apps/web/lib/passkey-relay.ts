@@ -4,7 +4,6 @@
 // authorizes itself is creating such a wallet's credit vault, with the app's standard limits and that wallet as owner.
 import { Address, BASE_FEE, Keypair, Networks, Operation, StrKey, TransactionBuilder, hash, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { vaultIsPinned } from "../../../sdk/delegate";
-import { privateVaultSalt } from "../../../sdk/private-vault";
 
 export const WALLET_WASM = "97ce047884106b1c6c3bb40b8973cc48db1c4dad95c9e20462bf2c701daa764e";
 /** Passkey Kit's shared public deployer: it only salts wallet addresses, it controls nothing. */
@@ -14,7 +13,9 @@ const MAX_FEE = 30_000_000n; // 3 XLM
 const MAX_BODY = 24_000;
 const WINDOW_MS = 10 * 60 * 1000, PER_IP = 30, DEPLOYS_PER_IP = 5;
 
-export interface PasskeyRelayDeps { key: () => Keypair | null; server: rpc.Server; apps: string[]; vaultWasm: string; /** SeatSwap: taking an offer carries the seller's signature beside the wallet's own */ seat?: string; /** another pinned vault type that may be called, never created */ alsoWasm?: string; vaultConfig: (sponsor: string) => Promise<string>; /** private card vaults: may be created (with exactly these arguments) and called */ privateVault?: { wasm: string; args: (sponsor: string) => Promise<string> }; /** a Set-Cookie header to send when a passkey wallet's own signed call succeeded (signs it in to the app's API) */ signedBy?: (req: Request, wallet: string) => string | null; /** calls a wallet may make to itself, such as adding the app's MoveGuard policy signer: (function, args as base64 XDR) */ selfCalls?: (fn: string, args: string[]) => boolean }
+/** A vault type the relayer may create for a passkey wallet, and call: its WASM, its per-owner salt and its exact arguments. */
+export interface CreatedVault { wasm: string; count: number; salt: (sponsor: string, relayer: string) => Uint8Array; args: (sponsor: string) => Promise<string> }
+export interface PasskeyRelayDeps { key: () => Keypair | null; server: rpc.Server; apps: string[]; vaultWasm: string; /** SeatSwap: taking an offer carries the seller's signature beside the wallet's own */ seat?: string; vaultConfig: (sponsor: string) => Promise<string>; /** private card and salary vaults */ created?: CreatedVault[]; /** a Set-Cookie header to send when a passkey wallet's own signed call succeeded (signs it in to the app's API) */ signedBy?: (req: Request, wallet: string) => string | null; /** calls a wallet may make to itself, such as adding the app's MoveGuard policy signer: (function, args as base64 XDR) */ selfCalls?: (fn: string, args: string[]) => boolean }
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 const hex = (b: { toBytes?: () => Uint8Array } | Uint8Array) => Buffer.from("toBytes" in b && b.toBytes ? b.toBytes() : (b as Uint8Array)).toString("hex"); // SDK 17 wraps XDR opaques
@@ -22,17 +23,17 @@ type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- dec
 const who = (a: Any) => Address.fromScAddress(a).toString();
 
 /** Whether to pay. `wallet`, `vault` and `config` must still be checked on chain. */
-export function judge(func: Any, auth: Any[], deps: { apps: string[]; vaultWasm: string; privateWasm?: string; relayer: string; selfCalls?: (fn: string, args: string[]) => boolean; seat?: string }): { why: string } | { wallet?: string; vault?: string; config?: string; privateArgs?: string } {
+export function judge(func: Any, auth: Any[], deps: { apps: string[]; vaultWasm: string; created?: Pick<CreatedVault, "wasm" | "count" | "salt">[]; relayer: string; selfCalls?: (fn: string, args: string[]) => boolean; seat?: string }): { why: string } | { wallet?: string; vault?: string; config?: string; made?: { wasm: string; args: string } } {
   const made = func.type === "hostFunctionTypeCreateContractV2" ? func.createContractV2 : null;
   if (made?.contractIdPreimage.type === "contractIdPreimageFromAddress" && who(made.contractIdPreimage.fromAddress.address) === deps.relayer) {
     const args: Any[] = made.constructorArgs, config = args[0];
     const wasm = made.executable.type === "contractExecutableWasm" ? hex(made.executable.wasmHash) : "";
-    const isPrivate = !!deps.privateWasm && wasm === deps.privateWasm;
-    const sponsor = args.length === (isPrivate ? 2 : 1) ? String((scValToNative(config) as { sponsor?: unknown } | null)?.sponsor ?? "") : "";
-    const ok = StrKey.isValidContract(sponsor) && (isPrivate || wasm === deps.vaultWasm)
-      && hex(made.contractIdPreimage.fromAddress.salt) === hex(isPrivate ? privateVaultSalt(sponsor, deps.relayer) : hash(Buffer.from(sponsor)));
+    const kind = deps.created?.find((k) => k.wasm === wasm);
+    const sponsor = args.length === (kind?.count ?? 1) ? String((scValToNative(config) as { sponsor?: unknown } | null)?.sponsor ?? "") : "";
+    const ok = StrKey.isValidContract(sponsor) && (!!kind || wasm === deps.vaultWasm)
+      && hex(made.contractIdPreimage.fromAddress.salt) === hex(kind ? kind.salt(sponsor, deps.relayer) : hash(Buffer.from(sponsor)));
     if (!ok) return { why: "only a passkey wallet's own credit vault can be created" };
-    return isPrivate ? { wallet: sponsor, privateArgs: args.map((a: Any) => a.toXDR("base64")).join() } : { wallet: sponsor, config: config.toXDR("base64") };
+    return kind ? { wallet: sponsor, made: { wasm, args: args.map((a: Any) => a.toXDR("base64")).join() } } : { wallet: sponsor, config: config.toXDR("base64") };
   }
   const signerOf = (e: Any): string | null => { const c = e.credentials.address ?? e.credentials.addressV2; return c ? who(c.address) : null; }; // source-account credentials have neither
   // An offer on SeatSwap is taken with two signatures: the seller's, given when the offer was made, and the buyer's.
@@ -122,17 +123,18 @@ export function createPasskeyRelay(deps: PasskeyRelayDeps) {
       func = xdr.HostFunction.fromXDR(String(b.func), "base64");
       auth = (b.auth ?? []).map((a) => xdr.SorobanAuthorizationEntry.fromXDR(a, "base64"));
     } catch { return fail(400, "invalid transaction data"); }
-    const verdict = judge(func, auth, { apps: deps.apps, vaultWasm: deps.vaultWasm, privateWasm: deps.privateVault?.wasm, relayer: k.publicKey(), selfCalls: deps.selfCalls, seat: deps.seat });
+    const verdict = judge(func, auth, { apps: deps.apps, vaultWasm: deps.vaultWasm, created: deps.created, relayer: k.publicKey(), selfCalls: deps.selfCalls, seat: deps.seat });
     if ("why" in verdict) return fail(403, verdict.why);
     try {
       if (verdict.wallet && !(await vaultIsPinned(verdict.wallet, WALLET_WASM))) return fail(403, "only passkey wallets are paid for");
-      const pinned = async (vault: string) => { for (const w of [deps.vaultWasm, deps.alsoWasm, deps.privateVault?.wasm]) if (w && (await vaultIsPinned(vault, w))) return true; return false; };
+      const pinned = async (vault: string) => { for (const w of [deps.vaultWasm, ...(deps.created ?? []).map((k) => k.wasm)]) if (await vaultIsPinned(vault, w)) return true; return false; };
       if (verdict.vault && !(await pinned(verdict.vault))) return fail(403, "this contract is not part of the app");
-      if (verdict.privateArgs && verdict.privateArgs !== (await deps.privateVault!.args(verdict.wallet!))) return fail(403, "a vault must use the app's standard limits");
+      const made = verdict.made, kind = made && deps.created?.find((k) => k.wasm === made.wasm);
+      if (made && made.args !== (await kind?.args(verdict.wallet!))) return fail(403, "a vault must use the app's standard limits");
       if (verdict.config && verdict.config !== (await deps.vaultConfig(verdict.wallet!))) return fail(403, "a vault must use the app's standard limits");
     } catch { return fail(403, "could not verify the contracts in this call"); }
     const deploy = func.type === "hostFunctionTypeCreateContractV2" && !verdict.wallet; // a new passkey wallet
-    const byRelayer = !!(verdict.config || verdict.privateArgs); // a vault the relayer creates: simulation supplies its authorization
+    const byRelayer = !!(verdict.config || verdict.made); // a vault the relayer creates: simulation supplies its authorization
     // The wallet signed this call itself (not a deployment, not something the relayer authorizes): once the network
     // accepts it, that proves this browser holds the wallet's passkey.
     const selfSigned = !deploy && !byRelayer && !!verdict.wallet && auth.some((a) => { const c = a.credentials.address ?? a.credentials.addressV2; return !!c && who(c.address) === verdict.wallet; });
