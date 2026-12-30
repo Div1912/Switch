@@ -46,9 +46,6 @@ for (const [p, who] of [[a, "desktop"], [b, "phone"]]) await step(p, `new wallet
   await p.page.getByRole("button", { name: "Get test XLM" }).click();
   await p.page.getByRole("button", { name: "Get test XLM" }).waitFor({ state: "detached" });
 });
-await step(a, "menu on desktop has every tool", async () => { for (const n of ["Save", "Leave a pool", "Borrow", "Repay", "Pay", "Switch pool", "Credit lines", "Private cards", "Business", "Activity", "Proof"]) if (!(await a.page.locator(`.rail a[href]`, { hasText: n }).count())) throw new Error(`missing ${n}`); });
-await step(b, "phone menu opens More", async () => { await b.page.locator(".tabbar button").last().click(); await b.page.locator(".moresheet a").first().waitFor(); await shot(b, "02-phone-more", false); });
-
 for (const [p, usdc] of [[a, "100"], [b, "30"]]) await step(p, `${p.label} puts XLM in Pool B and borrows ${usdc} USDC`, async () => {
   await go(p, "/app/borrow?pool=B");
   if (await p.page.locator('main a[href^="/app/fund"]').count()) throw new Error("Borrow still links to swap");
@@ -59,100 +56,43 @@ for (const [p, usdc] of [[a, "100"], [b, "30"]]) await step(p, `${p.label} puts 
 await step(a, "overview with a loan", async () => { await go(a, "/app"); await a.page.locator(".pos").first().waitFor(); await a.page.waitForTimeout(6000); if (await a.page.getByText("Start here").count()) throw new Error("start card still there"); await shot(a, "03-overview-loan"); });
 await step(b, "overview with a loan, phone", async () => { await go(b, "/app"); await b.page.locator(".pos").first().waitFor(); await b.page.waitForTimeout(6000); await shot(b, "03-overview-loan-phone"); });
 
-await step(a, "Save 50 USDC in Pool A", async () => {
-  await go(a, "/app/save");
-  await a.page.getByText("Cash the pool can pay now").waitFor();
-  await field(a, "Amount to save").fill("50");
-  await a.page.getByRole("button", { name: /Save with passkey/ }).click();
-  await a.page.getByText("Saved. It earns").waitFor({ timeout: 120_000 });
-  await shot(a, "04-save");
+const part = (p, t) => p.page.locator(".part", { hasText: t });
+await step(a, "credit account: set up family lines, add XLM", async () => {
+  await go(a, "/app"); await part(a, "Family and team lines").getByRole("button", { name: "Set up" }).click();
+  await shot(a, "04-setup");
+  await part(a, "Family and team lines").getByRole("button", { name: "Create the vault" }).click();
+  await field(a, "Add XLM").waitFor({ timeout: 120_000 }); await field(a, "Add XLM").fill("500");
+  await a.page.getByRole("button", { name: /Add with passkey/ }).click();
+  await part(a, "Family and team lines").getByText("500 XLM", { exact: true }).waitFor({ timeout: 120_000 });
+  await shot(a, "05-family-ready");
 });
-await step(a, "take 10 USDC out again", async () => {
-  await a.page.getByRole("button", { name: "Take out", exact: true }).click();
-  await field(a, "Amount to take out").fill("10");
-  await a.page.getByRole("button", { name: /Take out with passkey/ }).click();
-  await a.page.getByText("back in your wallet").waitFor({ timeout: 120_000 });
-  await a.page.locator(".kvrow", { hasText: "Your USDC here" }).getByText(/^(40\.0|39\.9)/).waitFor({ timeout: 20_000 });
-  await shot(a, "05-take-out");
+await step(a, "credit account: set up salaries, add XLM", async () => {
+  await go(a, "/app"); await part(a, "Salaries").getByRole("button", { name: "Set up" }).click();
+  await part(a, "Salaries").getByRole("button", { name: "Create the vault" }).click();
+  await field(a, "Add XLM").waitFor({ timeout: 120_000 }); await field(a, "Add XLM").fill("800");
+  await a.page.getByRole("button", { name: /Add with passkey/ }).click();
+  await part(a, "Salaries").getByText("800 XLM", { exact: true }).waitFor({ timeout: 120_000 });
 });
-await step(b, "save screen, phone", async () => { await go(b, "/app/save"); await b.page.getByText("Cash the pool can pay now").waitFor(); await shot(b, "04-save-phone"); });
-
-const makeOffer = async (amount) => {
-  await go(a, "/app/leave");
-  const i = await a.page.locator("select option", { hasText: "USDC in Pool A" }).first().getAttribute("value", { timeout: 60_000 });
-  await a.page.locator("select").first().selectOption(i);
-  await a.page.getByPlaceholder(/up to/).fill(amount);
-  await a.page.getByRole("button", { name: "Sign the offer" }).click();
-  await a.page.getByText("Your offer is ready").waitFor();
-  return a.page.getByRole("link", { name: "See what a buyer sees" }).getAttribute("href");
-};
-await step(a, "sign an offer, reload, find it, cancel it", async () => {
-  await makeOffer("7");
-  await a.page.reload();
-  const row = a.page.locator(".kvrow", { hasText: "7 USDC in Pool A" });
-  await row.getByText("Open", { exact: true }).waitFor();
-  await shot(a, "06-my-offers-open");
-  await row.getByRole("button", { name: "Cancel offer" }).click();
-  await row.getByText("Cancelled", { exact: true }).waitFor({ timeout: 120_000 });
+await step(a, "credit line for Bina, renew it", async () => {
+  await go(a, "/app/cards"); await a.page.getByRole("button", { name: "+ New credit line" }).click();
+  await field(a, "Who can spend").fill(`${b.name}@switch`); await field(a, "Spending limit").fill("20");
+  await a.page.getByRole("button", { name: /Create line with/ }).click();
+  await a.page.getByRole("button", { name: "Renew for 30 days" }).click({ timeout: 120_000 });
+  await a.page.getByText("in 30 days").waitFor({ timeout: 120_000 });
+  await shot(a, "06-line-renewed");
 });
-await step(b, "Bina takes the second offer with a passkey", async () => {
-  const link = await makeOffer("9");
-  await b.page.goto(link);
-  await b.page.getByRole("button", { name: /with my passkey/ }).waitFor();
-  await shot(b, "07-take-phone");
-  await b.page.getByRole("button", { name: /with my passkey/ }).click();
-  await b.page.getByText("The savings are yours").waitFor({ timeout: 120_000 });
-  await shot(b, "08-taken-phone");
+await step(a, "salary for Bina from Business", async () => {
+  await go(a, "/app/business"); await a.page.getByRole("tab", { name: "Salaries" }).click();
+  await a.page.getByRole("button", { name: "+ Add person" }).click();
+  await field(a, "Who gets paid").fill(`${b.name}@switch`); await field(a, "Pay for the cycle").fill("900"); await field(a, "Cycle length").fill("1");
+  await shot(a, "07-add-person");
+  await a.page.locator(".app-grid .btn-accent, .app-grid .btn-primary").last().click();
+  await a.page.getByText(/Confirmed ·|stream is on chain/).first().waitFor({ timeout: 120_000 });
+  await shot(a, "08-person-added");
 });
-await step(a, "the seller sees it was taken and paid", async () => {
-  await go(a, "/app/leave");
-  await a.page.locator(".kvrow", { hasText: "9 USDC in Pool A" }).getByText("Taken", { exact: true }).waitFor();
-  await shot(a, "09-my-offers-after");
-});
-
-await step(a, "names in Private Pay: right, look-alike, wrong", async () => {
-  await go(a, "/app/private");
-  await a.page.locator(".fit-tabs button").nth(1).click();
-  const to = field(a, "Recipient");
-  await to.fill(`${b.name}@switch`);
-  const full = (await a.page.locator(".ids-full .mono").first().innerText());
-  if (!/^C[A-Z2-7]{55}$/.test(full)) throw new Error(`not a full address: ${full}`);
-  await a.page.getByText("looks almost the same").waitFor();
-  await shot(a, "10-name-lookalike");
-  await to.fill("nobodyhasthis.id@switch");
-  await a.page.getByText("Nobody has the ID").waitFor();
-  if (await a.page.locator(".ids-full").count()) throw new Error("an address is still shown for a wrong name");
-  await shot(a, "11-name-wrong");
-});
-await step(a, "names in Credit lines", async () => {
-  await go(a, "/app/cards");
-  await a.page.getByRole("tab", { name: "My credit line" }).click();
-  await field(a, "Who gave you the line").fill(`${b.name}@switch`);
-  await a.page.locator(".ids-full .mono").first().waitFor();
-  await shot(a, "12-credit-lines");
-});
-await step(a, "Pay shows plain names and the full address", async () => {
-  await go(a, "/app/pay");
-  await a.page.getByPlaceholder("Type a name, an ID or paste an address").fill(b.name);
-  await a.page.locator(".ids-row").first().click();
-  await a.page.locator(".pay-recip .mono").waitFor();
-  const t = await a.page.locator("body").innerText();
-  if (/\bV[2-5]\b/.test(t)) throw new Error("a V label is still there");
-  await field(a, "Amount to pay").fill("1.5");
-  await shot(a, "13-pay");
-  await a.page.getByRole("button", { name: /Pay with passkey/ }).click();
-  await a.page.getByText("Payment confirmed").waitFor({ timeout: 120_000 });
-});
-for (const [path, file] of [["/app/switch", "14-switch"], ["/app/repay", "15-repay"], ["/app/business", "16-business"], ["/app/fund", "17-fund-passkey"], ["/app/activity", "18-activity"], ["/app/proof", "19-proof"]]) await step(a, `${path} opens`, async () => { await go(a, path); await a.page.locator("h1").first().waitFor(); await a.page.waitForTimeout(3000); await shot(a, file); });
-await step(a, "dark theme overview", async () => { await a.page.evaluate(() => document.documentElement.classList.add("dark")); await go(a, "/app"); await a.page.locator(".pos").first().waitFor(); await a.page.evaluate(() => document.documentElement.classList.add("dark")); await shot(a, "20-overview-dark"); });
-
-// Clean pictures for the README: one screen each, no cat.
-const clean = async (path, file, before) => step(a, `picture ${file}`, async () => { await go(a, path); await a.page.evaluate(() => { document.documentElement.classList.remove("dark"); try { localStorage.setItem("theme", "light"); } catch {} }); await a.page.locator("h1").first().waitFor(); await a.page.addStyleTag({ content: ".cm-layer{display:none!important}" }); await before?.(); await a.page.mouse.move(700, 5); await a.page.waitForTimeout(9000); await a.page.screenshot({ path: `${OUT}/${file}.png` }); });
-await a.page.setViewportSize({ width: 1366, height: 850 });
-await clean("/app", "readme-overview");
-await clean("/app/save", "readme-save", () => field(a, "Amount to save").fill("25"));
-await clean("/app/leave", "readme-offers");
-await clean("/app/pay", "readme-pay", async () => { await a.page.getByPlaceholder("Type a name, an ID or paste an address").fill(b.name); await a.page.locator(".ids-row").first().click(); await field(a, "Amount to pay").fill("12.5"); });
+await step(a, "overview with every part", async () => { await go(a, "/app"); await part(a, "Salaries").getByText("800 XLM").waitFor(); await a.page.waitForTimeout(5000); await shot(a, "09-account"); await part(a, "Family").getByRole("button", { name: "Manage" }).click(); await shot(a, "10-account-open"); });
+await step(a, "dark", async () => { await a.page.evaluate(() => document.documentElement.classList.add("dark")); await shot(a, "11-account-dark"); });
+await step(b, "phone overview", async () => { await go(b, "/app"); await b.page.locator(".pos").first().waitFor(); await b.page.waitForTimeout(6000); await shot(b, "12-account-phone"); });
 
 writeFileSync(`${OUT}/results.txt`, results.join("\n") + "\n");
 await browser.close();
