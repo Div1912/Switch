@@ -18,11 +18,9 @@ export default function Proof() {
       <main className="wrap" style={{ display: "grid", gap: 20, padding: "24px 24px 48px" }}>
         <div>
           <h1 style={{ margin: "0 0 6px" }}>Testnet proof</h1>
-          <p className="muted" style={{ margin: 0 }}>Leaving a pool that cannot pay comes first, then the loan moves and the rest. Every row is a real Stellar Testnet transaction, for what works and for what must fail. Open any hash on Stellar Expert.</p>
+          <p className="muted" style={{ margin: 0 }}>Every row is a real Stellar Testnet transaction. Open any hash on Stellar Expert.</p>
         </div>
-        <ProofContent />
-        <LiveMoves />
-        <MainnetScan />
+        <ProofContent loans={<><LiveMoves /><MainnetScan /></>} />
       </main>
       <footer className="wrap footer">SWITCH is experimental software on Stellar Testnet. It is unaudited. Do not use real funds.</footer>
     </>

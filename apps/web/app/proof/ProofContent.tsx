@@ -1,6 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Pills } from "../../lib/ui";
+import deploy from "../../../cli/testnet.json";
 const X = (h: string) => `https://stellar.expert/explorer/testnet/tx/${h}`;
 
 // Leaving a pool that has no cash (SeatSwap, sdk/seat-demo.ts).
@@ -158,15 +159,15 @@ function Table({ title, rows, ok }: { title: string; rows: [string, string, stri
   );
 }
 
-/** Shared Testnet proof tables used on both the public `/proof` page and the in-app `/app/proof` route. */
-export function ProofContent() {
+/** Shared Testnet proof tables used on both the public `/proof` page and the in-app `/app/proof` route. `loans` goes under Loan moves. */
+export function ProofContent({ loans }: { loans?: ReactNode }) {
   const [tab, setTab] = useState(0);
   return (
     <>
       <Pills tabs={["Leave a pool", "Loan moves", "Borrow & pay", "Shared credit", "Private cards", "Pay & business", "Fund & bridge", "Live or simulated"]} tab={tab} onTab={setTab} />
       {tab === 0 && <div className="stack">
         <Table title="Leaving a pool that has no cash (SeatSwap)" rows={SEAT} ok />
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Run it yourself on the first page or with <span className="mono">npm run demo:seat</span>, and the vault with <span className="mono">npm run demo:vault</span>: each run makes its own transactions.</p>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Run it yourself on the first page or with <span className="mono">npm run demo:seat</span>, and the vault with <span className="mono">npm run demo:vault</span>: each run makes its own transactions. <span className="mono">npm run verify:deployed</span> shows that <a href={`https://stellar.expert/explorer/testnet/contract/${deploy.seatSwap.contract}`} target="_blank" rel="noreferrer">the contract on Testnet</a> is the code in the repo. The other tabs are earlier work.</p>
       </div>}
       {tab === 5 && <div className="stack">
         <Table title="Streaming salary, fiat payouts and business treasury (V5)" rows={V5_OK} ok />
@@ -220,6 +221,7 @@ export function ProofContent() {
           <div className="card-head"><h2>Refused before anything was sent</h2></div>
           <table className="cmp"><tbody>{REFUSED.map(([what, how]) => <tr key={what}><td>{what}</td><td className="muted">{how}</td></tr>)}</tbody></table>
         </section>
+        {loans}
       </div>}
       {tab === 6 && <div className="stack">
         <Table title="Swap, buy and bridge (V6)" rows={FUND_OK} ok />
