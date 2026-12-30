@@ -119,7 +119,7 @@ function LeaveCard({ address, snap }: { address: string; snap: unknown }) {
         <span className="badge ok">New</span>
         <h2>The pool can&apos;t pay? Leave anyway.</h2>
         <p>A pool lends your savings out, so it can run short of cash. Hand your savings to a buyer instead. They pay you, in one transaction.</p>
-        <div className="row"><Link href="/app/leave" className="btn btn-primary">{mine?.length === 0 ? "See how it works" : "Leave a pool"}</Link></div>
+        <div className="row"><Link href="/app/leave" className="btn btn-primary">{mine?.length === 0 ? "See how it works" : "Leave a pool"}</Link><Link href="/app/save" className="btn btn-ghost">Save, and pay less</Link></div>
       </div>
       <div className="leave-now">
         {mine?.length ? mine.map((d) => <div key={`${d.pool}${d.asset}${d.collateral}`} className="kvrow"><span>Your savings in {poolLabel(d.pool)}</span><b className="num">{amt(d.amount, d.decimals, 0)} {tokenName(d.asset)}</b></div>)
