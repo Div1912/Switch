@@ -793,7 +793,7 @@ Switch/
 - **Loan moves** cover one debt and one collateral, between two pools. No partial moves.
 - **Swaps** use the offers on Stellar's Testnet exchange. They are few and partly ours, so the rate is far from the real price. The app shows the real rate and says so.
 - **Bridging** was run live from Stellar to Base. The other way needs test ETH and has not been run live.
-- **Prices:** PriceGuard needs two fresh feeds, but the Testnet pools themselves read Reflector alone.
+- **Prices:** PriceGuard checks loan moves only. The Testnet pools read Reflector alone, and the credit, card and salary contracts compare it with the same feed, so their price check is weak on Testnet.
 - **Private cards:** one person did the setup of the proofs. Whoever kept its secret could fake proofs, up to a vault's safety floor. Privacy is only as large as the number of cards in a vault.
 - **Passkey wallets are experimental.** A lost passkey means a lost wallet, and they cannot use the swap and bridge screen yet. Save your vault's view key: it is kept only in that browser.
 - **Automatic moves** were proven with a test signer, not with a real passkey. Our keeper runs only when somebody starts it.
