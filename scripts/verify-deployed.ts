@@ -11,6 +11,7 @@ import { server } from "../sdk/positions";
 const hashes = JSON.parse(readFileSync("contracts/wasm-hashes.json", "utf8")).wasm as Record<string, string>;
 const DEPLOYED: [string, string, string][] = [
   ["SeatSwap", deploy.seatSwap.contract, "seat_swap"],
+  ["SaveDesk", deploy.saveDesk.contract, "save_desk"],
   // Earlier work (docs/earlier-work.md). Some of these were deployed from earlier builds and are listed as DIFFERENT.
   ["SwitchRouter (v4)", deploy.router, "switch_router"],
   ["FlashReceiver", deploy.receiver, "flash_receiver"],
@@ -35,4 +36,4 @@ for (const [name, id, wasm] of DEPLOYED) {
   rows.push(`${ok ? "MATCH    " : "DIFFERENT"} ${name.padEnd(28)} ${id}  on chain ${got.slice(0, 16)}  source ${String(hashes[wasm]).slice(0, 16)}`);
 }
 console.log(rows.join("\n"));
-console.log(`\n${same} of ${DEPLOYED.length} deployed contracts run exactly this commit's source. SeatSwap, the first row, is the one the README is about.`);
+console.log(`\n${same} of ${DEPLOYED.length} deployed contracts run exactly this commit's source. The first two rows are the ones the README is about.`);
