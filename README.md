@@ -12,7 +12,7 @@ One app on Stellar for your money in Blend pools. And when a pool has no cash to
 
 [Features](#what-you-can-do) · [How it works](#how-it-works) · [Stellar tools](#stellar-tools-used) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Project layout](#project-layout) · [Limits](#limits)
 
-[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-72-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-64-brightgreen)
+[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-80-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-64-brightgreen)
 
 Built for **Stellar Hacks: Full Orbit**. Testnet only, do not use real funds.
 
@@ -349,8 +349,8 @@ Twelve Soroban contracts on Stellar Testnet. The tests run on the real Blend V2 
 | [DelegatedCreditVault](https://stellar.expert/explorer/testnet/contract/CDN4J6JAIT4MYBMBGFAJNXRHDIBTMTXPQBFSAJY6DIEJNVL6MBU354KE) | Spending limits, one vault per owner | [218 lines, 6 tests](./contracts/delegated-credit-vault) |
 | [PrivateCreditVault](https://stellar.expert/explorer/testnet/contract/CAJQSMKHQFC6LKUW6DEN34DFOIRQ5LJBJIENYOC5MRVMQAZFOYMWBCDN) | Private cards | [332 lines, 10 tests](./contracts/private-credit-vault) |
 | [StreamingCreditVault](https://stellar.expert/explorer/testnet/contract/CAKXTF3PEVCCHAGBKRYBH2BPGL7GYTMWN5IS2CAIC3BUAMBLWALXGZ6X) | Salary streams | [289 lines, 4 tests](./contracts/streaming-credit-vault) |
-| [SwitchNames](https://stellar.expert/explorer/testnet/contract/CALAIPPGZN6NIYVVUI564IEU56J2BDVMSHN3KGCGNQ6OOS2LENS5PYDQ) | `name@switch` IDs | [112 lines, no tests yet](./contracts/switch-names) |
-| [ReflectorAdapter](https://stellar.expert/explorer/testnet/contract/CAX2QB43UZDQVNDLDGK4J2JR6X4FVNS4DZQOI5A2E5RK53DP3OLXQE4C) | Turn Reflector's feed into the SEP-40 oracle Blend reads | [67 lines, no tests yet](./contracts/reflector-adapter) |
+| [SwitchNames](https://stellar.expert/explorer/testnet/contract/CALAIPPGZN6NIYVVUI564IEU56J2BDVMSHN3KGCGNQ6OOS2LENS5PYDQ) | `name@switch` IDs | [112 lines, 5 tests](./contracts/switch-names) |
+| [ReflectorAdapter](https://stellar.expert/explorer/testnet/contract/CAX2QB43UZDQVNDLDGK4J2JR6X4FVNS4DZQOI5A2E5RK53DP3OLXQE4C) | Turn Reflector's feed into the SEP-40 oracle Blend reads | [67 lines, 3 tests](./contracts/reflector-adapter) |
 | [MockOracle](https://stellar.expert/explorer/testnet/contract/CCKOV2W2MK7LTUHZXTIYKLN2V22C7V45YQ5HHBRJLGFAHHXVSRMUNEWC) | Prices we can set, for tests and the first pools only | [48 lines, used by the tests](./contracts/mock-oracle) |
 
 <details>
