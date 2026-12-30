@@ -7,7 +7,6 @@
     "demo": "tsx scripts/demo.ts",
     "demo:seat": "tsx scripts/demo-seat.ts",
     "demo:vault": "tsx scripts/demo-vault.ts",
-    "demo:save": "tsx scripts/demo-save.ts",
     "cash": "tsx scripts/cash.ts",
     "scan": "tsx scripts/mainnet-scan.ts",
     "check:proofs": "tsx scripts/check-proofs.ts",

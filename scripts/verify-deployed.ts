@@ -11,7 +11,6 @@ import { server } from "../sdk/positions";
 const hashes = JSON.parse(readFileSync("contracts/wasm-hashes.json", "utf8")).wasm as Record<string, string>;
 const DEPLOYED: [string, string, string][] = [
   ["SeatSwap", deploy.seatSwap.contract, "seat_swap"],
-  ["SaveDesk", deploy.saveDesk.contract, "save_desk"],
   // Some of these were deployed from earlier builds of the same contracts and are listed as DIFFERENT.
   ["SwitchRouter (v4)", deploy.router, "switch_router"],
   ["FlashReceiver", deploy.receiver, "flash_receiver"],

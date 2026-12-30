@@ -1,5 +1,5 @@
 //! A Blend V2 pool as short of cash as Mainnet's was on Dec 24, 2026: one account has borrowed nearly everything. The
-//! pool and the fee vault run the code that is on Mainnet. Also used by contracts/save-desk.
+//! pool and the fee vault run the code that is on Mainnet.
 #![allow(dead_code)]
 use seat_swap::{SeatSwap, SeatSwapClient};
 use soroban_sdk::{

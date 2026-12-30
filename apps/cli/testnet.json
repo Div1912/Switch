@@ -269,10 +269,5 @@
     "contract": "CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ",
     "wasmHash": "abc252f9987d0d3d0b877ea1b38fff1ae70620099a1b96d65ab4aa15ea1c024a",
     "deployTx": "0e937656c96e73585fe124e4f916a9e54cda4932238b2dff9def5a0bbdebbb02"
-  },
-  "saveDesk": {
-    "contract": "CBNJDF4YB4KITEXR5CODX7HZMOUBR4QTOAAUUFT3JEALXUD4GPH6V6LB",
-    "wasmHash": "ad2e82a9ac7537e0f81f44a13e0942ed950bfa6344e30cdddcdfe52d2197a7a2",
-    "deployTx": "d6f4dee0beda615fc99fe51136a691e4af95ee7dba89cd288fefa33901a526d7"
   }
 }

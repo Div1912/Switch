@@ -31,7 +31,7 @@ A Blend loan or deposit sits in one pool. Doing anything with it takes spare cas
 
 ## What you can do
 
-### 1. Leave a pool that has no cash (new)
+### 1. Leave a pool that has no cash
 
 Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. Try it on the [first page](https://switch-exit.vercel.app/#l-leave), no wallet needed.
 

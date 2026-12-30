@@ -23,7 +23,6 @@ jobs:
           node-version: 22.12
       - run: npm install
       - run: npm run demo:seat || (sleep 30; npm run demo:seat)
-      - run: npm run demo:save || (sleep 30; npm run demo:save)
       - run: npm run demo:vault || (sleep 30; npm run demo:vault)
       - run: npm run cash || (sleep 30; npm run cash)
       - run: npm run verify:deployed || (sleep 30; npm run verify:deployed)
