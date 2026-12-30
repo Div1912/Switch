@@ -70,7 +70,8 @@ export default function Borrow() {
   return (
     <>
       <PageHead title="Borrow" sub="Supply XLM as collateral and borrow test USDC. The limit keeps you healthy even if prices fall." />
-      <p className="muted" style={{ margin: "0 0 4px", fontSize: 14 }}>Fund collateral: <Link href="/app/fund?tab=buy">buy XLM</Link>, <Link href="/app/fund?tab=bridge">bridge USDC</Link> or <Link href="/app/fund">swap what you hold</Link>.</p>
+      {/* Buying, bridging and swapping need a classic G… wallet, so a passkey wallet is not sent there. */}
+      {!address.startsWith("C") && <p className="muted" style={{ margin: "0 0 4px", fontSize: 14 }}>Fund collateral: <Link href="/app/fund?tab=buy">buy XLM</Link>, <Link href="/app/fund?tab=bridge">bridge USDC</Link> or <Link href="/app/fund">swap what you hold</Link>.</p>}
       <div className="app-grid">
         <section className="card">
           <div className="card-head"><h2>Open or grow a position</h2></div>

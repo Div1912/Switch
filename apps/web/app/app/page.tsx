@@ -256,7 +256,7 @@ export default function Overview() {
 
       <section>
         <div className="section-row"><h2>More you can do</h2></div>
-        <div className="tools">{TOOLS.map(([t, d, href, icon]) => <Link key={href} href={href} className="card tool"><Icon name={icon} /><b>{t}</b><small>{d}</small></Link>)}</div>
+        <div className="tools">{TOOLS.filter(([, , href]) => href !== "/app/fund" || !address.startsWith("C")).map(([t, d, href, icon]) => <Link key={href} href={href} className="card tool"><Icon name={icon} /><b>{t}</b><small>{d}</small></Link>)}</div>
       </section>
     </>
   );
