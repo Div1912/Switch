@@ -53,7 +53,7 @@ for (const [p, usdc] of [[a, "100"], [b, "30"]]) await step(p, `${p.label} puts 
   await p.page.getByRole("button", { name: /Confirm with passkey/ }).click();
   await p.page.getByText("Position updated").waitFor({ timeout: 120_000 });
 });
-await step(a, "overview with a loan", async () => { await go(a, "/app"); await a.page.locator(".pos").first().waitFor(); await a.page.waitForTimeout(6000); if (await a.page.getByText("Start here").count()) throw new Error("start card still there"); await shot(a, "03-overview-loan"); });
+await step(a, "overview with a loan", async () => { const t = Date.now(); await go(a, "/app"); await a.page.locator(".pos").first().waitFor({ timeout: 120_000 }); console.log(`credit account after ${Date.now() - t} ms`); await a.page.waitForTimeout(6000); if (await a.page.getByText("Start here").count()) throw new Error("start card still there"); await shot(a, "03-overview-loan"); });
 await step(b, "overview with a loan, phone", async () => { await go(b, "/app"); await b.page.locator(".pos").first().waitFor(); await b.page.waitForTimeout(6000); await shot(b, "03-overview-loan-phone"); });
 
 const part = (p, t) => p.page.locator(".part", { hasText: t });
@@ -91,6 +91,20 @@ await step(a, "salary for Bina from Business", async () => {
   await shot(a, "08-person-added");
 });
 await step(a, "overview with every part", async () => { await go(a, "/app"); await part(a, "Salaries").getByText("800 XLM").waitFor(); await a.page.waitForTimeout(5000); await shot(a, "09-account"); await part(a, "Family limits").getByRole("button", { name: "Manage" }).click(); await shot(a, "10-account-open"); });
+await step(a, "move the loan from Pool B to Pool A", async () => {
+  await go(a, "/app/switch?from=B"); const pg = a.page;
+  await pg.getByText("Your position on Pool B").waitFor(); await pg.locator(".wiz-nav").getByRole("button", { name: /Next/ }).click();
+  await pg.getByRole("button", { name: "Run checks" }).click();
+  await pg.locator("label.consent", { hasText: "I authorize this exact migration from Pool B to Pool A" }).locator("input").check({ timeout: 90_000 });
+  await shot(a, "13-move-back"); await pg.getByRole("button", { name: /Move loan with/ }).click();
+  await pg.getByText("Move confirmed").waitFor({ timeout: 120_000 }); await shot(a, "14-moved-back");
+});
+await step(b, "Bina sees and takes the salary", async () => {
+  await go(b, "/app"); await b.page.getByRole("heading", { name: "My salary" }).waitFor({ timeout: 90_000 }); await shot(b, "15-my-salary-phone");
+  await b.page.getByRole("button", { name: /Take .*with passkey/ }).click(); await b.page.getByText("It is in your wallet").waitFor({ timeout: 120_000 });
+});
+await step(b, "phone menu", async () => { await go(b, "/app"); await b.page.getByRole("button", { name: "More" }).click(); await shot(b, "16-menu-phone", false); });
+await step(a, "menu open on desktop", async () => { await go(a, "/app"); await a.page.locator(".rail").hover(); await shot(a, "17-menu", false); });
 await step(a, "dark", async () => { await a.page.evaluate(() => document.documentElement.classList.add("dark")); await shot(a, "11-account-dark"); });
 await step(b, "phone overview", async () => { await go(b, "/app"); await b.page.locator(".pos").first().waitFor(); await b.page.waitForTimeout(6000); await shot(b, "12-account-phone"); });
 
