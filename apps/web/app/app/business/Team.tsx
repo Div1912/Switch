@@ -55,7 +55,7 @@ export function Salaries({ address, biz, onChange }: { address: string; biz: Bus
 
   const run = (c: StreamCall, text: string) => tx.run(c.contract, c.fn, c.args, "open", text, STREAM_ERRORS);
   const owner = biz.owner && !!vault;
-  const hasOwn = biz.vaults.some((v) => v.kind === "V5 salary" && v.sponsor === address);
+  const hasOwn = biz.vaults.some((v) => v.kind === "Salary" && v.sponsor === address);
   async function createVault() {
     const r = await tx.runOp(deployStreamVaultOp(address, deploy.streaming.wasmHash, await readStreamConfig(deploy.streaming.vault)), "open", "Created my salary vault");
     if (r?.status === "confirmed") biz.reload();

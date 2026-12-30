@@ -95,7 +95,7 @@ export function Cards({ vaults, sponsor, wallet, set, tick, onChanged, onSpend }
         <div className="gate">
           <span className="lock-ico"><Icon name="privatecard" /></span>
           <h2>Get your own card vault</h2>
-          <p>Deploys your own isolated BLS12-381 vault on Blend Pool B, using the already uploaded V4 WASM and verifying key. You become its sponsor.</p>
+          <p>Deploys your own isolated BLS12-381 vault on Blend Pool B, using the card contract already on Testnet. You become its sponsor.</p>
           <button className="btn btn-primary" disabled={creating || create.running} onClick={createVault}>{creating || create.running ? "Creating your vault…" : "Create My Private Vault"}</button>
           {createErr && <div className="alert alert-bad">{createErr}</div>}
         </div>

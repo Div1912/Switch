@@ -52,20 +52,20 @@ const DELEGATE_FAILED: [string, string, string][] = [
 // V4 private cards (PrivateCreditVault CAJQSMKHQFC6LKUW6DEN34DFOIRQ5LJBJIENYOC5MRVMQAZFOYMWBCDN). Gasless spends went through /api/relay; signed with stellar-cli test keys
 // where a signature is needed (scripts/v4-zk-proof.ts, scripts/v4-agent-x402-proof.ts).
 const PRIVATE_OK: [string, string, string][] = [
-  ["V4-P1: vault deployed on Pool B2, XLM deposited, card set committed", "33468de2b30ec38950564d0e4969bd6d73dad4d302deccc4e6a0d77d1d937460", "PrivateCreditVault, 1200 XLM"],
-  ["V4-P2: gasless private spend, the card holder has no Stellar account", "35732ce35ecbb175c561824225fd5ce463f05033aba287104ff6542ff1fa3f6b", "5 USDC to the merchant"],
-  ["V4-P3: chained spend on the state left by P2", "47e8bd3ff68b7cae7258cd65e654ad0c2190b081e3f03d012f1adb6269b41a04", "7 USDC, 12 of 100 used"],
-  ["V4-P5: sponsor revokes a card", "019b111d94f87da89418c6baea6fabe135761c885d22c81b1ffb351d048b9d32", "one transaction"],
-  ["V4 Repay: vault debt repaid to Blend", "ccaf213d74d04ce1ed5beaab2b583b5d503d4d378791e3aca60c5c6d352fadb1", "8 USDC, health factor 6.86 to 20.58"],
-  ["V4-P6: agent pays an HTTP 402 endpoint through the MCP server", "2c85732de8dbce3970f6afed8f18fd69422112efbe205863b713c91f7c12b250", "2 USDC, the endpoint checked this tx and released the data"],
-  ["V4-P6: the agent repays the job's borrow from its revenue", "3b06c4d90e21b42e4a7b5f3e0606ebb10cd85736828d316418159e51cb14ffc2", "2.000001 USDC, health factor 13.65 to 20.48"],
-  ["V4-P6: leftover profit sent to the sponsor", "c6d8c1420aef7efe35c0e2f712d758e08ecb6a00aa0c803ad868d5d3c974ee45", "0.4 USDC"],
+  ["Private cards: vault deployed on Pool B2, XLM deposited, card set committed", "33468de2b30ec38950564d0e4969bd6d73dad4d302deccc4e6a0d77d1d937460", "PrivateCreditVault, 1200 XLM"],
+  ["Private cards: gasless private spend, the card holder has no Stellar account", "35732ce35ecbb175c561824225fd5ce463f05033aba287104ff6542ff1fa3f6b", "5 USDC to the merchant"],
+  ["Private cards: chained spend right after it", "47e8bd3ff68b7cae7258cd65e654ad0c2190b081e3f03d012f1adb6269b41a04", "7 USDC, 12 of 100 used"],
+  ["Private cards: sponsor revokes a card", "019b111d94f87da89418c6baea6fabe135761c885d22c81b1ffb351d048b9d32", "one transaction"],
+  ["Private cards: vault debt repaid to Blend", "ccaf213d74d04ce1ed5beaab2b583b5d503d4d378791e3aca60c5c6d352fadb1", "8 USDC, health factor 6.86 to 20.58"],
+  ["Private cards: agent pays an HTTP 402 endpoint through the MCP server", "2c85732de8dbce3970f6afed8f18fd69422112efbe205863b713c91f7c12b250", "2 USDC, the endpoint checked this tx and released the data"],
+  ["Private cards: the agent repays the job's borrow from its revenue", "3b06c4d90e21b42e4a7b5f3e0606ebb10cd85736828d316418159e51cb14ffc2", "2.000001 USDC, health factor 13.65 to 20.48"],
+  ["Private cards: leftover profit sent to the sponsor", "c6d8c1420aef7efe35c0e2f712d758e08ecb6a00aa0c803ad868d5d3c974ee45", "0.4 USDC"],
   ["Same loop with the proof built in the browser", "3719f0898bf1f879c056c41d7131596d69bbfc2471c2006e2907c24c8cbc2464", "2 USDC"],
 ];
 const PRIVATE_FAILED: [string, string, string][] = [
-  ["V4-P4: a replayed spend forced on chain", "ecfd33910b74318e3c3a48c4bb04c5ccd749382a1499cbf3c574acc337beb067", "Error #4 NullifierSpent"],
-  ["V4-P4: a tampered amount forced on chain", "9ce2ccfabf1524fbae45c28837588abd10338e0dc819f621985315be70050a38", "Error #1 InvalidProof"],
-  ["V4-P5: the revoked card's next spend", "b699c8056a1ea1029ca62a085807cb6f857bf505675fc0fe615a5e11ad07956a", "Error #2 StaleActiveRoot"],
+  ["Private cards: a replayed spend forced on chain", "ecfd33910b74318e3c3a48c4bb04c5ccd749382a1499cbf3c574acc337beb067", "Error #4 NullifierSpent"],
+  ["Private cards: a tampered amount forced on chain", "9ce2ccfabf1524fbae45c28837588abd10338e0dc819f621985315be70050a38", "Error #1 InvalidProof"],
+  ["Private cards: the revoked card's next spend", "b699c8056a1ea1029ca62a085807cb6f857bf505675fc0fe615a5e11ad07956a", "Error #2 StaleActiveRoot"],
 ];
 // V6: getting the asset you need. Stellar's exchange, the Testnet reference anchor and Circle CCTP V2.
 // Hashes starting with 0x are on Base Sepolia, the others on Stellar Testnet.
@@ -108,11 +108,11 @@ const REFUSED: [string, string][] = [
 // V5: streaming salary (StreamingCreditVault CAKXTF3PEVCCHAGBKRYBH2BPGL7GYTMWN5IS2CAIC3BUAMBLWALXGZ6X), fiat payouts and business treasury
 // (scripts/streaming-proof.ts, scripts/cashout-proof.ts, scripts/business-proof.ts). The fiat leg is always simulated.
 const V5_OK: [string, string, string][] = [
-  ["V5: salary vault gets XLM collateral", "e5745699521b1b4bd3ee3fb0a5c6523ff8b9dfa320ce0ee37fceab1fa567a668", "2000 XLM, the company keeps it earning until someone draws"],
-  ["V5: sponsor starts a salary stream", "1292915f3a3abb3297bd2b97fc1aa76877cfa567c2ce9c73e7444f07ac9d5cf2", "40 USDC vesting ledger by ledger"],
-  ["V5: employee draws earned salary", "9ff98368de6b5e2ae35ed05f07f35eb96dc5989b6130b8b6dfc8e27398e90ef7", "5 USDC borrowed from Blend at that moment, paid straight to the merchant"],
-  ["V5: soft termination", "1ec31588a3a2712eb62f8ad76932b0f9c62d21389ad140747003fc6c2d1684d9", "earned amount stays drawable, vesting stops"],
-  ["V5: sponsor repays the vault's Blend debt", "8dc7d40dd9d5659c255cd35aa070ebf179dfef2070baa0b0c0aa7ef5c54a64be", "debt cleared"],
+  ["Salary: salary vault gets XLM collateral", "e5745699521b1b4bd3ee3fb0a5c6523ff8b9dfa320ce0ee37fceab1fa567a668", "2000 XLM, the company keeps it earning until someone draws"],
+  ["Salary: sponsor starts a salary stream", "1292915f3a3abb3297bd2b97fc1aa76877cfa567c2ce9c73e7444f07ac9d5cf2", "40 USDC vesting ledger by ledger"],
+  ["Salary: employee draws earned salary", "9ff98368de6b5e2ae35ed05f07f35eb96dc5989b6130b8b6dfc8e27398e90ef7", "5 USDC borrowed from Blend at that moment, paid straight to the merchant"],
+  ["Salary: soft termination", "1ec31588a3a2712eb62f8ad76932b0f9c62d21389ad140747003fc6c2d1684d9", "earned amount stays drawable, vesting stops"],
+  ["Salary: sponsor repays the vault's Blend debt", "8dc7d40dd9d5659c255cd35aa070ebf179dfef2070baa0b0c0aa7ef5c54a64be", "debt cleared"],
   ["INR cash-out funded by a salary draw", "34af7271d928a5921ad04680a85ec618e170d6c4b5aa21e4692874fcc1a91163", "INR 500 = 5.3956019 USDC to the settlement wallet; bank leg simulated"],
   ["Local bank QR (VietQR sample) funded by a fresh Blend borrow", "a20a331744f835377c75ab37f34c3287e8d7e81a21d47f8247da128edccb8beb", "VND 250,000 = 9.607947 USDC; bank leg simulated"],
   ["Business: vendor invoice paid and recorded from the chain", "63c97da330685c06a9526305c9d1a2c5a56cfba4dff8fcd206a374aebf799fd3", "1.25 USDC, the same transaction cannot pay a second invoice"],
@@ -124,7 +124,7 @@ const V5_FAILED: [string, string, string][] = [
 const LIVE: [string, string, string][] = [
   ["Blend V2 borrow, repay and USDC transfer", "Live", "every hash on this page"],
   ["Reflector price checks and the 20% stressed health floor", "Live", "enforced by the vault contracts"],
-  ["Zero-knowledge spend verification (V4)", "Live", "BLS12-381 Groth16 on Soroban; unaudited setup"],
+  ["Zero-knowledge spend verification", "Live", "BLS12-381 Groth16 on Soroban; unaudited setup"],
   ["Passkey smart wallet (Passkey Kit)", "Live, experimental", "unaudited"],
   ["Swaps, anchor deposit and CCTP bridge", "Live", "Testnet exchange offers are thin, so its rate differs from the oracle; the anchor takes test money"],
   ["Local bank QR: reading the code and the rate", "Live", "Gaian sandbox parse and indicative rate when API keys are set, otherwise read in this app; Gaian's locked quote and orders are not used"],
@@ -170,26 +170,26 @@ export function ProofContent({ loans }: { loans?: ReactNode }) {
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>Run it yourself on the first page or with <span className="mono">npm run demo:seat</span>, and the vault with <span className="mono">npm run demo:vault</span>: each run makes its own transactions. <span className="mono">npm run verify:deployed</span> shows that <a href={`https://stellar.expert/explorer/testnet/contract/${deploy.seatSwap.contract}`} target="_blank" rel="noreferrer">the contract on Testnet</a> is the code in the repo. The other tabs prove the rest of SWITCH.</p>
       </div>}
       {tab === 5 && <div className="stack">
-        <Table title="Streaming salary, fiat payouts and business treasury (V5)" rows={V5_OK} ok />
+        <Table title="Streaming salary, fiat payouts and business treasury" rows={V5_OK} ok />
         <Table title="Streaming salary: a draw that reverted on chain" rows={V5_FAILED} />
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-          V5 notes: the reference oracle is the same Reflector adapter the pool uses. A salary stream's storage lives about 29 days after it was last touched unless extended.
+          The reference oracle is the same Reflector adapter the pool uses. A salary stream's storage lives about 29 days after it was last touched unless extended.
           Starting a new pay cycle early replaces the old one, and pay earned but not drawn is lost (the app asks first). Exchange rates by <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer">Exchange Rate API</a>.
         </p>
       </div>}
       {tab === 4 && <div className="stack">
-        <Table title="Private cards (V4): zero-knowledge spends and the agent loop" rows={PRIVATE_OK} ok />
-        <Table title="Private cards (V4): spends that reverted on chain" rows={PRIVATE_FAILED} />
+        <Table title="Private cards: zero-knowledge spends and the agent loop" rows={PRIVATE_OK} ok />
+        <Table title="Private cards: spends that reverted on chain" rows={PRIVATE_FAILED} />
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           One confirmed spend on Testnet used <b>87.5M of the 400M CPU instruction limit (22%)</b> and <b>8.1 MB of 41.9 MB memory (19%)</b>; the network fee was 0.07 to 0.11 XLM.
           The verifier and circuit are unaudited, the trusted setup had one contributor, and the Testnet reference oracle is the same Reflector adapter the pool uses.
         </p>
       </div>}
       {tab === 3 && <div className="stack">
-        <Table title="Shared Credit (V3): delegated credit lines that succeeded" rows={DELEGATE_OK} ok />
-        <Table title="Shared Credit (V3): spends that reverted on chain" rows={DELEGATE_FAILED} />
+        <Table title="Shared cards: delegated credit lines that succeeded" rows={DELEGATE_OK} ok />
+        <Table title="Shared cards: spends that reverted on chain" rows={DELEGATE_FAILED} />
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-          V3 vault <span className="mono">{DELEGATE_VAULT}</span>. The live demo line is revoked after the last revert and 20 of 50 USDC is used. The vault is one shared position: the sponsor carries the liquidation risk, the delegate pays the XLM network fee, and the Testnet reference oracle is the same Reflector adapter the pool uses.
+          Shared card vault <span className="mono">{DELEGATE_VAULT}</span>. The live demo line is revoked after the last revert and 20 of 50 USDC is used. The vault is one shared position: the sponsor carries the liquidation risk, the delegate pays the XLM network fee, and the Testnet reference oracle is the same Reflector adapter the pool uses.
         </p>
       </div>}
       {tab === 2 && <div className="stack">
@@ -224,7 +224,7 @@ export function ProofContent({ loans }: { loans?: ReactNode }) {
         {loans}
       </div>}
       {tab === 6 && <div className="stack">
-        <Table title="Swap, buy and bridge (V6)" rows={FUND_OK} ok />
+        <Table title="Swap, buy and bridge" rows={FUND_OK} ok />
       </div>}
       {tab === 7 && <div className="stack">
         <section className="card">

@@ -11,14 +11,14 @@ import { NET } from "../../../../../sdk/positions";
 import { signIn } from "../../../lib/saved";
 
 export const LEDGERS_PER_DAY = 17_280;
-export interface BizVault { kind: "V5 salary" | "V3 cards" | "V4 private"; vault: string; sponsor: string }
+export interface BizVault { kind: "Salary" | "Shared card" | "Private card"; vault: string; sponsor: string }
 export interface Business {
   owner: boolean; vaults: BizVault[]; salaryVault: string | null; recordsVault: string | null; loading: boolean; reload: () => void;
 }
 const DEMO: BizVault[] = [
-  { kind: "V5 salary", vault: deploy.streaming.vault, sponsor: deploy.streaming.sponsor },
-  { kind: "V3 cards", vault: deploy.delegate.vaults.B.vault, sponsor: deploy.delegate.vaults.B.sponsor },
-  { kind: "V4 private", vault: deploy.private.vault, sponsor: deploy.private.sponsor },
+  { kind: "Salary", vault: deploy.streaming.vault, sponsor: deploy.streaming.sponsor },
+  { kind: "Shared card", vault: deploy.delegate.vaults.B.vault, sponsor: deploy.delegate.vaults.B.sponsor },
+  { kind: "Private card", vault: deploy.private.vault, sponsor: deploy.private.sponsor },
 ];
 
 export function useBusiness(address: string): Business {
@@ -32,18 +32,18 @@ export function useBusiness(address: string): Business {
       if (address.startsWith("G")) {
         const salary = streamVaultAddress(address), cards = vaultAddressFor(address);
         const [s, c] = await Promise.all([vaultExists(salary), vaultExists(cards)]);
-        if (s && !own.some((v) => v.vault === salary)) own.push({ kind: "V5 salary", vault: salary, sponsor: address });
-        if (c && !own.some((v) => v.vault === cards)) own.push({ kind: "V3 cards", vault: cards, sponsor: address });
+        if (s && !own.some((v) => v.vault === salary)) own.push({ kind: "Salary", vault: salary, sponsor: address });
+        if (c && !own.some((v) => v.vault === cards)) own.push({ kind: "Shared card", vault: cards, sponsor: address });
       }
       if (live) setMine(own);
     })().catch(() => live && setMine([]));
     return () => { live = false; };
   }, [address, tick]);
   const owner = !!mine?.length, vaults = owner ? mine! : DEMO;
-  const salaryVault = vaults.find((v) => v.kind === "V5 salary")?.vault ?? null;
+  const salaryVault = vaults.find((v) => v.kind === "Salary")?.vault ?? null;
   return {
     owner, vaults, salaryVault, loading: mine === null, reload: useCallback(() => setTick((t) => t + 1), []),
-    recordsVault: owner ? salaryVault ?? vaults.find((v) => v.kind === "V3 cards")?.vault ?? null : null,
+    recordsVault: owner ? salaryVault ?? vaults.find((v) => v.kind === "Shared card")?.vault ?? null : null,
   };
 }
 

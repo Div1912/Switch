@@ -598,7 +598,7 @@ export default function Landing() {
           <div className="l-n"><div className="v" data-to="1"><small>tx</small></div><p>One signature moves debt and collateral together.</p></div>
           <div className="l-n"><div className="v" data-to="0"><small>USDC</small></div><p>No cash needed first. A flash loan covers it.</p></div>
           <div className="l-n"><div className="v" data-to="3"><small>checks</small></div><p>Any failed check undoes the whole move.</p></div>
-          <div className="l-n"><div className="v" data-to="77"><small>tests</small></div><p>Contract tests, on the real Blend V2 pool code.</p></div>
+          <div className="l-n"><div className="v" data-to="72"><small>tests</small></div><p>Contract tests, on the real Blend V2 pool code.</p></div>
         </div>
         <div className="l-fee">
           <div className="l-fee-in"><h3>Your loan.</h3>

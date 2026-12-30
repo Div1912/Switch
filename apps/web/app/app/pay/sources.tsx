@@ -1,6 +1,6 @@
 "use client";
 // The four ways to fund a payment, shared by every destination tab:
-// V2 my wallet and credit, V3 shared card, V4 gasless private card, V5 streaming salary.
+// my wallet and credit, a shared card, a private card, a streaming salary.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { nativeToScVal } from "@stellar/stellar-sdk";
@@ -136,7 +136,7 @@ export function useSources(recipient: string, amount: bigint | null, after?: () 
   const isZk = method === "zk";
   const pay = amount ?? 0n;
 
-  // ---------- V4 private card ----------
+  // ---------- private card ----------
   const [zk, setZk] = useState<CardFile | null>(null);
   const [sealed, setSealed] = useState("");
   const [zkRoom, setZkRoom] = useState<{ spendable: bigint; status: string } | null>(null);
@@ -246,14 +246,14 @@ export function useSources(recipient: string, amount: bigint | null, after?: () 
     <>
       <div className="card-head" style={{ marginTop: 14 }}><h2>Pay using</h2></div>
       <div style={{ display: "grid", gap: 8, marginBottom: 12 }}>
-        {tile("wallet", "V2", "My wallet & credit", balances ? `${amt(balances.usdc, 7)} USDC cash${quote ? ` · safe borrow room ${amt(quote.eligible, 7)} USDC` : ""}` : "Reading wallet…")}
-        {cards.map((c) => tile(`card:${c.vault}`, "V3", `Shared card from ${short(c.sponsor)}`, `Spendable now ${amt(c.spendable, 7)} USDC · no collateral needed`))}
-        {!cards.length && note(cardsLoading ? "V3 · Looking for shared cards issued to this wallet…" : "V3 · No shared card yet. A sponsor can issue one from Credit lines.")}
-        {zk ? tile("zk", "V4", `Gasless ZK card “${zk.nickname}”`, `${amt(BigInt(zk.limit) - BigInt(zk.state?.spent ?? "0"), 7)} USDC left on the card · private, no XLM`)
-          : sealed ? <button type="button" className="pay-tile" onClick={openSaved}>{badge("V4")}<span style={{ flex: 1 }}><b>Gasless ZK card</b><span className="muted" style={{ display: "block", fontSize: 12.5 }}>Open your saved card with your wallet</span></span></button>
-          : note(<>V4 · No private card here. Add one on <Link href="/app/private">Private cards</Link>.</>)}
-        {streams.map((s) => tile(`stream:${s.vault}`, "V5", `Salary stream from ${short(s.sponsor)}`, `Earned and unspent ${amt(s.q.availableNow, 7)} USDC`))}
-        {!streams.length && note("V5 · No salary stream for this wallet yet.")}
+        {tile("wallet", "Wallet", "My wallet and credit", balances ? `${amt(balances.usdc, 7)} USDC cash${quote ? ` · safe borrow room ${amt(quote.eligible, 7)} USDC` : ""}` : "Reading wallet…")}
+        {cards.map((c) => tile(`card:${c.vault}`, "Shared", `Shared card from ${short(c.sponsor)}`, `Spendable now ${amt(c.spendable, 7)} USDC · no collateral needed`))}
+        {!cards.length && note(cardsLoading ? "Looking for shared cards given to this wallet…" : "Shared card: none yet. Someone you know can give you one from Credit lines.")}
+        {zk ? tile("zk", "Private", `Private card “${zk.nickname}”`, `${amt(BigInt(zk.limit) - BigInt(zk.state?.spent ?? "0"), 7)} USDC left on the card · limit and balance hidden, no XLM needed`)
+          : sealed ? <button type="button" className="pay-tile" onClick={openSaved}>{badge("Private")}<span style={{ flex: 1 }}><b>Private card</b><span className="muted" style={{ display: "block", fontSize: 12.5 }}>Open your saved card with your wallet</span></span></button>
+          : note(<>Private card: none on this device. Add one on <Link href="/app/private">Private cards</Link>.</>)}
+        {streams.map((s) => tile(`stream:${s.vault}`, "Salary", `Salary from ${short(s.sponsor)}`, `Earned and unspent ${amt(s.q.availableNow, 7)} USDC`))}
+        {!streams.length && note("Salary: no company pays this wallet yet.")}
       </div>
       {method === "wallet" && (
         <>
@@ -277,7 +277,7 @@ export function useSources(recipient: string, amount: bigint | null, after?: () 
   const stress = card ? lineStress(card.line, card.vs.config) : stream ? { shockBps: stream.shockBps, minHf: stream.minHf } : DEFAULT_STRESS;
   const summary = (
     <section className="card">
-      <div className="card-head"><h2>{card ? "Shared card (V3)" : isZk ? "Private ZK card (V4)" : stream ? "Salary stream (V5)" : `Quote · ${poolLabel(pool)}`}</h2></div>
+      <div className="card-head"><h2>{card ? "Shared card" : isZk ? "Private card" : stream ? "Salary" : `Quote · ${poolLabel(pool)}`}</h2></div>
       <Row k="Recipient gets" v={`${amt(pay, 7, 4)} USDC`} strong />
       {method === "wallet" && (!quote ? <div className="empty">{mErr ? "Could not read the pool." : "Reading live prices…"}</div> : (
         <>
