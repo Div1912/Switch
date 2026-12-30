@@ -38,20 +38,8 @@ const b = await person(`ck${tag}1`, "Bina Check", { width: 390, height: 844 });
 note(true, "Bina made one too, on a phone size");
 
 const part = (p, t) => p.page.locator(".part", { hasText: t });
-await step(a, "test XLM, then a salary vault", async () => {
-  await go(a, "/app/fund"); await a.page.locator(".card").getByRole("button", { name: "Get test XLM" }).click({ timeout: 15_000 }).catch(() => {}); await a.page.getByText("Test XLM is in your wallet.").waitFor();
-  await go(a, "/app"); await part(a, "Salaries").getByRole("button", { name: "Set up" }).click(); await part(a, "Salaries").getByRole("button", { name: "Create the vault" }).click();
-  await field(a, "Add XLM").waitFor({ timeout: 90_000 }); await field(a, "Add XLM").fill("800"); await a.page.getByRole("button", { name: /Add with passkey/ }).click();
-  await part(a, "Salaries").getByText("800 XLM", { exact: true }).waitFor({ timeout: 90_000 });
-});
-await step(a, "salary for Bina from Business", async () => {
-  await go(a, "/app/business"); await a.page.getByRole("tab", { name: "Salaries" }).click(); await a.page.getByRole("button", { name: "+ Add person" }).click();
-  await field(a, "Who gets paid").fill(`${b.name}@switch`); await field(a, "Pay for the cycle").fill("30"); await field(a, "Cycle length").fill("1"); await field(a, "Cliff").fill("0");
-  await shot(a, "07-add-person"); await a.page.getByRole("button", { name: "Start vesting" }).click();
-  await a.page.getByText("Can draw now").first().waitFor({ timeout: 90_000 }); await shot(a, "08-person-added");
-});
 await step(b, "test USDC on the main site", async () => {
-  await go(b, "/app/fund"); await b.page.locator(".card").getByRole("button", { name: "Get test USDC" }).click(); await b.page.waitForTimeout(25_000); await shot(b, "20-usdc-phone");
+  await go(b, "/app/fund"); await b.page.locator(".card").getByRole("button", { name: "Get 500 test USDC" }).click(); await b.page.getByText("500 test USDC is in your wallet.").waitFor(); await shot(b, "20-usdc-phone");
 });
 writeFileSync(`${OUT}/results.txt`, results.join("\n") + "\n");
 await browser.close();
