@@ -10,9 +10,11 @@ import { partOf, totalsOf, type Part, type PartKind, type Totals } from "../../.
 import { DEFAULT_STRESS, readMarket, readRisk } from "../../../sdk/credit";
 import { DELEGATE_ERRORS, depositCall, deployVaultOp, readVaultState, repayCall, vaultAddressFor, contractsExist } from "../../../sdk/delegate";
 import { deployPrivateVaultOp, privateVaultAddress, privateVaultArgs } from "../../../sdk/private-vault";
+import { BACKED_ERRORS, backedAddress, backedRepayCall, lockCall } from "../../../sdk/backed";
 import { STREAM_ERRORS, deployStreamVaultOp, readStreamConfig, streamDepositCall, streamRepayCall, streamVaultAddress } from "../../../sdk/streaming";
 import { parseUnits } from "../../../sdk/positions";
 import { POOLS, POOL_A, POOL_B, USDC, XLM, poolLabel, useApp } from "./app-context";
+import { deployMyBacked } from "./backed";
 import { APART, ONE_LINE } from "./identity";
 import { Icon } from "./icons";
 import { vaultDeployer } from "./passkey";
@@ -23,6 +25,7 @@ import { walletName } from "./wallet";
 type VaultKind = Exclude<PartKind, "loan">;
 interface VaultInfo { title: string; sub: string; icon: string; href: string; open: string; about: string; first: string }
 const VAULTS: Record<VaultKind, VaultInfo> = {
+  backed: { title: "Backed pay", sub: "One lock behind salaries, bills and limits", icon: "business", href: "/app/business", open: "Open Business", first: "Promise a salary", about: "Lock XLM once for salaries, bills and limits. Each payday is set aside in USDC first." },
   lines: { title: "Family limits", sub: "Limits you give to other wallets", icon: "credit", href: "/app/cards", open: "Open Family limits", first: "Give someone a limit", about: "Let family, a teammate or a bot spend up to a limit you set. They lock nothing." },
   cards: { title: "Private cards", sub: "Cards whose limit stays hidden", icon: "privatecard", href: "/app/private", open: "Open private cards", first: "Issue a card", about: "Issue cards for your team or an AI agent. The limit and the balance stay hidden." },
   salaries: { title: "Salaries", sub: "Pay that builds up over time", icon: "business", href: "/app/business", open: "Open Business", first: "Add a person", about: "Pay people as they earn. Nothing is borrowed until they take it." },
@@ -41,7 +44,7 @@ function useAccount(address: string, tick: number) {
     let live = true;
     (async () => {
       const by = await vaultDeployer(address);
-      const ids: Record<VaultKind, string> = { lines: vaultAddressFor(address, by), cards: privateVaultAddress(address, by), salaries: streamVaultAddress(address, by) };
+      const ids: Record<VaultKind, string> = { backed: backedAddress(address, by), lines: vaultAddressFor(address, by), cards: privateVaultAddress(address, by), salaries: streamVaultAddress(address, by) };
       const [marketA, marketB, exists] = await Promise.all([readMarket(POOL_A, XLM, USDC), readMarket(POOL_B, XLM, USDC), contractsExist(KINDS.map((k) => ids[k]))]);
       const market = { [POOL_A]: marketA, [POOL_B]: marketB };
       const loans = POOLS.map(async (p) => partOf("loan", p.id, address, await readRisk(p.id, address, p.id === POOL_A ? snap.a : snap.b), market[p.id]));
@@ -135,9 +138,9 @@ function PartRow({ p, open, onToggle, onChanged }: { p: Part; open: boolean; onT
 
 interface VaultCall { contract: string; fn: string; args: xdr.ScVal[] }
 /** Private card vaults take the same two calls as credit line vaults: deposit_collateral(amount) and repay(payer, amount). */
-const addXlm = (kind: VaultKind, vault: string, v: bigint): VaultCall => (kind === "salaries" ? streamDepositCall(vault, v) : depositCall(vault, v));
-const repayUsdc = (kind: VaultKind, vault: string, payer: string, v: bigint): VaultCall => (kind === "salaries" ? streamRepayCall(vault, payer, v) : repayCall(vault, payer, v));
-const errorsOf = (kind: VaultKind) => (kind === "lines" ? DELEGATE_ERRORS : kind === "salaries" ? STREAM_ERRORS : {});
+const addXlm = (kind: VaultKind, vault: string, v: bigint): VaultCall => (kind === "backed" ? lockCall(vault, v) : kind === "salaries" ? streamDepositCall(vault, v) : depositCall(vault, v));
+const repayUsdc = (kind: VaultKind, vault: string, payer: string, v: bigint): VaultCall => (kind === "backed" ? backedRepayCall(vault, payer, v) : kind === "salaries" ? streamRepayCall(vault, payer, v) : repayCall(vault, payer, v));
+const errorsOf = (kind: VaultKind) => (kind === "backed" ? BACKED_ERRORS : kind === "lines" ? DELEGATE_ERRORS : kind === "salaries" ? STREAM_ERRORS : {});
 
 function VaultPanel({ kind, vault, owed, fresh, onChanged }: { kind: VaultKind; vault: string; owed: bigint; fresh: boolean; onChanged: () => Promise<void> }) {
   const { address, balances } = useApp();
@@ -182,7 +185,8 @@ function SetUp({ kind, open, onToggle, onDone }: { kind: VaultKind; open: boolea
     setErr(null);
     try {
       const by = await vaultDeployer(address);
-      const op = kind === "lines" ? deployVaultOp(address, deploy.delegate.wasmHash, (await readVaultState(deploy.delegate.vaults.B.vault)).config, by)
+      const op = kind === "backed" ? await deployMyBacked(address)
+        : kind === "lines" ? deployVaultOp(address, deploy.delegate.wasmHash, (await readVaultState(deploy.delegate.vaults.B.vault)).config, by)
         : kind === "cards" ? deployPrivateVaultOp(address, deploy.private.wasmHash, await privateVaultArgs(deploy.private.vault, address), by)
         : deployStreamVaultOp(address, deploy.streaming.wasmHash, await readStreamConfig(deploy.streaming.vault), by);
       await tx.runOp(op, "open", `Set up a vault: ${info.title.toLowerCase()}`);

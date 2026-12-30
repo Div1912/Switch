@@ -9,19 +9,21 @@ import { DELEGATE_ERRORS, repayCall, vaultAddressFor, vaultExists } from "../../
 import { addr, parseUnits } from "../../../../../sdk/positions";
 import { i128 } from "../../../../../sdk/private";
 import { privateVaultAddress, readPrivateConfig } from "../../../../../sdk/private-vault";
-import { streamRepayCall } from "../../../../../sdk/streaming";
+import { BACKED_ERRORS, backedAddress, backedRepayCall } from "../../../../../sdk/backed";
+import { streamRepayCall, streamVaultAddress } from "../../../../../sdk/streaming";
 import type { SwapCode } from "../../../../../sdk/swap";
 import { POOL_B, USDC, poolLabel, useApp } from "../../../lib/app-context";
 import { vaultDeployer } from "../../../lib/passkey";
 import { AmountField, TxPanel, amt, hfText, useTx } from "../../../lib/ui";
 import { QuoteBox, label, trim, useHoldings, useQuote, useSwapTx } from "./shared";
 
-type Kind = "pool" | "credit" | "private" | "salary";
+type Kind = "pool" | "credit" | "private" | "salary" | "backed";
 interface Debt { id: string; kind: Kind; contract: string; name: string; debt: bigint; hf: bigint | null }
 
 const callFor = (d: Debt, me: string, amount: bigint): { contract: string; fn: string; args: xdr.ScVal[] } =>
   d.kind === "pool" ? { contract: d.contract, fn: "submit", args: submitArgs(me, repayRequests(USDC, amount)) }
   : d.kind === "credit" ? repayCall(d.contract, me, amount)
+  : d.kind === "backed" ? backedRepayCall(d.contract, me, amount)
   : d.kind === "salary" ? streamRepayCall(d.contract, me, amount)
   : { contract: d.contract, fn: "repay", args: [addr(me), i128(amount)] };
 
@@ -42,6 +44,8 @@ async function vaultDebts(me: string): Promise<Debt[]> {
   const list = await Promise.all([
     one("credit", vaultAddressFor(me, deployer), "My credit-line vault", async () => POOL_B),
     one("private", privateVaultAddress(me, deployer), "My private card vault", async () => (await readPrivateConfig(privateVaultAddress(me, deployer))).pool),
+    one("backed", me === deploy.backed.demoSponsor ? deploy.backed.demo : backedAddress(me, deployer), "My backed account", async () => POOL_B),
+    one("salary", streamVaultAddress(me, deployer), "My salary vault", async () => POOL_B),
     me === deploy.streaming.sponsor ? one("salary", deploy.streaming.vault, "Salary vault", async () => POOL_B) : null,
   ]);
   return list.filter((d): d is Debt => !!d && d.debt > 0n);
@@ -88,7 +92,7 @@ export default function RepayForm({ onDone }: { onDone: () => void }) {
 
   async function payOff(d: Debt, value: bigint) {
     const c = callFor(d, address, value);
-    const r = await repay.run(c.contract, c.fn, c.args, "repay", `Repaid ${amt(value, 7, 4)} USDC (${d.name}) after swapping ${label(from)}`, d.kind === "credit" ? DELEGATE_ERRORS : undefined);
+    const r = await repay.run(c.contract, c.fn, c.args, "repay", `Repaid ${amt(value, 7, 4)} USDC (${d.name}) after swapping ${label(from)}`, d.kind === "credit" ? DELEGATE_ERRORS : d.kind === "backed" ? BACKED_ERRORS : undefined);
     if (r?.status === "confirmed" && d.kind === "private") await fetch("/api/v4/records", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "repay", hash: r.hash, vault: d.contract }) }).catch(() => {});
   }
   async function start() {

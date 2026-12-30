@@ -7,6 +7,7 @@ import { depositsIn, type Deposit } from "../../../../sdk/seat";
 import deploy from "../../../cli/testnet.json";
 import { POOL_A, POOL_B, USDC, XLM, poolLabel, tokenName, useApp } from "../../lib/app-context";
 import { CreditAccount } from "../../lib/CreditAccount";
+import { MyPromises } from "../../lib/MyPromises";
 import { MySalary } from "../../lib/MySalary";
 import { Icon } from "../../lib/icons";
 import { Odo, Skel, TokenLogo, amt } from "../../lib/ui";
@@ -136,6 +137,7 @@ export default function Overview() {
         </section>
       )}
       {isNew && <StartCard xlm={balances?.xlm} usdc={balances?.usdc} />}
+      <MyPromises />
       <MySalary />
       <CreditAccount />
 
