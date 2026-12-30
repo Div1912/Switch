@@ -3,7 +3,7 @@
 import { effectiveBorrowable, type PoolRoom } from "./blend";
 import { DEFAULT_STRESS, quotePay, type Market, type Risk } from "./credit";
 
-export type PartKind = "loan" | "lines" | "cards" | "salaries";
+export type PartKind = "loan" | "backed" | "lines" | "cards" | "salaries";
 export interface Part {
   kind: PartKind; pool: string; holder: string; // the wallet or the vault that owes
   locked: bigint; owed: bigint; // XLM and USDC, 7 decimals

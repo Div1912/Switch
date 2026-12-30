@@ -17,6 +17,7 @@ import { getSaved, openCard } from "../../../lib/saved";
 import { CARD_KEY, localCard } from "../../../lib/zk-card";
 import { vaultDeployer } from "../../../lib/passkey";
 import { useSponsor } from "../../../lib/card-vaults";
+import { BackedDesk } from "../../../lib/BackedDesk";
 import { CreditCard } from "../../../lib/CreditCard";
 import { WalletField, useRecipient } from "../../../lib/ids";
 import { Icon } from "../../../lib/icons";
@@ -64,12 +65,15 @@ export function Salaries({ address, biz, onChange }: { address: string; biz: Bus
     if (r?.status === "confirmed") biz.reload();
   }
 
+  const saveName = useCallback(async (account: string, payee: string, label: string) => { await bizApi(address, "/api/business/streams", "POST", { wallet: address, vault: account, employee: payee, label }); }, [address]);
+
   return (
     <div className="stack">
+      <BackedDesk kind="pay" onChange={biz.reload} saveName={saveName} />
       <div className="lines-head">
         <div>
-          <h2>Salaries</h2>
-          <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>Pay vests every ledger. Nothing is borrowed until someone draws.{!owner && vault ? " You are looking at the demo company." : ""}</p>
+          <h2>Salary streams</h2>
+          <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>The lighter way: nothing is set aside ahead, and you can freeze or revoke a stream. Pay vests every ledger. Nothing is borrowed until someone draws.{!owner && vault ? " You are looking at the demo company." : ""}</p>
         </div>
         <div className="actions" style={{ margin: 0 }}>
           <button className={`btn ${owner ? "btn-ghost" : "btn-primary"}`} aria-expanded={panel === "file"} onClick={() => setPanel(panel === "file" ? null : "file")}>Upload payroll file</button>
@@ -80,7 +84,7 @@ export function Salaries({ address, biz, onChange }: { address: string; biz: Bus
       </div>
       {owner && panel === "fund" && <Funding vault={vault!} busy={tx.running} run={run} address={address} onClose={() => setPanel(null)} />}
       {owner && panel === "add" && <AddPerson vault={vault!} address={address} ledger={ledger} busy={tx.running} run={run} onSaved={() => { setPanel(null); refresh(); }} say={setNote} onClose={() => setPanel(null)} />}
-      {panel === "file" && <Payroll address={address} vault={owner ? vault : null} tx={tx} onSaved={refresh} onClose={() => setPanel(null)} />}
+      {panel === "file" && <Payroll address={address} vault={owner ? vault : null} backed={biz.vaults.find((v) => v.kind === "Backed" && v.sponsor === address)?.vault ?? null} tx={tx} onSaved={refresh} onClose={() => setPanel(null)} />}
       {note && <div className="alert alert-bad">{note}</div>}
       {panel !== "file" && <TxPanel tx={tx} done="Confirmed" />}
       {!people ? <section className="card"><div className="empty">Reading streams…</div></section>

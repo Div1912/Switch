@@ -12,7 +12,7 @@ Lock XLM, spend USDC, sell nothing. And if your lending pool cannot pay you back
 
 [Your account](#your-account) · [Family and business](#family-and-business) · [Move or leave](#move-or-leave) · [How it works](#how-it-works) · [Stellar tools](#stellar-tools-used) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Project layout](#project-layout) · [Limits](#limits)
 
-[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-80-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-71-brightgreen)
+[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-137-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-76-brightgreen)
 
 Built for **Stellar Hacks: Full Orbit**. Testnet only, do not use real funds.
 
@@ -22,18 +22,20 @@ Built for **Stellar Hacks: Full Orbit**. Testnet only, do not use real funds.
 
 You need dollars, but you do not want to sell your XLM. You can borrow against it, but then your XLM and your loan sit in one lending pool. If that pool gets expensive or runs out of cash, you are stuck.
 
+The people you pay carry a risk too. A salary promised from crypto is only as good as the owner's word, the price and the pool on payday. The [Stellar Community Fund](https://stellar.gitbook.io/scf-handbook/additional-support/faq), for example, sets a budget in dollars and pays it in XLM.
+
 SWITCH is for people who hold XLM and pay in dollars. It has three parts:
 
 1. **[Your account](#your-account).** Lock XLM, borrow USDC, and pay a name, an address or a bank QR. Repay in USDC or XLM. Bring money in, save it, and sign in with your face.
-2. **[Family and business](#family-and-business).** Give others credit that you back: a limit for family, a private card for a teammate or an AI agent, or a salary people take as they earn it.
-3. **[Move or leave](#move-or-leave).** Move the whole loan to another pool in one signature. [**New:**](#9-leave-a-pool-that-has-no-cash) when the pool has no cash, sell your place in it. The buyer pays a little under full value, and you get your money now.
+2. **[Family and business](#family-and-business).** Give others credit that you back: a limit for family, a private card for a teammate or an AI agent, or a salary that is set aside in dollars before the work starts. One lock of XLM stands behind salaries, bills and limits.
+3. **[Move or leave](#move-or-leave).** Move the whole loan to another pool in one signature. When the pool has no cash, [sell your place in it](#9-leave-a-pool-that-has-no-cash). The buyer pays a little under full value, and you get your money now.
 
 <img width="400" alt="Example credit account: 40 USDC ready to spend, 1,500 XLM locked, and the three parts" src="./apps/web/public/account-card.svg" />
 
 **Know before you start**
 
 - You pay the pool's interest. If XLM falls a lot, the pool can sell part of what you locked. SWITCH leaves room for a 20% drop and always shows how safe you are.
-- Limits, cards and salaries each keep their own locked XLM, so trouble in one does not touch the others. The Overview shows them all together.
+- Salaries, bills and limits can share one lock of XLM, and pay always comes first. Your loan, private cards, salary streams and single limits keep XLM of their own, so trouble in one does not touch the others. The Overview shows them all together.
 - Leaving a pool without cash needs a buyer. While you still owe, only what your loan does not need can come out.
 - Testnet only. The bank side of a QR payment is simulated.
 
@@ -91,6 +93,7 @@ Sign in with Face ID, a fingerprint or Windows Hello. No seed phrase, the app pa
 A capped USDC line that ends on a date, for family, a teammate or a bot. They pay with one signature and lock nothing.
 
 - **You stay in control:** you see every spend and can cancel any time.
+- **From one lock:** a limit can use the same locked XLM as your salaries. It is borrowed only when it is spent, and it is refused before it could put promised pay at risk.
 - **Working abroad?** Give your family a limit for the month instead of sending cash home. It ends by itself, and one signature renews it for 30 more days.
 
 | <img alt="The lines you gave" src="./assets/screenshots/07-credit-lines-issuer.jpg" /> | <img alt="What the spender sees" src="./assets/screenshots/09-credit-line-spender.jpg" /> |
@@ -108,9 +111,10 @@ Each payment is a zero knowledge proof. The merchant and the amount are public. 
 
 #### 7. Run a business
 
+- **Backed salaries and bills:** lock XLM once and promise pay. One, two or three paydays are borrowed ahead and wait in USDC for the person who is paid. What is earned cannot be taken back, even if you change your mind, XLM falls or the pool stops lending. [Be the bad boss](https://swift-six-peach.vercel.app/boss) and try it, no wallet needed. [How it works](./docs/backed-pay.md).
 - **Payroll from a file:** upload CSV or Excel and pay up to 100 `G…` wallets in one signature.
-- **Salary streams:** pay that builds up ledger by ledger from company credit. Nothing is borrowed until the employee draws. You can freeze or revoke a stream.
-- **My salary:** the employee sees what is earned and taken on their Overview, and takes it with one tap.
+- **Salary streams:** the lighter way. Pay that builds up ledger by ledger from company credit. Nothing is borrowed until the employee draws. You can freeze or revoke a stream.
+- **My pay:** the employee sees on their Overview what is earned, what is set aside and up to which date, and takes it with one tap.
 - **Vendors and invoices:** pay approved vendors only, after a rule check.
 - **One statement:** payments, borrowing, interest, repayments and proof on chain, as PDF, QuickBooks CSV, Tally CSV or an auditor link.
 
@@ -129,7 +133,7 @@ SWITCH compares two pools and moves your debt and collateral together, and back 
 
 #### 9. Leave a pool that has no cash
 
-**New.** Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. At a 1% discount, 9,900 USDC buys 10,000 USDC of savings. Try it on the [Try page](https://swift-six-peach.vercel.app/try), no wallet needed.
+Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. At a 1% discount, 9,900 USDC buys 10,000 USDC of savings. Try it on the [Try page](https://swift-six-peach.vercel.app/try), no wallet needed.
 
 **Lost the link?** My offers lists what you signed, where each offer stands, and lets you cancel it.
 
@@ -154,6 +158,7 @@ A Blend loan or deposit sits in one pool. Doing anything with it takes spare cas
 | Letting family, a team or a bot spend | Send money up front, or share a key with no limit and no way to take it back |
 | A company that wants cards | Show every limit and balance on chain |
 | Running payroll | Type each wallet and amount, one by one |
+| Paid by someone who holds crypto | Trust that on payday they still can pay, and still want to |
 | New to crypto | Install an extension, keep a seed phrase and copy 56 character addresses |
 
 **Pools can also be attacked.** In February 2026 a false price drained more than $10 million from one Blend V2 pool ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)). SWITCH cannot undo such a loss. It warns you, and lets you move while a safe way out still exists.
@@ -178,6 +183,8 @@ graph LR
     SDK --> SEAT["SeatSwap<br/>leave a pool"]
     SDK --> ROUTER["SwitchRouter<br/>move a loan"]
     SDK --> CREDIT["Credit contracts<br/>pay, lines, cards, salaries"]
+    SDK --> BACKED["BackedAccount<br/>one lock, pay held in USDC"]
+    BACKED --> BLEND
     SEAT --> BLEND["Blend V2 pools"]
     ROUTER --> BLEND
     CREDIT --> BLEND
@@ -190,6 +197,7 @@ What keeps your money safe:
 
 - **You sign exact limits:** the pools, the amounts and the expiry. The approval is for the exact amount and ends at zero.
 - **A move undoes** unless the new pool's price is fresh and close to PriceGuard's, the old debt is zero and your lowest health holds.
+- **Pay opens only as far as the USDC already held** for that person. Taking it asks neither the pool nor a price.
 - **Every card and credit line payment** is checked on chain against its limit, expiry, price and health after a price drop.
 - **Fee payers and relayers** only pay fees. They can never move your money.
 - **Amounts are whole numbers** everywhere, and nothing shows as done until the chain confirms it.
@@ -200,6 +208,14 @@ What keeps your money safe:
 | 2 | You withdraw 200 USDC in the same transaction | It repays Pool A, which frees your collateral |
 | 3 | You get the price, the buyer gets the discount | Your collateral and debt are now on Pool B |
 | Checked | Your lowest price, one use only | Fresh prices, old debt zero, your lowest health |
+
+**Backed pay, in three rules**
+
+1. The next paydays are borrowed ahead and held in USDC. Pay opens by the second, never past what is held.
+2. Every promise counts as debt. The locked XLM must cover the loan and all promises 1.30 times before the owner may promise, borrow or unlock.
+3. When cover falls to 1.15, anyone may move all promised pay into USDC. The person who is paid can also do it when the pool is about to stop lending.
+
+On eight years of real XLM prices, with a look every hour, all the later pay was held in 95% of 72,912 promises. The rest came up short by 12% on average, and by 49% on the worst day. The numbers, the limits and what others do: [docs/backed-pay.md](./docs/backed-pay.md).
 
 <details>
 <summary><b>Full architecture</b></summary>
@@ -212,12 +228,12 @@ graph TD
     classDef ext fill:#101a16,stroke:#f87171,stroke-width:2px,color:#fff;
 
     subgraph Clients
-        WEB["Web app (Next.js)<br/>landing · login · /app/* · /proof<br/>/try · /offer · /leave · /exit · /chairs"]
+        WEB["Web app (Next.js)<br/>landing · login · /app/* · /proof<br/>/try · /boss · /offer · /leave · /exit · /chairs"]
         CLI["CLI<br/>inspect · quote · compare · watch · history<br/>exit · prices · moves · keeper"]
         AG["AI agent<br/>MCP server"]
     end
 
-    SDK["@switch/sdk (TypeScript)<br/>positions · risk · credit · delegate · private · streaming<br/>seat · keeper · exit · swap · sep24 · cctp · tx"]
+    SDK["@switch/sdk (TypeScript)<br/>positions · risk · credit · delegate · private · streaming · backed<br/>seat · keeper · exit · swap · sep24 · cctp · tx"]
 
     subgraph Server["Server routes (Testnet only)"]
         FEE["/api/sponsor · /api/passkey<br/>fee payers"]
@@ -240,6 +256,7 @@ graph TD
         CPR["CreditPayRouter<br/>borrow and pay"]
         DCV["DelegatedCreditVault<br/>capped lines"]
         ZKV["PrivateCreditVault<br/>ZK card spends"]
+        BAC["BackedAccount<br/>salaries, bills and limits on one lock"]
         SCV["StreamingCreditVault<br/>salary that vests"]
         NAM["SwitchNames<br/>name@switch"]
         PA["Blend V2 Pool A"]
@@ -288,6 +305,7 @@ graph TD
     DCV -->|owns a position| PB
     ZKV -->|owns a position| PB
     SCV -->|owns a position| PB
+    BAC -->|owns a position, holds USDC| PB
     PB -.->|oracle| ADP
     ADP --> REF
     SDK --> DEX
@@ -299,7 +317,7 @@ graph TD
     DATA --> DB
     class WEB,CLI,AG client;
     class FEE,RLY,X402,FUND,BIZ,KEEP,READ,DATA server;
-    class SEAT,MG,PG,FV,RTR,RCV,CPR,DCV,ZKV,SCV,NAM,PA,PB,ADP,DEX,CCTP chain;
+    class SEAT,MG,PG,FV,RTR,RCV,CPR,DCV,ZKV,SCV,BAC,NAM,PA,PB,ADP,DEX,CCTP chain;
     class WAL,REF,RS,MAIN,ANC,CIR,EVM,GAI,DB ext;
 ```
 
@@ -373,22 +391,24 @@ Also: the **Gaian v2** sandbox reads local bank QRs, and **Supabase** keeps save
 
 ## Contracts
 
-Twelve Soroban contracts on Stellar Testnet. The tests run on the real Blend V2 pool code.
+Thirteen Soroban contracts on Stellar Testnet, and two more that build the stage for a demo. The tests run on the real Blend V2 pool code.
 
 | Contract | What it does | Code |
 |---|---|---|
-| [SeatSwap](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) | Leave a pool or vault with no cash | [271 lines, 9 tests](./contracts/seat-swap) |
+| [SeatSwap](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) | Leave a pool or vault with no cash | [271 lines, 10 tests](./contracts/seat-swap) |
+| [BackedAccount](https://stellar.expert/explorer/testnet/contract/CAFB4OTP5IYS5QMQWPJWHB37B2DD3CNRVTAGLCN66IBNUTDBJICAAKXQ) | Salaries, bills and limits on one lock, with pay held in USDC | [862 lines, 46 tests](./contracts/backed-account) |
 | [SwitchRouter](https://stellar.expert/explorer/testnet/contract/CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK) | Move a whole loan between pools | [272 lines, 17 tests](./contracts/switch-router) |
 | [FlashReceiver](https://stellar.expert/explorer/testnet/contract/CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P) | Take Blend's flash loan and repay Pool A | [99 lines, tested with the router](./contracts/flash-receiver) |
 | [MoveGuard](https://stellar.expert/explorer/testnet/contract/CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW) | Automatic moves, only inside the owner's rule | [339 lines, 11 tests](./contracts/move-guard) |
 | [PriceGuard](https://stellar.expert/explorer/testnet/contract/CDK6B46UPN2VEHKXI4WMT3S4I3DA2UPRVPAEGRY5IGPJVTGZE4KZQUPI) | One price from three feeds, or none | [238 lines, 9 tests](./contracts/price-guard) |
 | CreditPayRouter ([Pool A](https://stellar.expert/explorer/testnet/contract/CD2PGO7TIWE7M4MP2FWBZFJVRIXUISIZ5DYUQPUDPNJOQKUKBRQY5ESK), [Pool B](https://stellar.expert/explorer/testnet/contract/CBL347D44AGW5JMO2WAKH7DYUQX7GU4LD6CK7P7SXU5ZLQ2Y3KTP7RMM)) | Pay, and borrow what is missing | [166 lines, 6 tests](./contracts/credit-pay-router) |
-| [DelegatedCreditVault](https://stellar.expert/explorer/testnet/contract/CDN4J6JAIT4MYBMBGFAJNXRHDIBTMTXPQBFSAJY6DIEJNVL6MBU354KE) | Spending limits, one vault per owner | [218 lines, 6 tests](./contracts/delegated-credit-vault) |
+| [DelegatedCreditVault](https://stellar.expert/explorer/testnet/contract/CDN4J6JAIT4MYBMBGFAJNXRHDIBTMTXPQBFSAJY6DIEJNVL6MBU354KE) | Spending limits, one vault per owner | [218 lines, 10 tests](./contracts/delegated-credit-vault) |
 | [PrivateCreditVault](https://stellar.expert/explorer/testnet/contract/CAJQSMKHQFC6LKUW6DEN34DFOIRQ5LJBJIENYOC5MRVMQAZFOYMWBCDN) | Private cards | [332 lines, 10 tests](./contracts/private-credit-vault) |
-| [StreamingCreditVault](https://stellar.expert/explorer/testnet/contract/CAKXTF3PEVCCHAGBKRYBH2BPGL7GYTMWN5IS2CAIC3BUAMBLWALXGZ6X) | Salary streams | [289 lines, 4 tests](./contracts/streaming-credit-vault) |
+| [StreamingCreditVault](https://stellar.expert/explorer/testnet/contract/CAKXTF3PEVCCHAGBKRYBH2BPGL7GYTMWN5IS2CAIC3BUAMBLWALXGZ6X) | Salary streams | [289 lines, 9 tests](./contracts/streaming-credit-vault) |
 | [SwitchNames](https://stellar.expert/explorer/testnet/contract/CALAIPPGZN6NIYVVUI564IEU56J2BDVMSHN3KGCGNQ6OOS2LENS5PYDQ) | `name@switch` IDs | [112 lines, 5 tests](./contracts/switch-names) |
 | [ReflectorAdapter](https://stellar.expert/explorer/testnet/contract/CAX2QB43UZDQVNDLDGK4J2JR6X4FVNS4DZQOI5A2E5RK53DP3OLXQE4C) | Turn Reflector's feed into the SEP-40 oracle Blend reads | [67 lines, 3 tests](./contracts/reflector-adapter) |
 | [MockOracle](https://stellar.expert/explorer/testnet/contract/CCKOV2W2MK7LTUHZXTIYKLN2V22C7V45YQ5HHBRJLGFAHHXVSRMUNEWC) | Prices we can set, for tests and the first pools only | [48 lines, used by the tests](./contracts/mock-oracle) |
+| DemoStage and DemoWorld | A private Blend pool with a play dollar for each run of the bad boss demo | [263 lines, 1 test](./contracts/demo-stage) |
 
 <details>
 <summary><b>All addresses: contracts, pools and tokens</b></summary>
@@ -396,6 +416,7 @@ Twelve Soroban contracts on Stellar Testnet. The tests run on the real Blend V2 
 | Contract | Address |
 |---|---|
 | SeatSwap | [`CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ`](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) |
+| BackedAccount (demo account) | [`CAFB4OTP5IYS5QMQWPJWHB37B2DD3CNRVTAGLCN66IBNUTDBJICAAKXQ`](https://stellar.expert/explorer/testnet/contract/CAFB4OTP5IYS5QMQWPJWHB37B2DD3CNRVTAGLCN66IBNUTDBJICAAKXQ) |
 | SwitchRouter | [`CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK`](https://stellar.expert/explorer/testnet/contract/CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK) |
 | FlashReceiver | [`CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P`](https://stellar.expert/explorer/testnet/contract/CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P) |
 | MoveGuard | [`CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW`](https://stellar.expert/explorer/testnet/contract/CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW) |
@@ -636,6 +657,29 @@ Errors: 1 StreamNotFound, 2 LineRevoked, 3 BadParams, 4 ExceedsVested, 5 Expired
 </details>
 
 <details>
+<summary><b>BackedAccount: calls and checks</b></summary>
+
+One account per owner. The contract owns the Blend position and holds the USDC of the people who are paid. No admin, no upgrade.
+
+| Call | Signed by | What it does |
+|---|---|---|
+| `deposit_collateral` / `withdraw_collateral` / `borrow` | owner | lock XLM, or take out what no promise needs |
+| `open_pay(payee, watcher, total, start, end, period, firm)` | owner | promise a salary or a bill. The first `period` is held in USDC at once, or the promise is refused |
+| `stop_pay(id)` | owner | end pay after the notice that is already held. Refused for a firm promise |
+| `grant_limit` / `revoke_limit` | owner | a spending limit on the same XLM |
+| `draw(id, to, amount)` | **payee** | take earned pay. Only a token transfer |
+| `spend(id, to, amount)` | **payee** | spend a limit, unless that would put promised pay at risk |
+| `secure(caller, id)` | payee or their watcher | hold more, and everything when the pool is about to stop lending |
+| `release(id)` | payee | give up the days not worked |
+| `top_up(id)`, `fund(payer, id, amount)`, `repay`, `close_limit`, `note_price` | anyone | hold the next period, pay from own USDC, pay the loan down, upkeep |
+
+The owner's own calls count the lower of two price sources and the lowest price of the last day, so a short jump frees nothing.
+
+Errors: 1 BadConfig, 2 BadAmount, 3 BadDates, 4 BadRecipient, 5 NotFound, 6 TooMuch, 7 NotCovered, 8 BadPrice, 9 PoolCannotLend, 10 NothingToHold, 11 NotTheirs, 12 Firm, 13 LimitEnded, 14 PayComesFirst.
+
+</details>
+
+<details>
 <summary><b>SwitchNames: calls</b></summary>
 
 - `claim(owner, name, label)` ties a `name@switch` ID to one wallet, once, signed by the owner.
@@ -681,6 +725,9 @@ Circle's CCTP V2 contracts, used by the bridge: [TokenMessengerMinter](https://s
 | A private payment with a changed amount, rejected on chain | [`9ce2ccfa…0a38`](https://stellar.expert/explorer/testnet/tx/9ce2ccfabf1524fbae45c28837588abd10338e0dc819f621985315be70050a38) |
 | A payment from a card vault that a new user made in the app | [`6e8869c3…5149`](https://stellar.expert/explorer/testnet/tx/6e8869c33e28bf4e05efd223da0dfeef761520d680ecd616f38858e7f88f5149) |
 | Three salaries from a file in one signature | [`3958f190…eac3`](https://stellar.expert/explorer/testnet/tx/3958f190537461b4fb54f14346523293aac35f52691aa47bca1a1a29a60beac3) |
+| A salary promised, with the first payday held in USDC at once | [`226dd2af…fe48`](https://stellar.expert/explorer/testnet/tx/226dd2af6f8e7f2aa624d7ba387f4dc06a972f569a0498c05b8355b98a7dfe48) |
+| The worker took earned pay from it | [`18d364cb…22e3`](https://stellar.expert/explorer/testnet/tx/18d364cbf319f2e532ef0510e40023bb781794bf8bddb9324273e2b0f14322e3) |
+| XLM fell 14% in the demo, and a stranger moved all of the pay into USDC | [`37d2d6ec…d900`](https://stellar.expert/explorer/testnet/tx/37d2d6ecf8b70ebb442752e458d94e94a8d4e1ee6d63b64f0ba999487a24d900) |
 | An employee drew from a salary stream | [`9ff98368…0ef7`](https://stellar.expert/explorer/testnet/tx/9ff98368de6b5e2ae35ed05f07f35eb96dc5989b6130b8b6dfc8e27398e90ef7) |
 | A loan repaid with XLM: swap, then repay | [`af358f4c…133c`](https://stellar.expert/explorer/testnet/tx/af358f4c9eceb2da41ddf9149b52ba625a2d70fab5fb5b43125385f74597133c) · [`1ee8b69d…27e0`](https://stellar.expert/explorer/testnet/tx/1ee8b69da4553a436e875be05ed4b3f8d1b533216bb62d2a72e684c42cef27e0) |
 | XLM bought through a Stellar anchor | [`708f0072…890c`](https://stellar.expert/explorer/testnet/tx/708f007200544f2d903c49d991c9b529b3f5a448471062e0042b013f9d6e890c) |
@@ -710,11 +757,14 @@ git clone https://github.com/Div1912/Switch.git
 cd Switch
 npm install
 npm run demo:seat          # a saver leaves a pool that cannot pay
+npm run judge              # every check that needs no key, with one summary
 ```
 
 | Command | What it shows |
 |---|---|
 | `npm run demo` | A loan moves from Pool A to Pool B |
+| `npm run demo:pay` | A boss tries every way out of a salary, and the worker is paid |
+| `npm run keeper:pay` | Sets the next payday aside for every backed account. Anyone may run it |
 | `npm run demo:vault` | A saver leaves a vault that cannot pay |
 | `npm run cash` | Savings and cash on Mainnet now, read only |
 | `npm run verify:deployed` | Which contracts on Testnet are this repo's exact code. SeatSwap is the first row |
@@ -752,8 +802,8 @@ All of them are optional, for Testnet only, and go in `apps/web/.env.local`. Nev
 <summary><b>Tests and builds, one by one</b></summary>
 
 ```bash
-cargo test --workspace     # 80 contract tests on the real Blend V2 pool code, 3 of them over 348 random cases
-npm test                   # 53 SDK and server tests
+cargo test --workspace     # 137 contract tests on the real Blend V2 pool code, 5 of them on random cases
+npm test                   # 58 SDK and server tests
 npm run test:v4            # 11 private card, relayer and x402 tests
 npm run test:zk            # 7 circuit and prover tests
 npm run web:build          # production build of the web app
@@ -789,13 +839,15 @@ Run each as `npm run switch -- <command>`.
 ```
 Switch/
 ├── contracts/
-│   ├── seat-swap/                # leave a pool or vault that has no cash (271 lines, 9 tests)
+│   ├── seat-swap/                # leave a pool or vault that has no cash (271 lines, 10 tests)
+│   ├── backed-account/           # salaries, bills and limits on one lock (862 lines, 46 tests)
+│   ├── demo-stage/  demo-world/  # a private pool for each run of the bad boss demo
 │   ├── switch-router/            # SwitchRouter.migrate (272 lines, 17 tests)
 │   ├── flash-receiver/           # FlashReceiver.{prepare, exec_op} (99 lines)
 │   ├── credit-pay-router/        # borrow and pay in one transaction (166 lines, 6 tests)
-│   ├── delegated-credit-vault/   # capped credit lines (218 lines, 6 tests)
+│   ├── delegated-credit-vault/   # capped credit lines (218 lines, 10 tests)
 │   ├── private-credit-vault/     # zero-knowledge card spends (332 lines, 10 tests)
-│   ├── streaming-credit-vault/   # salary that vests (289 lines, 4 tests)
+│   ├── streaming-credit-vault/   # salary that vests (289 lines, 9 tests)
 │   ├── switch-names/             # name@switch IDs (112 lines, 5 tests)
 │   ├── price-guard/              # median of Reflector, RedStone and Chainlink, no admin (238 lines, 9 tests)
 │   ├── move-guard/               # policy signer: a keeper may move the loan when the owner's rule holds (339 lines, 11 tests)
@@ -805,6 +857,7 @@ Switch/
 ├── sdk/                          # @switch/sdk, shared by the web app and CLI
 │   ├── positions  risk  rates  discover  guard  policy  history  tx
 │   ├── seat  seat-demo  cash     # leaving a pool: offers, the demo, Mainnet cash
+│   ├── backed  boss-demo         # backed pay, and the bad boss demo
 │   ├── keeper  price-guard  exit  scan  stats  chairs
 │   ├── credit  delegate  private  private-vault  streaming  names  statements
 │   ├── swap  sep24  cctp         # Add money: exchange, anchor, bridge
@@ -813,7 +866,7 @@ Switch/
 │   ├── cli/                      # switch.ts and testnet.json (every Testnet ID)
 │   └── web/                      # Next.js, React, plain useState
 │       ├── app/
-│       │   ├── page.tsx, login/, proof/, try/, offer/, leave/, exit/, chairs/, audit/
+│       │   ├── page.tsx, login/, proof/, try/, boss/, offer/, leave/, exit/, chairs/, audit/
 │       │   ├── app/              # signed-in app: Overview, leave, borrow, repay, pay, switch,
 │       │   │                     # fund, cards, private, activity, business, proof
 │       │   └── api/              # sponsor, passkey, relay, x402, swap, sep24, cctp,
@@ -827,15 +880,18 @@ Switch/
 ├── docs/                         # each feature in detail
 ├── tests/                        # node:test unit tests
 ├── assets/                       # logo and screenshots
-└── .github/workflows/            # CI, and the demo from a fresh clone
+└── .github/workflows/            # CI, the demos from a fresh clone, and the hourly pay keeper
 ```
 
 </details>
 
 ## Limits
 
+Who is trusted, what the contracts refuse and which holes we know: [docs/security.md](./docs/security.md).
+
 - **Testnet and unaudited.** Real money needs an independent audit first. Only the Mainnet pages read real pools, and they send nothing.
 - **Leaving a pool needs a buyer.** SWITCH cannot promise one. The buyer takes over the wait and the risk.
+- **Backed pay** protects what is already set aside, not every later payday: a very sudden fall can leave later pay short. The owner pays interest. If the pool has less than everybody needs, whoever is served first gets it. Someone has to send the upkeep calls; our keeper job does it every hour.
 - **Loan moves** cover one debt and one collateral, between Pool A and Pool B, both ways. No partial moves. Automatic moves go from Pool A to Pool B only. Only your own loan can move, not the loan behind a limit, a card or a salary.
 - **Swaps** use the offers on Stellar's Testnet exchange. They are few and partly ours, so the rate is far from the real price. The app shows the real rate and says so.
 - **Bridging** was run live from Stellar to Base. The other way needs test ETH and has not been run live.

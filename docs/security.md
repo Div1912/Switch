@@ -1,0 +1,42 @@
+# What can go wrong, and what stops it
+
+SWITCH is unaudited and runs on Testnet. This page says who is trusted with what, what the contracts refuse, and which holes we know of.
+
+## Who is trusted
+
+| | Can | Cannot |
+|---|---|---|
+| The web app and its servers | Suggest a transaction, pay its fee | Move money. Every rule is checked by a contract, and the user signs exact amounts |
+| A keeper | Send upkeep calls | Choose where money goes. A loan moves only inside the owner's rule, and backed pay moves only towards the person who is paid |
+| The owner of a backed account | Promise, and unlock what no promise needs | Take earned pay, or stop a firm promise |
+| The owner of a salary stream or a single limit | Freeze, revoke or end it at any time, and take the XLM out from under it | Reach money that was already drawn |
+| Blend's pools | Lend, and sell locked XLM when health is too low | Reach USDC that a backed account already holds |
+| Price feeds | Decide how much may be borrowed | Stop somebody from taking pay that is already held |
+
+There is no admin key in SeatSwap, SwitchRouter, FlashReceiver, MoveGuard, PriceGuard, BackedAccount, SwitchNames or the credit contracts, and none can be upgraded.
+
+Two parts do have an admin, on Testnet only: the Reflector adapter, which maps a token to its price feed, and the two test pools we made.
+
+## What an attacker may try
+
+| Attempt | What happens | Tested in |
+|---|---|---|
+| Use a signed offer twice, or change it | Refused | `contracts/seat-swap/tests` |
+| Move a loan with an old, false or one sided price | Refused, nothing moves | `contracts/switch-router/tests`, `contracts/price-guard/tests` |
+| Call the flash loan callback directly | Refused, only Pool B may call, once | `contracts/switch-router/tests` |
+| Push the price of XLM up for a moment to unlock it | Refused: a rise counts only after a day | `contracts/backed-account/tests/danger.rs` |
+| Be the payee and make a pool look busy to pull cash out | The cash still has to be earned, and cover still holds | same file |
+| Crash the price, freeze the pool, switch a price feed off | Pay already held can still be taken | same file |
+| Spend a private card twice, or change the amount | The proof or its nullifier is refused | `contracts/private-credit-vault/tests` |
+
+## Holes we know
+
+- **Backed pay:** if the pool has less than everybody needs, whoever is served first gets it. A fall of more than about 12% between two looks at the price can leave later pay short.
+- **Salary streams and single limits** borrow only when money is taken, so the owner can empty the vault first. Use a backed salary when that matters.
+- **Salary streams:** starting a new cycle early erases pay that was earned and not taken. The app warns first.
+- **MoveGuard** can refuse a move when the collateral has earned interest since the plan was made. The keeper has to try again with a fresh plan.
+- **Private cards:** one person did the setup of the proofs and could fake them, up to the vault's safety floor.
+- **Passkeys:** the flows were tested with a browser's virtual authenticator. A lost passkey is a lost wallet.
+- **Testnet prices:** the pools and the second price share Reflector as one of their sources.
+
+How the tests were checked: we broke the contracts on purpose, one line at a time, and wrote a test for every break that nothing noticed. For the newest contract a tool did that: `cargo mutants -p backed-account`.

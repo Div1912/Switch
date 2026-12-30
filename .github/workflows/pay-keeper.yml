@@ -1,0 +1,25 @@
+name: Pay keeper
+
+# Looks after every backed account on Testnet: next paydays set aside, pay moved into USDC when the alarm is on. The calls
+# are open to anyone, so this job holds no keys. Runs every hour from the main branch, and by hand.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: pay-keeper
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run keeper:pay || (sleep 60; npm run keeper:pay)

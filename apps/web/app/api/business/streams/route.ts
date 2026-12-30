@@ -1,5 +1,8 @@
 // Which wallets a salary vault pays. GET ?employee= (the vaults that registered this wallet, for the Pay screen),
 // GET ?vault= (the employees of a vault; the chain already shows them), POST (the owner registers one, checked on chain).
+import { readBacked, readPromises } from "../../../../../../sdk/backed";
+import { vaultIsPinned } from "../../../../../../sdk/delegate";
+import deploy from "../../../../../cli/testnet.json";
 import { readStream } from "../../../../../../sdk/streaming";
 import { ADDRESS, VAULT, requireSponsor } from "../../../../lib/business-server";
 import { Refused, body, db, json, throttle } from "../../../../lib/orders";
@@ -16,12 +19,19 @@ export const GET = (req: Request) => json(async () => {
   return { items: await db<object[]>(`v5_streaming_lines?${filter}&select=vault_id,employee,label&limit=100`) };
 });
 
+/** Whether this account or vault has promised the wallet pay. */
+async function isPaid(vault: string, employee: string): Promise<boolean> {
+  if (!(await vaultIsPinned(vault, deploy.backed.wasmHash))) return !!(await readStream(vault, employee));
+  const { pays } = await readPromises(vault, (await readBacked(vault)).nextId);
+  return pays.some((p) => p.pay.payee === employee);
+}
+
 export const POST = (req: Request) => json(async () => {
   throttle(req);
   const b = await body<{ wallet: string; vault: string; employee: string; label: string }>(req);
   const { wallet, vault } = await requireSponsor(req, b.wallet, b.vault);
   if (typeof b.employee !== "string" || !ADDRESS.test(b.employee)) throw new Refused(400, "employee must be a Stellar address");
-  if (!(await readStream(vault, b.employee))) throw new Refused(422, "That wallet has no stream on this vault.");
+  if (!(await isPaid(vault, b.employee))) throw new Refused(422, "That wallet has no stream on this vault.");
   await db("v5_streaming_lines?on_conflict=vault_id,employee", {
     method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({ vault_id: vault, sponsor: wallet, employee: b.employee, label: typeof b.label === "string" ? b.label.slice(0, 80) : null }),

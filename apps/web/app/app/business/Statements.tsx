@@ -48,7 +48,7 @@ export function Statements({ address, biz, view, onView, tick }: { address: stri
       const notes: Record<string, CfoNote> = {};
       for (const o of orders) if (o.tx_hash) notes[o.tx_hash] = { description: `${o.fiat_currency} ${o.fiat_amount} to ${o.destination_mask}`, category: o.rail_type === "GAIAN_QR" ? "Bank QR" : "INR payout", reference: `${o.payout_ref ?? ""} @ ${o.fx_rate}` };
       for (const m of mine) notes[m.hash] ??= { description: m.note, category: "", reference: "" };
-      for (const p of Object.values(legs)) if (p.fn === "draw") notes[p.hash] ??= { description: "Salary draw", category: "Payroll", reference: "" };
+      for (const p of Object.values(legs)) if (p.fn === "draw" || p.fn === "fund") notes[p.hash] ??= { description: "Salary draw", category: "Payroll", reference: "" };
       legs.sort((a, b) => a.ledger - b.ledger);
       if (live) { setInvoices(inv); setData({ legs: legs.filter((l) => l.kind !== "other" || !l.verified), notes, apy: toApy(borrowApr(reserve.value.config, reserve.value.data)) }); }
     })().catch((e) => live && setErr(why(e)));

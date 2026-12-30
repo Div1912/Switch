@@ -14,6 +14,7 @@ import { fmt, parseUnits } from "../../../../../sdk/positions";
 import { loadActivity, poolLabel, useApp, type ActivityItem } from "../../../lib/app-context";
 import { short, walletName } from "../../../lib/wallet";
 import { getList, putSaved } from "../../../lib/saved";
+import { BackedDesk } from "../../../lib/BackedDesk";
 import { CreditCard } from "../../../lib/CreditCard";
 import { WalletField, useRecipient } from "../../../lib/ids";
 import { Icon } from "../../../lib/icons";
@@ -121,8 +122,10 @@ export default function Cards() {
       {(!vs || mineState === "checking") && !err && (
         <section className="card"><div className="skel-box"><Skel h={18} w="35%" /><div className="stats"><Skel h={74} r={20} /><Skel h={74} r={20} /><Skel h={74} r={20} /></div><Skel h={14} w="70%" /></div></section>
       )}
+      {shown === 0 && address && <BackedDesk kind="limit" />}
       {vs && mineState !== "checking" && shown === 0 && (
         <>
+          <div className="lines-head"><div><h2>Limits from a vault of their own</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>These keep their own XLM, apart from everything else.</p></div></div>
           {noVault ? <MyVault state={mineState} mine={mine} viewing={vaultId} vs={vs} address={address} onPick={(v) => setVaultId(v)} onCreated={() => { setVaultId(null); setMineState("ready"); setTick((x) => x + 1); }} big /> : <>
           <MyVault state={mineState} mine={mine} viewing={vaultId} vs={vs} address={address} onPick={(v) => { setViewAs(null); setVaultId(v); }} onCreated={() => {}} />
           <Sponsor vs={vs} isSponsor={isSponsor} address={address} refresh={refresh} balances={balances} />

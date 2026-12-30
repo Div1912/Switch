@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Asset, Operation, StrKey } from "@stellar/stellar-sdk";
 import deploy from "../../../../cli/testnet.json";
+import { BACKED_ERRORS, openPayCall, readBacked } from "../../../../../sdk/backed";
 import { STREAM_ERRORS, createStreamCall, readStream } from "../../../../../sdk/streaming";
 import { addr, parseUnits, server } from "../../../../../sdk/positions";
 import { i128 } from "../../../../../sdk/private";
@@ -15,13 +16,14 @@ import { addActivity, useApp } from "../../../lib/app-context";
 import { readPayrollFile, type PayRow } from "../../../lib/payroll";
 import { short, varialSigner } from "../../../lib/wallet";
 import { TxPanel, amt, type useTx } from "../../../lib/ui";
+import { DAY, nowSec } from "../../../lib/backed";
 import { LEDGERS_PER_DAY, bizApi, why } from "./model";
 
 interface Row extends PayRow { key: number; to: string; problem: string; done: string }
 const blank = (key: number): Row => ({ key, who: "", name: "", amount: "", days: "30", cliff: "0", to: "", problem: "", done: "" });
 const SAMPLE = "name,wallet,amount,days,cliff\nDemo Store,demo_store@switch,12.5,30,0\nDemo Borrower,demo_borrower@switch,8,30,7\n";
 
-export function Payroll({ address, vault, tx, onSaved, onClose }: { address: string; vault: string | null; tx: ReturnType<typeof useTx>; onSaved: () => void; onClose: () => void }) {
+export function Payroll({ address, vault, backed, tx, onSaved, onClose }: { address: string; vault: string | null; /** the backed account, when this wallet has one: salaries start there */ backed: string | null; tx: ReturnType<typeof useTx>; onSaved: () => void; onClose: () => void }) {
   const { balances, load } = useApp();
   const [rows, setRows] = useState<Row[]>([]);
   const [fileName, setFileName] = useState("");
@@ -112,12 +114,30 @@ export function Payroll({ address, vault, tx, onSaved, onClose }: { address: str
   }
 
   async function startStreams() {
-    if (!vault) return;
+    const home = backed ?? vault;
+    if (!home) return;
     setBusy(true); setErr(null); setMsg(null);
     let started = 0;
     try {
+      if (backed) {
+        const { room } = await readBacked(backed);
+        if (total > room) throw new Error(`Your backed account can promise ${amt(room, 7)} USDC more. This list needs ${amt(total, 7)}.`);
+      }
       for (const c of ready) {
         const who = c.r.name || short(c.r.to);
+        if (backed) {
+          // One payday, all of it held in USDC from the first day. A cliff only delays the start.
+          const start = nowSec() + Math.round(c.cliff * DAY), end = nowSec() + Math.round(c.days * DAY);
+          const call = openPayCall(backed, { payee: c.r.to, total: c.amount, start: Math.min(start, end - 1), end, period: Math.round(c.days * DAY) });
+          const r = await tx.run(call.contract, call.fn, call.args, "open", `Promised ${amt(c.amount, 7)} USDC to ${who}`, BACKED_ERRORS);
+          if (r?.status !== "confirmed") throw new Error(`Stopped at ${who}.`);
+          patch(c.r.key, { done: r.hash });
+          started++;
+          await bizApi(address, "/api/business/streams", "POST", { wallet: address, vault: backed, employee: c.r.to, label: c.r.name.trim() }).catch(() => {});
+          onSaved();
+          continue;
+        }
+        if (!vault) return;
         if (await readStream(vault, c.r.to)) { patch(c.r.key, { problem: "Already on the payroll" }); continue; }
         const ledger = (await server().getLatestLedger()).sequence;
         const call = createStreamCall(vault, c.r.to, { allocation: c.amount, start: ledger, cliff: ledger + Math.round(c.cliff * LEDGERS_PER_DAY), end: ledger + Math.round(c.days * LEDGERS_PER_DAY) });
@@ -128,7 +148,7 @@ export function Payroll({ address, vault, tx, onSaved, onClose }: { address: str
         await bizApi(address, "/api/business/streams", "POST", { wallet: address, vault, employee: c.r.to, label: c.r.name.trim() });
         onSaved();
       }
-      setMsg(`Started ${started} salary stream${started === 1 ? "" : "s"}.`);
+      setMsg(`Started ${started} ${backed ? "backed salar" : "salary stream"}${backed ? (started === 1 ? "y" : "ies") : started === 1 ? "" : "s"}.`);
     } catch (e) { setErr(why(e)); } finally { setBusy(false); }
   }
 
@@ -166,14 +186,14 @@ export function Payroll({ address, vault, tx, onSaved, onClose }: { address: str
             <button className="btn btn-primary" disabled={busy || !allOk || short_} onClick={payNow}>
               {busy ? "Working…" : `Pay ${ready.length} now · ${amt(total, 7)} USDC · ${signatures} signature${signatures === 1 ? "" : "s"}`}
             </button>
-            {vault && <button className="btn btn-ghost" disabled={busy || !allOk} onClick={startStreams}>Start {ready.length} salary stream{ready.length === 1 ? "" : "s"}</button>}
+            {(backed || vault) && <button className="btn btn-ghost" disabled={busy || !allOk} onClick={startStreams}>Start {ready.length} {backed ? "backed" : "streamed"} salar{ready.length === 1 ? "y" : "ies"}</button>}
             <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setRows((all) => [...all, blank(nextKey.current++)])}>+ Add row</button>
           </div>
           {short_ && <div className="alert alert-warn">Your wallet has {amt(balances!.usdc, 7)} USDC, less than the {amt(total, 7)} USDC in this list.</div>}
           {!allOk && pending.length > 0 && <p className="muted" style={{ fontSize: 13 }}>Fix or remove the rows that are not ready to continue.</p>}
           <p className="muted" style={{ fontSize: 13, margin: 0 }}>
             “Pay now” sends USDC from your wallet{fromG ? "; all G wallets go in one transaction" : ", one passkey prompt per person"}.
-            {vault ? " Salary streams vest from your salary vault and ask for one signature per person." : " Salary streams need your own salary vault."}
+            {backed ? " Backed salaries are set aside in USDC on the first day and ask for one signature per person." : vault ? " Salary streams vest from your salary vault and ask for one signature per person." : " Salary streams need your own salary vault."}
           </p>
         </>
       )}

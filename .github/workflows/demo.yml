@@ -5,7 +5,7 @@ name: Demo from a fresh clone
 on:
   workflow_dispatch:
   push:
-    branches: [main, full-orbit]
+    branches: [main, full-orbit, backed-pay]
     paths: ["scripts/**", "sdk/**", "contracts/**", "apps/cli/**", "package.json", "package-lock.json", ".github/workflows/demo.yml"]
 
 # The demos share two Testnet pools, so a run that has started always finishes, and pays the pools back.
@@ -24,6 +24,7 @@ jobs:
           node-version: 22.12
       - run: npm install
       - run: npm run demo:seat || (sleep 30; npm run demo:seat)
+      - run: npm run demo:pay || (sleep 30; npm run demo:pay)
       - run: npm run demo:vault || (sleep 30; npm run demo:vault)
       - run: npm run cash || (sleep 30; npm run cash)
       - run: npm run verify:deployed || (sleep 30; npm run verify:deployed)

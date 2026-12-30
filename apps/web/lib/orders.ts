@@ -114,6 +114,8 @@ export async function readPayment(txHash: string, to: string): Promise<Payment &
   const hex = (v: unknown) => Buffer.from(v as Uint8Array).toString("hex");
   const base = { ledger: ok.ledger, at: Number(ok.createdAt), amount };
   if (call.fn === "zk_spend") return { ...base, rail: "V4_ZK", payer: null, vaultId: call.contract, memoHash: hex(arg(5)) }; // the card holder stays private
+  // A backed account names a promise by its number, not by a wallet: draw(id, to, amount) and spend(id, to, amount).
+  if ((call.fn === "draw" || call.fn === "spend") && typeof arg(0) === "number") return { ...base, rail: "V2_CREDIT", payer: null, vaultId: call.contract, memoHash: null };
   if (call.fn === "draw") return { ...base, rail: "V5_STREAM", payer: String(arg(0)), vaultId: call.contract, memoHash: hex(arg(5)) };
   if (call.fn === "spend") return { ...base, rail: "V3_CARD", payer: String(arg(0)), vaultId: call.contract, memoHash: null };
   return { ...base, rail: "V2_CREDIT", payer: from, vaultId: null, memoHash: null };
