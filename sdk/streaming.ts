@@ -124,16 +124,27 @@ export function streamVaultAddress(sponsor: string, deployer?: string): string {
 export const deployStreamVaultOp = (sponsor: string, wasmHash: string, template: StreamConfig, deployer?: string): xdr.Operation =>
   Operation.createCustomContract({ address: new Address(deployer ?? sponsor), salt: streamVaultSalt(sponsor, deployer), wasmHash: Buffer.from(wasmHash, "hex"), constructorArgs: [streamConfigScVal({ ...template, sponsor })] });
 
-/** Vaults that started a salary for this employee, newest first, from the StreamCreated events the RPC still has (about 7 days). */
-export async function findStreamsFor(employee: string, wasmHash: string, lookbackLedgers = 120_000): Promise<string[]> {
+/** StreamCreated events the RPC still has (about 7 days), newest first. */
+async function streamCreatedEvents(filter: { contractIds?: string[]; employee?: string }, lookbackLedgers: number) {
   const s = server(), latest = (await s.getLatestLedger()).sequence, window = 9_000;
-  const filters = [{ type: "contract" as const, topics: [[xdr.ScVal.scvSymbol("stream_created").toXDR("base64"), addr(employee).toXDR("base64")]] }];
+  const topics = [[xdr.ScVal.scvSymbol("stream_created").toXDR("base64"), filter.employee ? addr(filter.employee).toXDR("base64") : "*"]];
+  const filters = [{ type: "contract" as const, ...(filter.contractIds ? { contractIds: filter.contractIds } : {}), topics }];
   const starts: number[] = [];
   for (let start = Math.max(1, latest - lookbackLedgers); start <= latest; start += window) starts.push(start);
   const pages = await Promise.all(starts.map((start) => s.getEvents({ startLedger: start, endLedger: Math.min(start + window, latest + 1), filters, limit: 100 }).catch(() => null)));
-  const seen = [...new Set(pages.flatMap((p) => p?.events ?? []).sort((a, b) => b.ledger - a.ledger).map((e) => String(e.contractId)))];
+  return pages.flatMap((p) => p?.events ?? []).sort((a, b) => b.ledger - a.ledger);
+}
+
+/** Vaults that started a salary for this employee, newest first. */
+export async function findStreamsFor(employee: string, wasmHash: string, lookbackLedgers = 120_000): Promise<string[]> {
+  const seen = [...new Set((await streamCreatedEvents({ employee }, lookbackLedgers)).map((e) => String(e.contractId)))];
   const ok = await Promise.all(seen.map((v) => vaultIsPinned(v, wasmHash)));
   return seen.filter((_, i) => ok[i]);
+}
+
+/** People this vault started a salary for, newest first. */
+export async function findEmployeesOf(vault: string, lookbackLedgers = 120_000): Promise<string[]> {
+  return [...new Set((await streamCreatedEvents({ contractIds: [vault] }, lookbackLedgers)).map((e) => Address.fromScVal(e.topic[1]!).toString()))];
 }
 
 /** Transactions that emitted an event from any of these vaults, within the RPC's recent window (about 7 days). One read, no watcher. */
