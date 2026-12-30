@@ -26,7 +26,7 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SWITCH: borrow once, do everything with it",
+  title: "SWITCH: borrow once, do it all here",
   description: "Move a Blend loan, pay anyone, share credit, run payroll, and leave a pool that has no cash. Stellar Testnet. Unaudited.",
 };
 

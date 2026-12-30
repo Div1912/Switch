@@ -33,7 +33,7 @@ A Blend loan or deposit sits in one pool. Doing anything with it takes spare cas
 
 ### 1. Leave a pool that has no cash (new)
 
-Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. Try it on the [first page](https://switch-exit.vercel.app/try), no wallet needed.
+Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. Try it on the [first page](https://switch-exit.vercel.app/#l-leave), no wallet needed.
 
 <img alt="The pool refuses 200 USDC, then the saver leaves with 199.98 USDC" src="./assets/screenshots/22-leave-demo.png" />
 

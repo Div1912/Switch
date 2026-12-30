@@ -1,6 +1,6 @@
 /* The "you are the saver" card: on the landing page and on /try. Colours are its own, so it reads the same on both. */
 .sd { --sd-ink: #14121c; --sd-mute: #5d5a6d; --sd-line: rgb(20 18 28 / 0.1); --sd-bg: #ffffff; --sd-ok: #1f7f55; --sd-bad: #b3372f; --sd-okbg: #e7f6ee; --sd-badbg: #fdecea;
-  color: var(--sd-ink); background: var(--sd-bg); border: 1px solid var(--sd-line); border-radius: 22px; padding: 20px 22px 22px; max-width: 520px; text-align: left; box-shadow: 0 24px 60px -24px rgb(48 36 110 / 0.35); }
+  color: var(--sd-ink); background: var(--sd-bg); border: 1px solid var(--sd-line); border-radius: 22px; padding: 20px 22px 22px; width: 100%; max-width: 520px; text-align: left; box-shadow: 0 24px 60px -24px rgb(48 36 110 / 0.35); }
 .sd-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--sd-mute); }
 .sd-net { white-space: nowrap; }
 .sd-sum { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 10px; }

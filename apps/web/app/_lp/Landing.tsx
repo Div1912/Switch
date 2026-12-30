@@ -426,7 +426,7 @@ export default function Landing() {
           {[0, 1, 2, 3].map((i) => <div key={i} className={`l-lyr s${i}`} />)}
           <div className="l-hero-copy">
             <div className="l-badge l-mono"><b />Blend V2 on Stellar · live on Testnet</div>
-            <h1 className="l-h1 l-rv">Borrow once.<br /><span className="l-soft">Do everything with it.</span></h1>
+            <h1 className="l-h1 l-rv">Borrow once.<br /><span className="l-soft">Do it all here.</span></h1>
             <p className="l-lede l-rv">One app for your money on Blend: move a loan, pay anyone, share credit, run payroll, and leave a pool that has no cash.</p>
             <div className="l-ctas l-rv">
               <Link className="l-btn l-dark l-big" href="/login">Launch app <span className="l-dot"><Arrow /></span></Link>

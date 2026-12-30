@@ -938,4 +938,5 @@ html.lp-on.dark .bt-name .got { background: rgba(48, 209, 88, 0.14); color: #30d
   .l-nav-in { flex-wrap: wrap; border-radius: 26px; }
   .l-links { display: flex; order: 3; width: 100%; justify-content: space-between; margin-top: 4px; }
   .l-links a { padding: 7px 6px; font-size: 13.5px; white-space: nowrap; }
+  #l-leave { scroll-margin-top: 40px; }
 }
