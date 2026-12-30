@@ -13,17 +13,17 @@ Every row is a real Stellar Testnet transaction; open any hash on Stellar Expert
 
 ## Backed pay (BackedAccount)
 
-Demo account [`CCLYZBJI…27QV`](https://stellar.expert/explorer/testnet/contract/CCLYZBJIKLDRFNUYQ5NISNSDN6FC4OL67DOVRNLKJK5FQGWRJDC227QV), on Pool B with PriceGuard as second price. Break one yourself with `npm run demo:pay`.
+Demo account [`CDXUFX6F…R6CV`](https://stellar.expert/explorer/testnet/contract/CDXUFX6FER3EDR6Q6LSAUATSEA7F7XZOR2C6VT45WIAJTMJ53FX2R6CV), on Pool B with PriceGuard as second price. Break one yourself with `npm run demo:pay`.
 
 | What | Transaction |
 |---|---|
-| BackedAccount deployed (no admin, no upgrade) | [`428333f4…7487`](https://stellar.expert/explorer/testnet/tx/428333f40dc53b8f4c1596579cd61642798d8e4f54575b9caf380b2e94ac7487) |
-| The owner locks 3,000 XLM | [`aa251586…365d`](https://stellar.expert/explorer/testnet/tx/aa25158667707436bf0a104f0db50aca5c8b66ad8ee41453c305820482ba365d) |
-| 90 USDC promised over three paydays, 30 USDC held at once | [`ae4b4941…04db`](https://stellar.expert/explorer/testnet/tx/ae4b49411ca11e7ba5d6c50d00ef4114ec0a90b9244c19ccb32e82eb94dc04db) |
-| A limit of 20 USDC on the same XLM | [`61a8bf72…ad45`](https://stellar.expert/explorer/testnet/tx/61a8bf7230e777f6f677889f904aad75203138518c3e678b8631a0e72c5cad45) |
-| The worker takes earned pay | [`1b39ace3…d6f2`](https://stellar.expert/explorer/testnet/tx/1b39ace36a8d3504d8d6c0035f632a200c1e37ff4df80d30bd2d7713a313d6f2) |
-| 5 USDC spent from the limit | [`7f6a1f3e…ab7d`](https://stellar.expert/explorer/testnet/tx/7f6a1f3e47798464653564be2dda29df7081f2e563f99d5d1552b1da98eeab7d) |
-| PromiseBook, which lists both promises, deployed for exactly this account code | [`64ea28c1…69c4`](https://stellar.expert/explorer/testnet/tx/64ea28c126de7018252697d8d52371190abd6c25837573f8b38bf07948d069c4) |
+| BackedAccount deployed (no admin, no upgrade) | [`af2dec20…245c`](https://stellar.expert/explorer/testnet/tx/af2dec203144459e32e24958dbb0d3bb6e2eea2ef35bfd09696beeb29338245c) |
+| The owner locks 3,000 XLM | [`7a180d17…d6ac`](https://stellar.expert/explorer/testnet/tx/7a180d17a7b01e67bbc5f316963347c7474a1f78768d73004c68e369fe00d6ac) |
+| 90 USDC promised over three paydays, 30 USDC held at once | [`b8701f5f…d3b8`](https://stellar.expert/explorer/testnet/tx/b8701f5fe34afc0f631c5968f823376e10e40e98b988d632e12cdb6d4d9ed3b8) |
+| A limit of 20 USDC on the same XLM | [`9d17115f…273a`](https://stellar.expert/explorer/testnet/tx/9d17115fc331959377e4bd26cbfdf1504119aaa84ccef4bc3dc287dde00f273a) |
+| The worker takes earned pay | [`f253f1d9…0b2a`](https://stellar.expert/explorer/testnet/tx/f253f1d9eef6519fb258c56921616486eff52315e2b5490095ae4124a0970b2a) |
+| 5 USDC spent from the limit | [`dbf54c22…a656`](https://stellar.expert/explorer/testnet/tx/dbf54c2238e9a923716430969dc70d790947aa905bbbc8cd77fa54ea5f26a656) |
+| PromiseBook, which lists both promises, deployed for exactly this account code | [`a3db6871…9360`](https://stellar.expert/explorer/testnet/tx/a3db68710fcd363ed62e458430f7d08e22d8c07d54a9677ac77191043fb59360) |
 | In the demo's own pool: the boss tries to take 1,000 XLM back. Blend would allow it, the account does not (reverted) | [`7ce8f895…4fa6`](https://stellar.expert/explorer/testnet/tx/7ce8f895bb58b1400f6424f3c1157e6072463915ccebe1d69c7c7ea135084fa6) |
 | In the demo's own pool: XLM falls 14%, and a stranger moves all of the pay into USDC | [`37d2d6ec…d900`](https://stellar.expert/explorer/testnet/tx/37d2d6ecf8b70ebb442752e458d94e94a8d4e1ee6d63b64f0ba999487a24d900) |
 

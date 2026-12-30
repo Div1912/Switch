@@ -36,7 +36,7 @@ test("the config is a sorted struct, and every owner has an account address of t
 });
 
 test("every error of the contract has words", () => {
-  assert.deepEqual(Object.keys(BACKED_ERRORS).map(Number), Array.from({ length: 14 }, (_, i) => i + 1));
+  assert.deepEqual(Object.keys(BACKED_ERRORS).map(Number), Array.from({ length: 15 }, (_, i) => i + 1));
 });
 
 test("the keeper serves the pay that runs out first, and leaves pay that is already ahead", () => {

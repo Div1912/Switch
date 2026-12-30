@@ -12,7 +12,7 @@ Lock XLM, spend USDC, sell nothing. And if your lending pool cannot pay you back
 
 [Your account](#your-account) · [Family and business](#family-and-business) · [Move or leave](#move-or-leave) · [How it works](#how-it-works) · [Stellar tools](#stellar-tools-used) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Project layout](#project-layout) · [Limits](#limits)
 
-[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-147-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-76-brightgreen)
+[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-149-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-76-brightgreen)
 
 Built for **Stellar Hacks: Full Orbit**. Testnet only, do not use real funds.
 
@@ -213,7 +213,7 @@ What keeps your money safe:
 
 1. The next paydays are borrowed ahead and held in USDC. Pay opens by the second, never past what is held.
 2. Every promise counts as debt. The locked XLM must cover the loan and all promises 1.30 times before the owner may promise, borrow or unlock.
-3. When cover falls to 1.15, anyone may move all promised pay into USDC. The person who is paid can also do it when the pool is about to stop lending.
+3. When cover falls to 1.15, anyone may move all promised pay into USDC. The person who is paid can also do it when the pool is about to stop lending. If the XLM no longer carries all of it, everyone gets the same part.
 
 On eight years of real XLM prices alone, with a pool that can always lend and a look every hour, all the later pay was held in 95% of 72,912 promises. The rest came up short by 12% on average, and by 49% on the worst day. At the lowest cover the early move was needed in 84% of them, and the owner often lost some XLM too, so the app asks for more: with a cover of 3.00 that fell to 1.4%. The numbers, the limits and what others do: [docs/backed-pay.md](./docs/backed-pay.md).
 
@@ -396,8 +396,8 @@ Fourteen Soroban contracts on Stellar Testnet, and two more that build the stage
 | Contract | What it does | Code |
 |---|---|---|
 | [SeatSwap](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) | Leave a pool or vault with no cash | [271 lines, 10 tests](./contracts/seat-swap) |
-| [BackedAccount](https://stellar.expert/explorer/testnet/contract/CCLYZBJIKLDRFNUYQ5NISNSDN6FC4OL67DOVRNLKJK5FQGWRJDC227QV) | Salaries, bills and limits on one lock, with pay held in USDC | [877 lines, 53 tests](./contracts/backed-account) |
-| [PromiseBook](https://stellar.expert/explorer/testnet/contract/CDU4IWSETXKSOEEWFTSWM4NFF4GJZKZSRDP2PD3NYO4R7KCDRTTVTAFT) | Lists every backed promise, so a payee and a keeper find it from the address alone | [98 lines, 3 tests](./contracts/promise-book) |
+| [BackedAccount](https://stellar.expert/explorer/testnet/contract/CDXUFX6FER3EDR6Q6LSAUATSEA7F7XZOR2C6VT45WIAJTMJ53FX2R6CV) | Salaries, bills and limits on one lock, with pay held in USDC | [913 lines, 55 tests](./contracts/backed-account) |
+| [PromiseBook](https://stellar.expert/explorer/testnet/contract/CDWDDGGYALLPEGFAQMK3PPGLRJ7DKNFDZPQ7YX6EAVT2ICMVS3VJCEC4) | Lists every backed promise, so a payee and a keeper find it from the address alone | [98 lines, 3 tests](./contracts/promise-book) |
 | [SwitchRouter](https://stellar.expert/explorer/testnet/contract/CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK) | Move a whole loan between pools | [272 lines, 17 tests](./contracts/switch-router) |
 | [FlashReceiver](https://stellar.expert/explorer/testnet/contract/CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P) | Take Blend's flash loan and repay Pool A | [99 lines, tested with the router](./contracts/flash-receiver) |
 | [MoveGuard](https://stellar.expert/explorer/testnet/contract/CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW) | Automatic moves, only inside the owner's rule | [339 lines, 11 tests](./contracts/move-guard) |
@@ -417,8 +417,8 @@ Fourteen Soroban contracts on Stellar Testnet, and two more that build the stage
 | Contract | Address |
 |---|---|
 | SeatSwap | [`CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ`](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) |
-| BackedAccount (demo account) | [`CCLYZBJIKLDRFNUYQ5NISNSDN6FC4OL67DOVRNLKJK5FQGWRJDC227QV`](https://stellar.expert/explorer/testnet/contract/CCLYZBJIKLDRFNUYQ5NISNSDN6FC4OL67DOVRNLKJK5FQGWRJDC227QV) |
-| PromiseBook | [`CDU4IWSETXKSOEEWFTSWM4NFF4GJZKZSRDP2PD3NYO4R7KCDRTTVTAFT`](https://stellar.expert/explorer/testnet/contract/CDU4IWSETXKSOEEWFTSWM4NFF4GJZKZSRDP2PD3NYO4R7KCDRTTVTAFT) |
+| BackedAccount (demo account) | [`CDXUFX6FER3EDR6Q6LSAUATSEA7F7XZOR2C6VT45WIAJTMJ53FX2R6CV`](https://stellar.expert/explorer/testnet/contract/CDXUFX6FER3EDR6Q6LSAUATSEA7F7XZOR2C6VT45WIAJTMJ53FX2R6CV) |
+| PromiseBook | [`CDWDDGGYALLPEGFAQMK3PPGLRJ7DKNFDZPQ7YX6EAVT2ICMVS3VJCEC4`](https://stellar.expert/explorer/testnet/contract/CDWDDGGYALLPEGFAQMK3PPGLRJ7DKNFDZPQ7YX6EAVT2ICMVS3VJCEC4) |
 | SwitchRouter | [`CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK`](https://stellar.expert/explorer/testnet/contract/CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK) |
 | FlashReceiver | [`CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P`](https://stellar.expert/explorer/testnet/contract/CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P) |
 | MoveGuard | [`CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW`](https://stellar.expert/explorer/testnet/contract/CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW) |
@@ -679,7 +679,7 @@ The owner's own calls count the lower of two price sources and the lowest price 
 
 Every promise is also written into PromiseBook in the same transaction. It takes lines only from accounts that run this exact code, holds no money and never forgets: `promises(payee, skip)` and `accounts(skip)`.
 
-Errors: 1 BadConfig, 2 BadAmount, 3 BadDates, 4 BadRecipient, 5 NotFound, 6 TooMuch, 7 NotCovered, 8 BadPrice, 9 PoolCannotLend, 10 NothingToHold, 11 NotTheirs, 12 Firm, 13 LimitEnded, 14 PayComesFirst.
+Errors: 1 BadConfig, 2 BadAmount, 3 BadDates, 4 BadRecipient, 5 NotFound, 6 TooMuch, 7 NotCovered, 8 BadPrice, 9 PoolCannotLend, 10 NothingToHold, 11 NotTheirs, 12 Firm, 13 LimitEnded, 14 PayComesFirst, 15 PartTaken.
 
 </details>
 
@@ -729,8 +729,8 @@ Circle's CCTP V2 contracts, used by the bridge: [TokenMessengerMinter](https://s
 | A private payment with a changed amount, rejected on chain | [`9ce2ccfa…0a38`](https://stellar.expert/explorer/testnet/tx/9ce2ccfabf1524fbae45c28837588abd10338e0dc819f621985315be70050a38) |
 | A payment from a card vault that a new user made in the app | [`6e8869c3…5149`](https://stellar.expert/explorer/testnet/tx/6e8869c33e28bf4e05efd223da0dfeef761520d680ecd616f38858e7f88f5149) |
 | Three salaries from a file in one signature | [`3958f190…eac3`](https://stellar.expert/explorer/testnet/tx/3958f190537461b4fb54f14346523293aac35f52691aa47bca1a1a29a60beac3) |
-| A salary promised, with the first payday held in USDC at once | [`ae4b4941…04db`](https://stellar.expert/explorer/testnet/tx/ae4b49411ca11e7ba5d6c50d00ef4114ec0a90b9244c19ccb32e82eb94dc04db) |
-| The worker took earned pay from it | [`1b39ace3…d6f2`](https://stellar.expert/explorer/testnet/tx/1b39ace36a8d3504d8d6c0035f632a200c1e37ff4df80d30bd2d7713a313d6f2) |
+| A salary promised, with the first payday held in USDC at once | [`b8701f5f…d3b8`](https://stellar.expert/explorer/testnet/tx/b8701f5fe34afc0f631c5968f823376e10e40e98b988d632e12cdb6d4d9ed3b8) |
+| The worker took earned pay from it | [`f253f1d9…0b2a`](https://stellar.expert/explorer/testnet/tx/f253f1d9eef6519fb258c56921616486eff52315e2b5490095ae4124a0970b2a) |
 | XLM fell 14% in the demo, and a stranger moved all of the pay into USDC | [`37d2d6ec…d900`](https://stellar.expert/explorer/testnet/tx/37d2d6ecf8b70ebb442752e458d94e94a8d4e1ee6d63b64f0ba999487a24d900) |
 | An employee drew from a salary stream | [`9ff98368…0ef7`](https://stellar.expert/explorer/testnet/tx/9ff98368de6b5e2ae35ed05f07f35eb96dc5989b6130b8b6dfc8e27398e90ef7) |
 | A loan repaid with XLM: swap, then repay | [`af358f4c…133c`](https://stellar.expert/explorer/testnet/tx/af358f4c9eceb2da41ddf9149b52ba625a2d70fab5fb5b43125385f74597133c) · [`1ee8b69d…27e0`](https://stellar.expert/explorer/testnet/tx/1ee8b69da4553a436e875be05ed4b3f8d1b533216bb62d2a72e684c42cef27e0) |
@@ -806,7 +806,7 @@ All of them are optional, for Testnet only, and go in `apps/web/.env.local`. Nev
 <summary><b>Tests and builds, one by one</b></summary>
 
 ```bash
-cargo test --workspace     # 147 contract tests on the real Blend V2 pool code, 5 of them on random cases
+cargo test --workspace     # 149 contract tests on the real Blend V2 pool code, 5 of them on random cases
 npm test                   # 58 SDK and server tests
 npm run test:v4            # 11 private card, relayer and x402 tests
 npm run test:zk            # 7 circuit and prover tests
@@ -844,7 +844,7 @@ Run each as `npm run switch -- <command>`.
 Switch/
 ├── contracts/
 │   ├── seat-swap/                # leave a pool or vault that has no cash (271 lines, 10 tests)
-│   ├── backed-account/           # salaries, bills and limits on one lock (877 lines, 53 tests)
+│   ├── backed-account/           # salaries, bills and limits on one lock (913 lines, 55 tests)
 │   ├── promise-book/             # who was promised what, and by which account (98 lines, 3 tests)
 │   ├── demo-stage/  demo-world/  # a private pool for each run of the bad boss demo
 │   ├── switch-router/            # SwitchRouter.migrate (272 lines, 17 tests)
@@ -896,7 +896,7 @@ Who is trusted, what the contracts refuse and which holes we know: [docs/securit
 
 - **Testnet and unaudited.** Real money needs an independent audit first. Only the Mainnet pages read real pools, and they send nothing.
 - **Leaving a pool needs a buyer.** SWITCH cannot promise one. The buyer takes over the wait and the risk.
-- **Backed pay** protects what is already set aside, not every later payday: a very sudden fall can leave later pay short. The owner pays interest. If the pool has less than everybody needs, whoever is served first gets it. Someone has to send the upkeep calls; our keeper job does it every hour.
+- **Backed pay** protects what is already set aside, not every later payday: a very sudden fall can leave later pay short. The owner pays interest. When the XLM no longer carries all of it, everyone gets the same part. When the pool itself is nearly empty, whoever is served first gets it. Someone has to send the upkeep calls; our keeper job does it every hour.
 - **Loan moves** cover one debt and one collateral, between Pool A and Pool B, both ways. No partial moves. Automatic moves go from Pool A to Pool B only. Only your own loan can move, not the loan behind a limit, a card or a salary.
 - **Swaps** use the offers on Stellar's Testnet exchange. They are few and partly ours, so the rate is far from the real price. The app shows the real rate and says so.
 - **Bridging** was run live from Stellar to Base. The other way needs test ETH and has not been run live.

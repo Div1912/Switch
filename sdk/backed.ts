@@ -37,6 +37,7 @@ export const BACKED_ERRORS: Record<number, string> = {
   12: "Firm: this promise cannot be stopped",
   13: "LimitEnded: this limit was ended or has expired",
   14: "PayComesFirst: spending this would put promised pay at risk",
+  15: "PartTaken: the XLM cannot carry all pay, and this one has taken its equal part. It can take more within the hour",
 };
 
 const big = (v: unknown) => BigInt(v as bigint | number | string);

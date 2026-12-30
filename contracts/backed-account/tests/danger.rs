@@ -49,7 +49,7 @@ fn a_sudden_fall_holds_what_still_fits_and_shows_the_date() {
     assert!(got > 270 * U && got < 284 * U, "{got}");
     let v = s.account.pay(&id);
     assert!(v.paid_until > NOW + 3 * MONTH && v.paid_until < NOW + 4 * MONTH);
-    assert_eq!(refused(s.account.try_top_up(&id)), Error::PoolCannotLend as u32);
+    assert_eq!(refused(s.account.try_top_up(&id)), Error::PartTaken as u32);
     s.at(NOW + 5 * MONTH, U * 70 / 100);
     assert_eq!(s.account.pay(&id).available, v.pay.held); // never more than there is
     s.check_books(&[id], &[]);
@@ -425,4 +425,44 @@ fn odd_dates_do_not_break_the_sums() {
     s.at(NOW + 4 * DAY, U);
     assert_eq!((s.account.pay(&c).available, s.account.account().totals.pay_open), (0, 0));
     s.check_books(&[a, b, c], &[]);
+}
+
+/// The owner promises firm pay to a second wallet of their own, waits for a crash and serves that one first.
+#[test]
+fn a_promise_to_a_friend_takes_nothing_from_a_worker_in_a_crash() {
+    let left_for_ana = |sham: bool| {
+        // With the sham promise the owner has to lock twice the XLM, or it is refused.
+        let s = setup(10_000, if sham { 1_400 } else { 700 });
+        let ana = s.salary(&s.ana, 300 * U, 3);
+        let friend = sham.then(|| s.account.open_pay(&s.shop, &None, &(300 * U), &NOW, &(NOW + 3 * MONTH), &MONTH, &true));
+        s.price(U * 60 / 100); // 236.25 for 300, and 472.5 for 600
+        if let Some(f) = friend {
+            s.account.top_up(&f);
+            assert_eq!(refused(s.account.try_top_up(&f)), Error::PartTaken as u32);
+        }
+        s.account.top_up(&ana);
+        s.check_books(&if let Some(f) = friend { std::vec![ana, f] } else { std::vec![ana] }, &[]);
+        s.account.pay(&ana).pay.held
+    };
+    let (alone, beside_a_sham) = (left_for_ana(false), left_for_ana(true));
+    assert!(alone > 200 * U && alone < 235 * U, "{alone}");
+    assert!((alone - beside_a_sham).abs() < 1_000, "{alone} and {beside_a_sham}");
+}
+
+#[test]
+fn a_shortage_is_shared_again_after_an_hour() {
+    let s = setup(10_000, 700);
+    let id = s.salary(&s.ana, 300 * U, 3);
+    s.price(U * 60 / 100);
+    let first = s.account.top_up(&id);
+    s.at(NOW + 3_599, U * 70 / 100);
+    assert_eq!(refused(s.account.try_top_up(&id)), Error::PartTaken as u32);
+    s.at(NOW + 3_600, U * 70 / 100); // the price came back a little
+    assert!(s.account.top_up(&id) > 0);
+    // When the XLM carries everything again, nobody has to wait.
+    s.mint(&s.xlm, &s.owner, 1_000 * U);
+    s.account.deposit_collateral(&(100 * U));
+    s.account.top_up(&id);
+    assert_eq!(s.account.pay(&id).pay.held, 300 * U);
+    assert!(first < 200 * U);
 }

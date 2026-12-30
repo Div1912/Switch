@@ -60,7 +60,7 @@ const SCALAR_12: i128 = 1_000_000_000_000;
 const PRICE_DECIMALS: u32 = 14;
 const DAY: u64 = 86_400;
 /// Never borrow to the very edge of Blend's own limit: a rounding step there would fail the whole call.
-const EDGE: i128 = 1_0100000;
+pub const EDGE: i128 = 1_0100000;
 /// Blend rounds a loan up when it checks its use limit.
 const DUST: i128 = 10;
 
