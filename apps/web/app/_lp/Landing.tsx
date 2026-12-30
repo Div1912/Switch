@@ -1,18 +1,28 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import Link from "next/link";
-import { LiveCash } from "../../lib/LiveCash";
-import { SaverDemo } from "../../lib/SaverDemo";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import { LiveCash } from "../../lib/LiveCash";
+import { SaverDemo } from "../../lib/SaverDemo";
 import { ThemeToggle } from "../../lib/ThemeToggle";
 import "./landing.css";
+import { sharedState } from "./shared-state";
+import type { SharedScene } from "./scene-shared";
+import type { MoveScene } from "./scene-move";
 
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["300", "400", "500", "600"], variable: "--lp-font", display: "swap" });
 const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--lp-mono", display: "swap" });
 
+const EXPLORER = "https://stellar.expert/explorer/testnet/tx/";
+const V3: [string, string, string, boolean][] = [
+  ["Granted · 50 USDC", "0ac64669255800dd2b6a98d7bc1f9d80c6788496096c2421144ac6db3525a9bb", "", false],
+  ["Spent 20 USDC", "a2063adddc634cad64b3a6dfce499bdd509bf9869aa7be82b0aa9ead74638560", "", false],
+  ["Over limit · rejected #4", "cbb136af5814bb9230311bbff975f80ae014443e75abf53c4de895797c52f27e", "", true],
+  ["Revoked · rejected #2", "731ea1ded8a7de1cb6f5afd43dd0a971aa81aa2a896130bb56fdb50f7ada1fe1", "", true],
+];
 const Arrow = () => (<svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M4 9h10M10 5l4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>);
 const Mark = ({ s = 26 }: { s?: number }) => (
   <span className="l-mk" style={{ "--s": s + "px" } as React.CSSProperties} aria-hidden="true">
@@ -22,6 +32,46 @@ const Mark = ({ s = 26 }: { s?: number }) => (
 const Finger = () => (<svg viewBox="0 0 24 24" fill="none" stroke="var(--iris)" strokeWidth="1.3" strokeLinecap="round"><path d="M12 4a7 7 0 0 0-7 7v2" /><path d="M19 11a7 7 0 0 0-3-5.7" /><path d="M8.5 20c.8-1.8 1.5-4 1.5-7a2 2 0 1 1 4 0c0 1.5-.1 2.9-.4 4.2" /><path d="M12 13c0 3-.7 5.6-1.8 7.7M16.5 13.5c0 2-.3 4-.9 5.8M5 15c.2 1.2 0 2.4-.5 3.5" /></svg>);
 
 
+const HUES = [["#fff3b0", "#E9C22E", "#b8890f"], ["#ffd2b0", "#F2772F", "#b8470f"], ["#c9f2d9", "#3FB874", "#1f7f4c"], ["#f6cdf2", "#C564C4", "#8a2f89"]];
+/** Glossy "inflated candy" icons drawn in SVG, one per step, each in its own panel hue. */
+function Candy({ k }: { k: number }) {
+  const [a, b, c] = HUES[k], id = "cg" + k;
+  const body = [
+    <circle key="b" cx="50" cy="52" r="38" />, <circle key="b" cx="50" cy="52" r="38" />,
+    <rect key="b" x="14" y="16" width="72" height="72" rx="26" />,
+    <path key="b" d="M50 10 L84 23 V50 C84 71 69 85 50 92 C31 85 16 71 16 50 V23 Z" strokeLinejoin="round" strokeWidth="6" stroke={`url(#${id})`} />,
+  ][k];
+  const glyph = [
+    <path key="g" d="M50 32 V66 M34 52 L50 68 L66 52" />, <path key="g" d="M32 52 L46 66 L69 38" />,
+    <g key="g"><path d="M26 38 H70 M58 26 L74 38 L58 50" /><path d="M74 64 H30 M42 52 L26 64 L42 76" /></g>,
+    <path key="g" d="M33 52 L46 65 L68 38" />,
+  ][k];
+  return (
+    <svg viewBox="0 0 100 100" className="l-candy" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stopColor={a} /><stop offset="0.45" stopColor={b} /><stop offset="1" stopColor={c} /></linearGradient>
+        <filter id={id + "b"}><feGaussianBlur stdDeviation="2.2" /></filter>
+      </defs>
+      <g fill={`url(#${id})`}>{body}</g>
+      <g fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" opacity="0.95" style={{ filter: "drop-shadow(0 2px 1px rgba(0,0,0,.22))" }}>{glyph}</g>
+      <ellipse cx="34" cy="30" rx="17" ry="9" fill="#fff" opacity="0.55" filter={`url(#${id}b)`} transform="rotate(-28 34 30)" />
+    </svg>
+  );
+}
+const HW_STEPS: [string, string, string][] = [
+  ["Sign in", "Your face is the login.", "A passkey on your device. No seed phrase."],
+  ["Get your ID", "Get paid to a name.", "rahul@switch instead of a 56 letter address."],
+  ["Review", "See every amount first.", "Pools, amounts and limits, before you sign."],
+  ["Sign once", "One tap. Done.", "One transaction and a receipt you can open."],
+];
+const STEP_WORDS = ["Borrow", "Repay", "Move", "Verify"];
+const STEP_COPY = [
+  "Pool B lends the USDC you owe, as a flash loan.",
+  "That USDC clears Pool A in full.",
+  "Your XLM moves from Pool A to Pool B.",
+  "Every check passes, or everything reverts.",
+];
+
 export default function Landing() {
   const root = useRef<HTMLDivElement>(null);
 
@@ -30,7 +80,6 @@ export default function Landing() {
     document.documentElement.classList.add("lp-on");
     gsap.registerPlugin(ScrollTrigger);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const wide = matchMedia("(min-width: 901px)").matches; // the 3D card and the pinned hero need the room
     const q = <T extends Element>(s: string) => [...el.querySelectorAll<T>(s)];
     const one = <T extends Element>(s: string) => el.querySelector<T>(s)!;
 
@@ -62,6 +111,21 @@ export default function Landing() {
       const roll = () => q<HTMLElement>(".l-odo .col").forEach((c, i) => { c.style.transitionDelay = `${i * 0.09}s`; c.style.transform = `translateY(-${10 + +c.dataset.d!}em)`; });
       if (reduced) roll(); else ScrollTrigger.create({ trigger: "#l-nums", start: "top 80%", once: true, onEnter: roll });
 
+      // ----- savings calculator: plain arithmetic, nothing fetched -----
+      const dep = one<HTMLInputElement>("#l-dep"), ra = one<HTMLInputElement>("#l-ra"), rb = one<HTMLInputElement>("#l-rb");
+      const usd = (n: number) => "$" + Math.round(n).toLocaleString("en-US");
+      const depAt = (v: number) => { const n = 100 * Math.pow(1000, v / 100), step = n < 1000 ? 50 : n < 10000 ? 500 : 5000; return Math.round(n / step) * step; };
+      const calc = () => {
+        const D = depAt(+dep.value), a = +ra.value / 1000, b = +rb.value / 1000, costA = D * a, costB = D * b, saved = Math.max(0, costA - costB);
+        one("#l-depV").textContent = usd(D); one("#l-raV").textContent = (a * 100).toFixed(1) + "%"; one("#l-rbV").textContent = (b * 100).toFixed(1) + "%";
+        one("#l-saved").textContent = usd(saved); one("#l-costA").textContent = usd(costA); one("#l-costB").textContent = usd(costB);
+        one("#l-permonth").textContent = saved === 0 ? "No saving at these rates" : `${usd(saved / 12)} a month`;
+        const tot = costA || 1;
+        one<HTMLElement>("#l-barKeep").style.width = (costA ? Math.min(costB, costA) / tot * 100 : 0) + "%"; one<HTMLElement>("#l-barSave").style.width = (costA ? saved / tot * 100 : 0) + "%";
+        dep.style.setProperty("--f", dep.value + "%"); ra.style.setProperty("--f", ((+ra.value - 10) / 190) * 100 + "%"); rb.style.setProperty("--f", ((+rb.value - 10) / 190) * 100 + "%");
+      };
+      [dep, ra, rb].forEach((i) => i.addEventListener("input", calc)); calc();
+
       // ----- statement: every word sharpens out of a blur as you scroll -----
       {
         const st = one<HTMLElement>("#l-statement"); st.dataset.orig ??= st.innerHTML; const html = st.dataset.orig.replace(/<em>(.*?)<\/em>/g, "\u0001$1\u0002");
@@ -73,10 +137,17 @@ export default function Landing() {
       // ----- oracle list: one price feed lights up at a time -----
       { const w = q("#l-wlist span"); let i = 0; const id = setInterval(() => { w.forEach((x, j) => x.classList.toggle("on", j === i)); i = (i + 1) % w.length; }, 1300); cleanups.push(() => clearInterval(id)); }
 
-      if (!reduced) gsap.fromTo("#l-giant", { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, ease: "none", scrollTrigger: { trigger: "#l-giant", start: "top bottom", end: "bottom bottom", scrub: true } });
+      if (!reduced) {
+        gsap.from("#l-bento .l-bt", { opacity: 0, y: 40, scale: 0.96, stagger: 0.09, duration: 1, ease: "expo.out", scrollTrigger: { trigger: "#l-bento", start: "top 82%" } });
+        gsap.fromTo("#l-giant", { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, ease: "none", scrollTrigger: { trigger: "#l-giant", start: "top bottom", end: "bottom bottom", scrub: true } });
+      }
+
+      // ----- how it works: steps light up as each device passes the middle; devices tilt upright as they arrive -----
+      q(".l-panel").forEach((pn, i) => ScrollTrigger.create({ trigger: pn, start: "top 55%", end: "bottom 55%", onToggle: (s) => s.isActive && q(".l-step").forEach((x, j) => x.classList.toggle("on", i === j)) }));
+      if (!reduced) q(".l-device").forEach((d) => gsap.fromTo(d, { rotateX: 10, y: 60, scale: 0.94 }, { rotateX: 0, y: 0, scale: 1, ease: "none", scrollTrigger: { trigger: d, start: "top bottom", end: "center center", scrub: true } }));
 
       // ----- hero: the panel colour drifts lilac -> lemon -> peach -> sage -> rose as you scroll through the pinned hero -----
-      if (!reduced && wide) {
+      if (!reduced) {
         const hl = q<HTMLElement>(".l-hero .l-lyr");
         const ht = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".l-hero", start: "top top", end: "bottom bottom", scrub: true } });
         ht.to({}, { duration: 0.3 });
@@ -84,16 +155,234 @@ export default function Landing() {
         ht.to({}, { duration: 0.3 });
       }
 
+      // ----- engrave: the panel carries on from the hero's rose into sky, aqua and iris while the brief is written -----
+      if (!reduced) {
+        const el4 = q<HTMLElement>(".l-engrave .l-lyr");
+        gsap.set(el4[0], { opacity: 1 });
+        const et = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: ".l-engrave", start: "top top", end: "bottom bottom", scrub: true } });
+        et.to({}, { duration: 0.2 });
+        for (let i = 1; i < el4.length; i++) { et.to(el4[i], { opacity: 1, duration: 0.8 }, 0.2 + (i - 1) * 1); et.to(el4[i - 1], { opacity: 0, duration: 0.8 }, 0.2 + (i - 1) * 1); }
+        et.to({}, { duration: 0.2 });
+      }
+
+      // ----- pre-flight: checks run, the health gauge fills, the sign button charges, all driven by scroll -----
+      {
+        const rowsEl = q<HTMLElement>(".l-pr"), steps = q(".l-pre-steps span"), lyrs = q<HTMLElement>(".l-pre .l-lyr");
+        const arc = one<SVGPathElement>("#l-gArc"), dev = one<HTMLElement>("#l-preDev"), dotk = one<SVGCircleElement>("#l-gDot"), bef = one<SVGCircleElement>("#l-gBef");
+        const w2 = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+        const alen = arc.getTotalLength(), at = (f: number) => arc.getPointAtLength(f * alen);
+        const b0 = at(1.62 / 3); bef.setAttribute("cx", String(b0.x)); bef.setAttribute("cy", String(b0.y));
+        const spring = (x: number) => { const e = w2(x, 0, 1); return 1 - Math.pow(1 - e, 3) * Math.cos(e * 9) * (1 - e * 0.2); };
+        const render = (p: number) => {
+          rowsEl.forEach((r, i) => { const sc = w2(p, 0.03 + i * 0.1, 0.1 + i * 0.1), ok = sc >= 1; r.style.setProperty("--sc", String(sc)); r.classList.toggle("ok", ok); r.classList.toggle("spin", sc > 0 && !ok); });
+          const g = w2(p, 0.42, 0.72), hf = 1.62 + 0.38 * Math.min(1.04, spring(g)), shown = Math.min(2.02, hf);
+          one("#l-hf").textContent = Math.min(2, shown).toFixed(2); arc.style.strokeDashoffset = String(1 - hf / 3);
+          const pt = at(Math.min(1, hf / 3)); dotk.setAttribute("cx", String(pt.x)); dotk.setAttribute("cy", String(pt.y));
+          one("#l-hfNote").textContent = g > 0.98 ? "after 2.00 · estimate" : "before 1.62 · estimate";
+          const s = w2(p, 0.76, 0.92), done = p > 0.94, ew = dev.querySelector<HTMLElement>(".l-sign")!.clientWidth - 58;
+          one<HTMLElement>("#l-sKn").style.transform = `translateX(${(done ? 1 : s) * ew}px)`; one<HTMLElement>("#l-sFill").style.width = ((done ? 1 : s) * (ew + 52)) + "px";
+          one("#l-sign").classList.toggle("done", done); one("#l-sLabel").textContent = done ? "Signed · one transaction" : s > 0 ? "Keep going…" : "Slide to sign";
+          const idx = p < 0.4 ? 0 : p < 0.72 ? 1 : 2; steps.forEach((x, i) => x.classList.toggle("on", i === idx));
+          one("#l-preState").textContent = p < 0.4 ? "Checking…" : p < 0.74 ? "Estimating health" : done ? "Ready" : "Review and sign";
+          const a1 = w2(p, 0.3, 0.45), a2 = w2(p, 0.62, 0.77);
+          lyrs[0].style.opacity = String(1 - a1); lyrs[1].style.opacity = String(a1 - a2); lyrs[2].style.opacity = String(a2);
+          dev.style.transform = `perspective(1400px) rotateX(${(1 - w2(p, 0, 0.14)) * 9}deg) rotateY(${-5 + p * 8}deg) translateY(-50%)`;
+        };
+        if (reduced) { one<HTMLElement>(".l-pre").style.height = "auto"; one<HTMLElement>(".l-pre-card").style.position = "relative"; render(1); }
+        else { render(0); ScrollTrigger.create({ trigger: ".l-pre", start: "top top", end: "bottom bottom", onUpdate: (s) => render(s.progress) }); }
+      }
+
+      // ----- shared credit: grant, spend, hit the limit, revoke, driven by scroll -----
+      {
+        let shared: SharedScene | null = null;
+        const ban = one<HTMLElement>("#l-sxban"), logs = q("#l-sxlog .r"), stp = q(".l-sx-steps li"), box = one<HTMLElement>(".l-sx-card");
+        let gone = false, last = 0;
+        const render = (p: number) => {
+          last = p; shared?.set(p);
+          const s = sharedState(p);
+          box.classList.toggle("bad", s.declined || s.revoked);
+          const ok = p > 0.47 && p < 0.53;
+          ban.className = "l-sx-ban" + (s.declined || s.revoked ? " bad on" : ok ? " on" : "");
+          if (s.revoked) ban.textContent = "Revoked. Nothing can be spent.";
+          else if (s.declined) ban.textContent = "Declined. Over the limit.";
+          else if (ok) ban.textContent = "Paid 20 USDC.";
+          [0.14, 0.47, 0.57, 0.86].forEach((v, i) => logs[i].classList.toggle("on", p > v));
+          stp.forEach((x, i) => x.classList.toggle("on", i === s.step));
+        };
+        import("./scene-shared").then((m) => {
+          if (gone) return;
+          const css = getComputedStyle(el);
+          shared = m.initShared(box, one<HTMLCanvasElement>("#l-sxc"), { sans: css.getPropertyValue("--lp-font").trim() || "sans-serif", mono: css.getPropertyValue("--lp-mono").trim() || "monospace" }, reduced);
+          shared?.set(last);
+        });
+        cleanups.push(() => { gone = true; shared?.dispose(); shared = null; });
+        if (reduced) { one<HTMLElement>(".l-sx").style.height = "auto"; box.style.position = "relative"; render(0.5); }
+        else { render(0); ScrollTrigger.create({ trigger: ".l-sx", start: "top top", end: "bottom bottom", onUpdate: (s) => render(s.progress) }); }
+        // the cat keeps quiet here: the section explains itself, and the bubble would cover the card
+        ScrollTrigger.create({ trigger: ".l-sx", start: "top 60%", end: "bottom 40%", toggleClass: { targets: document.documentElement, className: "l-in-sx" } });
+        cleanups.push(() => document.documentElement.classList.remove("l-in-sx"));
+      }
+
+      // ----- how it works: one device, four screens, driven by scroll. Screens and words turn in 3D as you pass. -----
+      {
+        const scr = q(".l-hs"), tx = q(".l-hw-t > div"), dots = q(".l-hw-bar span"), rows2 = q(".l-hs.s2 .rw2"), lg = q<HTMLElement>(".l-hw .l-lyr"), dev = one<HTMLElement>("#l-hwd");
+        const orb = one<HTMLElement>("#l-hwOrb"), name = one("#l-hwName"), amt = one("#l-hwAmt");
+        const w2 = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+        let last = "";
+        const render = (p: number) => {
+          const s = Math.min(3, Math.floor(p * 4)), qq = p * 4 - s;
+          scr.forEach((x, i) => { x.classList.toggle("on", i === s); x.classList.toggle("past", i < s); });
+          tx.forEach((x, i) => { x.classList.toggle("on", i === s); x.classList.toggle("past", i < s); }); dots.forEach((x, i) => x.classList.toggle("on", i <= s));
+          one<HTMLElement>("#l-hwBar").style.transform = `scaleX(${p})`; one<HTMLElement>("#l-hwDot").style.left = `${p * 100}%`;
+          // 1. passkey: the finger is scanned, then the wallet is ready
+          one("#l-hwBtn").classList.toggle("press", s === 0 && qq > 0.3); one("#l-hwRing").classList.toggle("ok", s > 0 || qq > 0.5); one("#l-hwOk").classList.toggle("in", s > 0 || qq > 0.58);
+          // 2. the ID types itself, turns green, pops into a card, and money arrives at the name
+          const typed = "rahul".slice(0, Math.round(w2(s === 1 ? qq : s > 1 ? 1 : 0, 0.04, 0.42) * 5));
+          if (typed !== last) { name.textContent = typed; last = typed; }
+          const ok = s > 1 || (s === 1 && qq > 0.46);
+          one("#l-hwAvail").classList.toggle("in", ok); one("#l-hwPill").classList.toggle("pop", s > 1 || (s === 1 && qq > 0.56)); one("#l-hwPay").classList.toggle("in", s > 1 || (s === 1 && qq > 0.74));
+          // 3. every row of the move lands with a tick
+          rows2.forEach((r, i) => r.classList.toggle("in", s > 2 || (s === 2 && qq > 0.08 + i * 0.16)));
+          // 4. the signature ring fills, bursts, and the receipt counts up
+          const sg = s === 3 ? w2(qq, 0.04, 0.4) : 0, done = s === 3 && qq > 0.42;
+          one<SVGCircleElement>("#l-hwSr").style.strokeDashoffset = String(1 - sg); one("#l-hwSgn").classList.toggle("done", done);
+          one("#l-hwSl").textContent = done ? "Signed" : sg > 0 ? "Signing…" : "Sign once"; one("#l-hwRc").classList.toggle("in", done);
+          amt.textContent = (100.1 * (s === 3 ? w2(qq, 0.45, 0.8) : 0)).toFixed(2);
+          const a1 = w2(p, 0.22, 0.32), a2 = w2(p, 0.68, 0.78); lg[0].style.opacity = String(1 - a1); lg[1].style.opacity = String(a1 - a2); lg[2].style.opacity = String(a2);
+          dev.style.transform = `perspective(1400px) rotateX(${(1 - w2(p, 0, 0.08)) * 10}deg) rotateY(${-7 + p * 14}deg) translateY(calc(-50% + ${Math.sin(p * Math.PI * 4) * 6}px))`;
+          orb.style.transform = `translate(${-20 + p * 40}vw, ${Math.sin(p * Math.PI * 2) * 8}vh) scale(${0.9 + Math.sin(p * Math.PI * 4) * 0.12})`;
+          orb.dataset.s = String(s);
+        };
+        if (reduced) { one<HTMLElement>(".l-hw").style.height = "auto"; one<HTMLElement>(".l-hw-card").style.position = "relative"; render(0.95); }
+        else { render(0); ScrollTrigger.create({ trigger: ".l-hw", start: "top top", end: "bottom bottom", onUpdate: (st) => render(st.progress) }); }
+      }
+
+      // ----- one transaction, four steps, scrubbed by scroll -----
+      if (!reduced) {
+        const S = { aDebt: 100.1006, aColl: 3000, bDebt: 0, bColl: 0, borrow: 0, repay: 0, out: 0, inn: 0 };
+        let move: MoveScene | null = null, dead = false;
+        const moveState = () => ({ t: now, borrow: S.borrow, repay: S.repay, out: S.out, inn: S.inn, aDebt: S.aDebt / 100.1006, aColl: S.aColl / 3000, bDebt: S.bDebt / 100.1006, bColl: S.bColl / 3000 });
+        let now = 0;
+        import("./scene-move").then((m) => {
+          if (dead) return;
+          const css = getComputedStyle(el);
+          move = m.initMove(one<HTMLElement>("#l-mvc"), one<HTMLCanvasElement>("#l-mvc"), { sans: css.getPropertyValue("--lp-font").trim() || "sans-serif", mono: css.getPropertyValue("--lp-mono").trim() || "monospace" });
+          move?.set(moveState());
+        });
+        cleanups.push(() => { dead = true; move?.dispose(); move = null; });
+        ScrollTrigger.create({ trigger: ".l-mig", start: "top 40%", end: "bottom 60%", toggleClass: { targets: document.documentElement, className: "l-in-mig" } });
+        cleanups.push(() => document.documentElement.classList.remove("l-in-mig"));
+        const f = (n: number, p = 2) => n.toLocaleString("en-US", { minimumFractionDigits: p, maximumFractionDigits: p });
+        const cache = new Map<string, string>(); const ids = new Map<string, HTMLElement>();
+        const gx = (id: string) => { let n = ids.get(id); if (!n) { n = one<HTMLElement>(id); ids.set(id, n); } return n; };
+        const txt = (id: string, v: string) => { if (cache.get("t" + id) !== v) { cache.set("t" + id, v); gx(id).textContent = v; } };
+        const sty = (id: string, v: string) => { if (cache.get("s" + id) !== v) { cache.set("s" + id, v); gx(id).style.transform = v; } };
+        const pop = (id: string, v: number) => { const c = v > 0 && v < 1 ? "var(--iris)" : ""; if (cache.get("c" + id) !== c) { cache.set("c" + id, c); gx(id).style.color = c; } };
+        const paint = () => {
+          txt("#l-aDebt", f(S.aDebt)); txt("#l-aColl", f(S.aColl, 0)); txt("#l-bDebt", f(S.bDebt)); txt("#l-bColl", f(S.bColl, 0));
+          sty("#l-aDebtM", `scaleX(${(S.aDebt / 100.1006).toFixed(3)})`); sty("#l-aCollM", `scaleX(${(S.aColl / 3000).toFixed(3)})`);
+          sty("#l-bDebtM", `scaleX(${(S.bDebt / 100.1006).toFixed(3)})`); sty("#l-bCollM", `scaleX(${(S.bColl / 3000).toFixed(3)})`);
+          pop("#l-aDebt", S.aDebt / 100.1006); pop("#l-aColl", S.aColl / 3000); pop("#l-bDebt", S.bDebt / 100.1006); pop("#l-bColl", S.bColl / 3000);
+          move?.set(moveState());
+        };
+        paint();
+        const caps = q("#l-mig .l-cap"), A = one("#l-poolA"), B = one("#l-poolB"), brk = one("#l-bracket"), st = q("#l-st4 span");
+        const sw = q<HTMLElement>("#l-mig .l-sw"), lyr = q<HTMLElement>("#l-mig .l-lyr"), slot = one<HTMLElement>("#l-slot");
+        let swWidths = sw.map((w) => w.offsetWidth);
+        const measureSlot = () => { swWidths = sw.map((w) => w.offsetWidth); };
+        const syncSlot = (t: number) => {
+          if (!swWidths.length) return;
+          let w = swWidths[0];
+          for (let i = 0; i < swWidths.length - 1; i++) {
+            const start = i + 0.78, end = i + 1.18;
+            if (t >= end) { w = swWidths[i + 1]; }
+            else if (t > start) {
+              const p = (t - start) / (end - start);
+              const ease = p * p * (3 - 2 * p);
+              w = swWidths[i] + (swWidths[i + 1] - swWidths[i]) * ease;
+              break;
+            } else {
+              break;
+            }
+          }
+          slot.style.width = `${w.toFixed(1)}px`;
+        };
+        measureSlot(); syncSlot(0);
+        gsap.set(caps[0], { autoAlpha: 1 }); gsap.set(sw[0], { autoAlpha: 1 }); gsap.set(lyr[0], { opacity: 1 });
+        const hot = (a: boolean, b: boolean) => { A.classList.toggle("hot", a); B.classList.toggle("hot", b); };
+        const tl = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: { trigger: "#l-mig", start: "top top", end: "bottom bottom", scrub: true } });
+        caps.forEach((c, i) => {
+          if (i > 0) tl.fromTo(c, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.22 }, i + 0.04);
+          if (i < caps.length - 1) tl.to(c, { autoAlpha: 0, y: -20, duration: 0.2 }, i + 0.78);
+        });
+        sw.forEach((w, i) => {
+          if (i > 0) { tl.fromTo(w, { autoAlpha: 0, yPercent: 32, scale: 0.96 }, { autoAlpha: 1, yPercent: 0, scale: 1, duration: 0.26 }, i + 0.03); tl.fromTo(w.querySelector(".ic"), { scale: 0.7, rotate: -14 }, { scale: 1, rotate: 0, duration: 0.28 }, i + 0.09); }
+          if (i < sw.length - 1) { tl.to(w, { autoAlpha: 0, yPercent: -16, duration: 0.2 }, i + 0.78); tl.to(lyr[i], { opacity: 0, duration: 0.38 }, i + 0.81); tl.to(lyr[i + 1], { opacity: 1, duration: 0.38 }, i + 0.81); }
+        });
+        tl.fromTo(brk, { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.3 }, 0.02);
+        tl.to(S, { borrow: 1, duration: 0.85 }, 0.1);
+        tl.to(S, { repay: 1, duration: 0.85 }, 1.1);
+        tl.to(S, { aDebt: 0, duration: 0.7 }, 1.35);
+        tl.to(S, { out: 1, duration: 0.8 }, 2.05);
+        tl.to(S, { aColl: 0, duration: 0.7 }, 2.2);
+        tl.to(S, { inn: 1, duration: 0.8 }, 2.4);
+        tl.to(S, { bColl: 3000, duration: 0.7 }, 2.7);
+        tl.to(S, { bDebt: 100.1006, duration: 0.45 }, 3.0);
+        tl.fromTo(".l-stat", { opacity: 0.3, y: 8 }, { opacity: 1, y: 0, duration: 0.22, stagger: 0.14 }, 3.15);
+        tl.fromTo("#l-flash", { opacity: 0 }, { opacity: 0.32, duration: 0.14 }, 3.85).to("#l-flash", { opacity: 0, duration: 0.22 }, 4.0);
+        tl.to({}, { duration: 0.3 }, 4.35);
+        const total = 4.65;
+        const phases: [boolean, boolean][] = [[false, true], [true, false], [true, true], [false, true]];
+        tl.eventCallback("onUpdate", () => {
+          const t = tl.time(), idx = t >= 3 ? 3 : t >= 2 ? 2 : t >= 1 ? 1 : 0, ph = phases[idx];
+          now = t; paint();
+          syncSlot(t);
+          hot(ph[0], ph[1]);
+          st.forEach((s, i) => s.classList.toggle("on", i === idx));
+          { const act = st[idx] as HTMLElement, fr = Math.min(1, Math.max(0, idx === 3 ? (t - 3) / 0.8 : t - idx)), px = act.offsetLeft + fr * act.offsetWidth;
+            one<HTMLElement>("#l-st4Bar").style.width = px + "px"; one<HTMLElement>("#l-st4Dot").style.transform = `translate(${px - 5}px, -50%)`;
+            const pl = one<HTMLElement>("#l-st4Pill"); pl.style.left = act.offsetLeft - 11 + "px"; pl.style.width = act.offsetWidth + 22 + "px"; }
+          { const aOpen = S.aDebt > 0.01 || S.aColl > 1, bOpen = S.bDebt > 0.01 || S.bColl > 1;
+            txt("#l-aHf", aOpen ? "1.62" : "none"); txt("#l-bHf", S.bDebt > 50 && S.bColl > 1500 ? "2.00" : "none");
+            txt("#l-aSt", aOpen ? (S.aDebt < 100 ? "Closing" : "Position open") : "Closed"); txt("#l-bSt", bOpen ? (S.bDebt > 99.9 && S.bColl > 2999 ? "Position open" : "Opening") : "Empty");
+            one("#l-poolA").classList.toggle("done", !aOpen); one("#l-poolB").classList.toggle("done", S.bDebt > 99.9 && S.bColl > 2999); }
+          const sealed = t > 3.8; brk.classList.toggle("sealed", sealed);
+          txt("#l-brLabel", sealed ? "Sealed · all checks passed" : "One transaction");
+        });
+        const onResizeSlot = () => { measureSlot(); syncSlot(tl.time()); };
+        window.addEventListener("resize", onResizeSlot);
+        cleanups.push(() => window.removeEventListener("resize", onResizeSlot));
+        document.fonts?.ready.then(() => { if (!gone) { measureSlot(); syncSlot(tl.time()); } });
+      } else {
+        one<HTMLElement>("#l-mig").style.display = "none"; // the scroll-scrubbed sequence is motion only: How it works says the same in text
+      }
+
       // ----- iOS Notification Center deck sink: outgoing page sinks back into depth as the next page crosses over it -----
       if (!reduced) {
-        if (wide) gsap.fromTo(".l-hero-card",
-          { scale: 1, yPercent: 0, opacity: 1 },
-          { scale: 0.88, yPercent: 24, opacity: 0.14, ease: "none", immediateRender: false, scrollTrigger: { trigger: ".l-hero", start: "bottom bottom", end: "bottom top", scrub: true } }
-        );
+        [
+          [".l-hero", ".l-hero-card"],
+          [".l-engrave", ".l-engrave-card"],
+          [".l-sx", ".l-sx-card"],
+          [".l-mig", ".l-mig-card"],
+          [".l-hw", ".l-hw-card"],
+          [".l-pre", ".l-pre-card"],
+        ].forEach(([sec, card], idx) => {
+          if (idx > 0) {
+            gsap.fromTo(card,
+              { scale: 0.955, yPercent: 2.5 },
+              { scale: 1, yPercent: 0, ease: "none", scrollTrigger: { trigger: sec, start: "top bottom", end: "top top", scrub: true } }
+            );
+          }
+          gsap.fromTo(card,
+            { scale: 1, yPercent: 0, opacity: 1 },
+            { scale: 0.88, yPercent: 24, opacity: 0.14, ease: "none", immediateRender: false, scrollTrigger: { trigger: sec, start: "bottom bottom", end: "bottom top", scrub: true } }
+          );
+        });
         [
           ["#l-checks", "#l-checks > .l-wrap"],
           [".l-statement", ".l-statement > .l-wrap"],
-          ["#l-cash", "#l-cash > .l-wrap"],
+          ["#l-savings", "#l-savings > .l-wrap"],
+          ["#l-more", "#l-more > .l-wrap"],
         ].forEach(([sec, inner]) => {
           gsap.fromTo(inner,
             { scale: 1, y: 0, opacity: 1 },
@@ -107,19 +396,12 @@ export default function Landing() {
       }
     }, el);
 
-    // ----- the 3D card (loaded on demand) -----
+    // ----- the 3D coin (loaded on demand) -----
     let disposeScene: (() => void) | null = null, gone = false;
-    // The demo starts in the middle (l-flat) and makes room when the card is ready. It stays there with no card: a narrow
-    // window, no WebGL, a slow download, or a demo that somebody already started.
-    const opened = performance.now();
-    if (wide) import("./scene").then((m) => {
-      if (gone || performance.now() - opened > 5000 || !el.querySelector('.sd[data-stage="idle"]')) return;
-      disposeScene = m.initScene(el, one<HTMLCanvasElement>("#l-stage"))?.dispose ?? null;
-      if (disposeScene) el.classList.remove("l-flat");
-    }).catch(() => {});
+    import("./scene").then((m) => { if (!gone) disposeScene = m.initScene(el, one<HTMLCanvasElement>("#l-stage"))?.dispose ?? null; });
 
     return () => {
-      gone = true; disposeScene?.(); el.classList.add("l-flat");
+      gone = true; disposeScene?.();
       cleanups.forEach((c) => c());
       ctx.revert(); ScrollTrigger.getAll().forEach((s) => s.kill());
       removeEventListener("scroll", onScroll);
@@ -130,12 +412,12 @@ export default function Landing() {
   }, []);
 
   return (
-    <div ref={root} className={`lp l-flat ${sans.variable} ${mono.variable}`}>
+    <div ref={root} className={`lp ${sans.variable} ${mono.variable}`}>
       <canvas id="l-stage" aria-hidden="true" />
 
       <div className="l-nav" id="l-nav"><div className="l-wrap"><div className="l-nav-in">
         <Link className="l-logo" href="/"><Mark />SWITCH</Link>
-        <nav className="l-links"><Link href="/try">Try it</Link><Link href="/leave">Can you leave?</Link><Link href="/offer">Make an offer</Link><Link href="/proof">Proof</Link></nav>
+        <nav className="l-links"><a href="#l-leave">Leave a pool</a><a href="#l-migrate">Move a loan</a><a href="#l-more">Features</a><a href="#l-how">How it works</a><Link href="/proof">Proof</Link></nav>
         <div className="l-actions"><ThemeToggle variant="lp" /><Link className="l-btn l-dark" href="/login">Launch app</Link></div>
       </div></div></div>
 
@@ -144,58 +426,283 @@ export default function Landing() {
           {[0, 1, 2, 3].map((i) => <div key={i} className={`l-lyr s${i}`} />)}
           <div className="l-hero-copy">
             <div className="l-badge l-mono"><b />Blend V2 on Stellar · live on Testnet</div>
-            <h1 className="l-h1 l-rv">The pool can&apos;t pay.<br /><span className="l-soft">Leave anyway.</span></h1>
-            <p className="l-lede l-rv">Your savings are lent out and the pool does not have the cash to pay you. SWITCH hands them to someone who wants to save. They pay you, the pool pays nothing.</p>
-            <div className="l-rv"><SaverDemo /></div>
+            <h1 className="l-h1 l-rv">Borrow once.<br /><span className="l-soft">Do everything with it.</span></h1>
+            <p className="l-lede l-rv">One app for your money on Blend: move a loan, pay anyone, share credit, run payroll, and leave a pool that has no cash.</p>
+            <div className="l-ctas l-rv">
+              <Link className="l-btn l-dark l-big" href="/login">Launch app <span className="l-dot"><Arrow /></span></Link>
+              <a className="l-link" href="#l-leave">Try it, no wallet</a>
+            </div>
           </div>
           <div className="l-hint l-mono">Scroll<i /></div>
         </div>
       </section>
 
-      <section className="l-sec" id="l-cash"><div className="l-wrap">
-        <div className="l-split"><div className="l-hglass"><div className="l-eyebrow l-mono">Why it matters</div><h2 className="l-h2 l-rv">Your savings<br /><span className="l-soft">are lent out.</span></h2></div>
-          <p>A pool or vault can only pay you with the cash it still has. When that runs out, you wait. <Link href="/leave">Check whether you could leave today</Link>.</p></div>
+      <section className="l-sec" id="l-leave"><div className="l-wrap">
+        <div className="l-split"><div className="l-hglass"><div className="l-eyebrow l-mono">New · leave a pool</div><h2 className="l-h2 l-rv">The pool can&apos;t pay?<br /><span className="l-soft">Leave anyway.</span></h2></div>
+          <p>A pool lends your savings out, so it can run short of cash. SWITCH hands them to someone who wants to save. They pay you, the pool pays nothing. Try it here, no wallet needed.</p></div>
         <div className="l-fee">
-          <div className="l-fee-in" style={{ display: "grid", gap: 18, alignContent: "start" }}><h3>One offer. Any buyer.</h3>
-            <p><b>You sign.</b> What you hold, and the most you would give up. It names no buyer and costs nothing.</p>
-            <p><b>The discount rises from zero.</b> The first buyer who finds it worth it takes it.</p>
-            <p><b>You trade places.</b> Their money goes to you and your savings go to them, in one transaction.</p>
-            <p><b>Who buys?</b> Someone who was going to save there anyway. They get the same savings for less. At 1% off, 10,000 USDC of savings costs 9,900. That is 77 days of interest at the main Blend pool&apos;s rate on Dec 30, on day one.</p>
-            <p><Link href="/offer">Make an offer on Testnet</Link></p>
+          <div className="l-fee-in" style={{ display: "grid", gap: 18, alignContent: "start", justifyItems: "start" }}>
+            <SaverDemo />
+            <p><Link href="/offer" style={{ textDecoration: "underline" }}>Make an offer</Link> with your own wallet, or see <Link href="/leave" style={{ textDecoration: "underline" }}>what the big pools could pay today</Link>.</p>
           </div>
           <LiveCash />
         </div>
-        <div className="l-nums" id="l-nums" style={{ marginTop: 72 }}>
-          <div className="l-n"><div className="v" data-to="1"><small>tx</small></div><p>The money and the savings change hands together.</p></div>
-          <div className="l-n"><div className="v" data-to="0"><small>USDC</small></div><p>That is what the pool has to pay.</p></div>
-          <div className="l-n"><div className="v" data-to="0"><small>admins</small></div><p>Nobody else can change your offer or hold your money.</p></div>
-          <div className="l-n"><div className="v" data-to="9"><small>tests</small></div><p>For this swap, on the real Blend V2 pool code.</p></div>
-        </div>
       </div></section>
+
+      <section className="l-engrave" id="l-engrave">
+        <div className="l-engrave-card l-grain">
+          {[0, 1, 2, 3].map((i) => <div key={i} className={`l-lyr e${i}`} />)}
+          <div className="l-engrave-copy">
+            <h2 className="l-h2 l-rv">Read the position.<br /><span className="l-soft">Seal the move.</span></h2>
+            <p className="l-rv">SWITCH reads your loan, checks the new pool and writes one exact move. You sign it once.</p>
+            <div className="l-brief l-rv">
+              <div className="l-mono">Your move</div>
+              <div className="l-q" id="l-q" />
+              <div className="l-chips" id="l-chips"><span className="l-chip">REPAY 100.10 USDC</span><span className="l-chip">MOVE 3000 XLM</span><span className="l-chip">HEALTH ≥ 1.10</span><span className="l-chip soft">LEFT BEHIND 0</span></div>
+            </div>
+          </div>
+          <div className="l-prog l-mono"><i><b id="l-progBar" /></i><span id="l-progLabel">Reading your position</span></div>
+        </div>
+      </section>
+
+      <section className="l-sx" id="l-shared">
+        <div className="l-sx-card">
+          <canvas id="l-sxc" role="img" aria-label="A 50 USDC shared credit card: spent from, stopped at its limit, then revoked" />
+          <div className="l-sx-copy">
+            <div className="l-eyebrow l-mono">Shared credit</div>
+            <h2 className="l-h2">Share your credit.<br /><em>Keep the limit.</em></h2>
+            <ol className="l-sx-steps">
+              <li className="on"><b>1</b><span>Grant<small>50 USDC, for 24 hours.</small></span></li>
+              <li><b>2</b><span>Spend<small>One signature. No collateral of their own.</small></span></li>
+              <li><b>3</b><span>Limit holds<small>The contract refuses anything over 50.</small></span></li>
+              <li><b>4</b><span>Revoke<small>One tap and the line is gone.</small></span></li>
+            </ol>
+            <div className="l-sx-log" id="l-sxlog">
+              {V3.map(([what, hash, , bad]) => (
+                <a className={bad ? "r bad" : "r"} key={hash} href={EXPLORER + hash} target="_blank" rel="noreferrer"><i />{what}<span>{hash.slice(0, 8)}… ↗</span></a>
+              ))}
+            </div>
+          </div>
+          <div className="l-sx-ban" id="l-sxban" aria-live="polite" />
+        </div>
+      </section>
+
+      <section className="l-mig" id="l-mig">
+        <div id="l-migrate" style={{ position: "absolute", top: 0 }} />
+        <div className="l-mig-card">
+         <div className="l-vpanel l-grain">
+          {[0, 1, 2, 3].map((i) => <div key={i} className={`l-lyr s${i}`} />)}
+          <h2 className="l-vh"><span className="l-slot" id="l-slot">{STEP_WORDS.map((w, i) => <span key={w} className="l-sw"><span className="ic"><Candy k={i} /></span>{w}</span>)}</span><span className="l-vh-rest">in one transaction.</span></h2>
+          {STEP_COPY.map((p, i) => <div key={i} className="l-cap"><div className="l-eyebrow l-mono">Step {i + 1} of 4</div><p>{p}</p></div>)}
+          <div className="l-stage">
+            <div className="l-bracket" id="l-bracket"><i /><span className="l-mono" id="l-brLabel">One transaction</span></div>
+            <canvas id="l-mvc" role="img" aria-label="USDC flies from Pool B through the router to repay Pool A, then the XLM collateral moves across to Pool B" />
+            <div className="l-pool a" id="l-poolA"><i className="edge" aria-hidden="true" />
+              <div className="ph"><span className="av">A</span><h4>Pool A</h4><span className="role l-mono">source</span></div>
+              <div className="l-mono lab">Debt</div><div className="v"><span id="l-aDebt">100.10</span><small>USDC</small></div><div className="m"><i id="l-aDebtM" className="m-debt" style={{ width: "100%" }} /></div>
+              <div className="l-mono lab">Collateral</div><div className="v"><span id="l-aColl">3,000</span><small>XLM</small></div><div className="m"><i id="l-aCollM" className="m-coll" style={{ width: "100%" }} /></div>
+              <div className="pf"><div className="hf"><span className="l-mono">Health</span><b id="l-aHf">1.62</b></div><div className="stt"><i className="d" /><span id="l-aSt">Position open</span></div></div></div>
+            <div className="l-pool b" id="l-poolB"><i className="edge" aria-hidden="true" />
+              <div className="ph"><span className="av">B</span><h4>Pool B</h4><span className="role l-mono">destination</span></div>
+              <div className="l-mono lab">Debt</div><div className="v"><span id="l-bDebt">0.00</span><small>USDC</small></div><div className="m"><i id="l-bDebtM" className="m-debt" style={{ width: "100%", transform: "scaleX(0)" }} /></div>
+              <div className="l-mono lab">Collateral</div><div className="v"><span id="l-bColl">0</span><small>XLM</small></div><div className="m"><i id="l-bCollM" className="m-coll" style={{ width: "100%", transform: "scaleX(0)" }} /></div>
+              <div className="pf"><div className="hf"><span className="l-mono">Health</span><b id="l-bHf">none</b></div><div className="stt"><i className="d" /><span id="l-bSt">Empty</span></div></div></div>
+          </div>
+         </div>
+         <div className="l-strip">
+          <svg className="l-notch" viewBox="0 0 1440 62" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62 H1062 C1092 62 1098 54 1116 34 C1138 9 1146 1 1178 1 H1440 V62 Z" /></svg>
+          <div className="l-shint l-mono">↓ Keep scrolling</div>
+          <div className="l-strip-in">
+            <div className="l-strip-t">Nothing left<br />behind.</div>
+            <div className="l-st4 l-mono" id="l-st4"><i><b id="l-st4Bar" /></i><div className="l-st4-pill" id="l-st4Pill" /><div className="l-st4-dot" id="l-st4Dot" /><span className="on">Borrow</span><span>Repay</span><span>Move</span><span>Verify</span></div>
+            <div className="l-stats">
+              <div className="l-stat"><b>0</b><span>Source debt left</span></div>
+              <div className="l-stat"><b>0</b><span>Router balance</span></div>
+              <div className="l-stat"><b>≥1.10</b><span>Health you chose</span></div>
+            </div>
+          </div>
+         </div>
+         <div className="l-flash" id="l-flash" />
+        </div>
+      </section>
+
+
+
+      <section className="l-hw" id="l-how">
+        <div className="l-hw-card l-grain">
+          <div className="l-lyr e1" /><div className="l-lyr s0" /><div className="l-lyr s1" />
+          <div className="l-hw-orb" id="l-hwOrb" aria-hidden="true" />
+          <div className="l-hw-copy">
+            <div className="l-eyebrow l-mono">How it works</div>
+            <div className="l-hw-t">
+              {HW_STEPS.map(([k, h, p], i) => (
+                <div key={k} className={i === 0 ? "on" : ""}>
+                  <div className="k l-mono">0{i + 1} · {k}</div>
+                  <h3>{h.split(" ").map((w, j) => <Fragment key={j}><span className="hw-w" style={{ "--i": j } as React.CSSProperties}>{w}</span>{" "}</Fragment>)}</h3>
+                  <p>{p}</p>
+                </div>
+              ))}
+            </div>
+            <div className="l-hw-bar l-mono"><i><b id="l-hwBar" /><u id="l-hwDot" /></i>{HW_STEPS.map(([k], i) => <span key={k} className={i === 0 ? "on" : ""}>0{i + 1}</span>)}</div>
+          </div>
+          <div className="l-hwd" id="l-hwd">
+            <div className="wb"><i /><i /><i /><span className="l-mono">switch · Testnet</span></div>
+            <div className="ws">
+              <div className="l-hs s1 on">
+                <div className="ring" id="l-hwRing"><Finger /><i className="scan" /><i className="wave" /><i className="wave w2" /></div>
+                <h4>Sign in with a passkey</h4>
+                <div className="btn" id="l-hwBtn">Use Face ID</div>
+                <div className="chipok l-mono" id="l-hwOk">✓ Wallet ready · no seed phrase</div>
+              </div>
+              <div className="l-hs s4">
+                <div className="l-mono tp2">Your SWITCH ID</div>
+                <div className="idf"><span id="l-hwName" /><i className="caret" /><b>@switch</b></div>
+                <div className="avail l-mono" id="l-hwAvail">✓ available</div>
+                <div className="idpill" id="l-hwPill"><span className="av">R</span><span><b>rahul@switch</b><small>Rahul Sharma</small></span>
+                  {[0, 1, 2, 3, 4, 5, 6, 7].map((j) => <i key={j} className="spark" style={{ "--a": `${j * 45}deg` } as React.CSSProperties} />)}</div>
+                <div className="pay l-mono" id="l-hwPay"><span>+20.00 USDC</span> from priya@switch</div>
+              </div>
+              <div className="l-hs s2">
+                <div className="l-mono tp2">Review · needs your signature</div>
+                <h4>Pool A → Pool B</h4>
+                {[["Repay on A", "100.10 USDC"], ["Move collateral", "3000 XLM"], ["Minimum health", "≥ 1.10"], ["Expires", "10 min"]].map(([a, b]) => <div className="rw2" key={a}><span><svg viewBox="0 0 16 16" className="tk" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" pathLength="1" /></svg>{a}</span><b className="l-mono">{b}</b></div>)}
+              </div>
+              <div className="l-hs s3">
+                <div className="l-mono tp2">Receipt</div>
+                <div className="sgn" id="l-hwSgn"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" className="r0" /><circle cx="20" cy="20" r="16" className="r1" id="l-hwSr" pathLength="1" /></svg><span id="l-hwSl">Sign once</span>
+                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((j) => <i key={j} className="spark" style={{ "--a": `${j * 36}deg` } as React.CSSProperties} />)}</div>
+                <div className="rc" id="l-hwRc"><div className="big"><span id="l-hwAmt">0.00</span><small> USDC</small></div><div className="sub">Your loan is on Pool B now · health 2.00</div>
+                  <div className="rw2"><span>Left on Pool A</span><b className="l-mono">0</b></div><div className="rw2"><span>Held by SWITCH</span><b className="l-mono">0</b></div>
+                  <div className="ex l-mono">View on Explorer ↗</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className="l-sec" id="l-checks"><div className="l-wrap">
-        <div className="l-hglass" style={{ marginBottom: 72 }}><div className="l-eyebrow l-mono">On chain checks</div><h2 className="l-h2 l-rv">Three rules.<br /><span className="l-soft">Enforced in the contract.</span></h2></div>
+        <div className="l-hglass" style={{ marginBottom: 72 }}><div className="l-eyebrow l-mono">On-chain checks</div><h2 className="l-h2 l-rv">Three rules.<br /><span className="l-soft">Enforced in the contract.</span></h2></div>
         <div className="l-gcards">
-          <div className="l-gcard"><div className="inner" /><div className="l-gvis"><div className="l-fp"><Finger /><i className="scan" /></div></div><div className="k l-mono">01 · Your signature</div><h3>Only your exact offer.</h3><p>You sign what you hold and the least you accept. Nobody can change it, and you can cancel it.</p></div>
-          <div className="l-gcard"><div className="inner" /><div className="l-gvis"><div className="l-wlist" id="l-wlist"><span>First minute <i>200 USDC</i></span><span>Halfway <i>198 USDC</i></span><span>At the end <i>196 USDC</i></span></div></div><div className="k l-mono">02 · Your lowest price</div><h3>Never below it.</h3><p>With a 2% limit, 200 USDC never sells for less than 196. The first buyer who likes the price takes it.</p></div>
-          <div className="l-gcard"><div className="inner" /><div className="l-gvis"><div className="l-zero"><span>Paid by the pool <i>0</i></span><span>Held by SWITCH <i>0</i></span><span>Admins <i>0</i></span></div></div><div className="k l-mono">03 · All or nothing</div><h3>One transaction, or none.</h3><p>If any part fails, everything undoes and your savings stay where they were.</p></div>
+          <div className="l-gcard"><div className="inner" /><div className="l-gvis"><div className="l-fp"><Finger /><i className="scan" /></div></div><div className="k l-mono">01 · Your signature</div><h3>Only you can start it.</h3><p>It needs your own signature. Nobody else can move your loan.</p></div>
+          <div className="l-gcard"><div className="inner" /><div className="l-gvis"><div className="l-wlist" id="l-wlist"><span>XLM price <i>12 S</i></span><span>USDC price <i>12 S</i></span><span>Reference oracle <i>40 S</i></span></div></div><div className="k l-mono">02 · Fresh prices</div><h3>No stale oracle, ever.</h3><p>Old or missing prices stop the move before it starts.</p></div>
+          <div className="l-gcard"><div className="inner" /><div className="l-gvis"><div className="l-zero"><span>Source debt <i>0</i></span><span>Router balance <i>0</i></span><span>Receiver balance <i>0</i></span></div></div><div className="k l-mono">03 · Nothing left behind</div><h3>Zero, or it reverts.</h3><p>The old pool ends at zero and SWITCH holds nothing. Otherwise it all undoes.</p></div>
         </div>
       </div></section>
 
-      <section className="l-statement"><div className="l-wrap"><p id="l-statement">You should be able to leave when <em>you want to</em>, and not when the pool can afford it: in one step, with nothing left to trust but the contract.</p><span className="sig l-mono">SWITCH · Stellar Testnet · unaudited</span></div></section>
+      <section className="l-statement"><div className="l-wrap"><p id="l-statement">Your loan should move as easily as <em>your money</em> does: in one step, with the checks built in, and nothing left to trust but the contract.</p><span className="sig l-mono">SWITCH · Stellar Testnet · unaudited</span></div></section>
+
+      <section className="l-sec" id="l-savings" style={{ paddingTop: 40 }}><div className="l-wrap">
+        <div className="l-split"><div className="l-hglass"><div className="l-eyebrow l-mono">Why move</div><h2 className="l-h2 l-rv">What could a move<br /><span className="l-soft">save you?</span></h2></div>
+          <p>Pools charge different rates. Slide to see what a lower one saves you in a year.</p></div>
+        <div className="l-nums" id="l-nums">
+          <div className="l-n"><div className="v" data-to="1"><small>tx</small></div><p>One signature moves debt and collateral together.</p></div>
+          <div className="l-n"><div className="v" data-to="0"><small>USDC</small></div><p>No cash needed first. A flash loan covers it.</p></div>
+          <div className="l-n"><div className="v" data-to="3"><small>checks</small></div><p>Any failed check undoes the whole move.</p></div>
+          <div className="l-n"><div className="v" data-to="77"><small>tests</small></div><p>Contract tests, on the real Blend V2 pool code.</p></div>
+        </div>
+        <div className="l-fee">
+          <div className="l-fee-in"><h3>Your loan.</h3>
+            <div className="l-ctl"><div className="lab"><span className="l-mono" style={{ color: "var(--faint)" }}>Debt moved</span><b id="l-depV">$1,000</b></div><input id="l-dep" type="range" min="0" max="100" defaultValue="33" aria-label="Debt moved" /></div>
+            <div className="l-ctl"><div className="lab"><span className="l-mono" style={{ color: "var(--faint)" }}>Pool A borrow rate</span><b id="l-raV">9.0%</b></div><input id="l-ra" type="range" min="10" max="200" defaultValue="90" aria-label="Pool A rate" /></div>
+            <div className="l-ctl"><div className="lab"><span className="l-mono" style={{ color: "var(--faint)" }}>Pool B borrow rate</span><b id="l-rbV">5.5%</b></div><input id="l-rb" type="range" min="10" max="200" defaultValue="55" aria-label="Pool B rate" /></div>
+          </div>
+          <div className="l-fee-out">
+            <div><div className="l-mono" style={{ color: "var(--ink-2)" }}>You would save a year</div><div className="big" id="l-saved" style={{ marginTop: 14 }}>$35</div><div id="l-permonth" style={{ color: "var(--ink-2)", marginTop: 8 }} /></div>
+            <div><div className="l-feebar"><i id="l-barKeep" className="m-debt" /><i id="l-barSave" className="m-coll" /></div>
+              <div className="l-rows"><div className="r"><span>Interest a year on Pool A</span><span id="l-costA" /></div><div className="r"><span>Interest a year on Pool B</span><span id="l-costB" /></div></div>
+              <p className="l-note">An example only. Rates change all the time. Not financial advice.</p></div>
+          </div>
+        </div>
+      </div></section>
+
+
+      <section className="l-pre" id="l-vault">
+        <div className="l-pre-card l-grain">
+          <div className="l-lyr e3" /><div className="l-lyr s1" /><div className="l-lyr s2" />
+          <div className="l-pre-copy">
+            <div className="l-eyebrow l-mono">Know before you move</div>
+            <h2 className="l-h2 l-rv">See the move<br /><span className="l-soft">before you sign it.</span></h2>
+            <p>Prices, liquidity and your new health, checked and shown before you sign. The contract checks again when it runs.</p>
+            <div className="l-pre-steps l-mono"><span className="on"><i />Route check</span><span><i />Health</span><span><i />Signature</span></div>
+          </div>
+          <div className="l-pre-dev" id="l-preDev">
+            <div className="l-pre-h l-mono"><span><b className="dot" />Pre-flight</span><span id="l-preState">Checking…</span></div>
+            <div className="l-pre-rows">
+              {[["Destination oracle", "fresh · under 30 min"], ["Liquidity for the new debt", "enough"], ["Health after the move", "≥ your minimum"], ["Source debt afterwards", "0"]].map(([n, v]) => (
+                <div className="l-pr" key={n}><i className="sp" /><b>{n}</b><span>{v}</span><u className="sc" /></div>
+              ))}
+            </div>
+            <div className="l-gauge">
+              <svg viewBox="0 0 200 118" aria-hidden="true">
+                <defs><linearGradient id="l-gg" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="180" y2="0"><stop offset="0" stopColor="var(--iris)" /><stop offset="1" stopColor="var(--emerald, #38d9a9)" /></linearGradient></defs>
+                <g className="ticks"><line key={0} x1="16.00" y1="100.00" x2="6.00" y2="100.00" /><line key={1} x1="16.46" y1="91.22" x2="10.49" y2="90.59" /><line key={2} x1="17.84" y1="82.54" x2="11.97" y2="81.29" /><line key={3} x1="20.11" y1="74.04" x2="14.40" y2="72.19" /><line key={4} x1="23.26" y1="65.83" x2="17.78" y2="63.39" /><line key={5} x1="27.25" y1="58.00" x2="18.59" y2="53.00" /><line key={6} x1="32.04" y1="50.63" x2="27.19" y2="47.10" /><line key={7} x1="37.58" y1="43.79" x2="33.12" y2="39.78" /><line key={8} x1="43.79" y1="37.58" x2="39.78" y2="33.12" /><line key={9} x1="50.63" y1="32.04" x2="47.10" y2="27.19" /><line key={10} x1="58.00" y1="27.25" x2="53.00" y2="18.59" /><line key={11} x1="65.83" y1="23.26" x2="63.39" y2="17.78" /><line key={12} x1="74.04" y1="20.11" x2="72.19" y2="14.40" /><line key={13} x1="82.54" y1="17.84" x2="81.29" y2="11.97" /><line key={14} x1="91.22" y1="16.46" x2="90.59" y2="10.49" /><line key={15} x1="100.00" y1="16.00" x2="100.00" y2="6.00" /><line key={16} x1="108.78" y1="16.46" x2="109.41" y2="10.49" /><line key={17} x1="117.46" y1="17.84" x2="118.71" y2="11.97" /><line key={18} x1="125.96" y1="20.11" x2="127.81" y2="14.40" /><line key={19} x1="134.17" y1="23.26" x2="136.61" y2="17.78" /><line key={20} x1="142.00" y1="27.25" x2="147.00" y2="18.59" /><line key={21} x1="149.37" y1="32.04" x2="152.90" y2="27.19" /><line key={22} x1="156.21" y1="37.58" x2="160.22" y2="33.12" /><line key={23} x1="162.42" y1="43.79" x2="166.88" y2="39.78" /><line key={24} x1="167.96" y1="50.63" x2="172.81" y2="47.10" /><line key={25} x1="172.75" y1="58.00" x2="181.41" y2="53.00" /><line key={26} x1="176.74" y1="65.83" x2="182.22" y2="63.39" /><line key={27} x1="179.89" y1="74.04" x2="185.60" y2="72.19" /><line key={28} x1="182.16" y1="82.54" x2="188.03" y2="81.29" /><line key={29} x1="183.54" y1="91.22" x2="189.51" y2="90.59" /><line key={30} x1="184.00" y1="100.00" x2="194.00" y2="100.00" /></g>
+                <path d="M20 100 A80 80 0 0 1 180 100" className="bg" pathLength="1" />
+                <path d="M20 100 A80 80 0 0 1 180 100" className="zone z1" pathLength="1" />
+                <path d="M20 100 A80 80 0 0 1 180 100" className="zone z2" pathLength="1" />
+                <path d="M20 100 A80 80 0 0 1 180 100" className="fg" id="l-gArc" pathLength="1" />
+                <circle id="l-gBef" r="4" className="bef" /><circle id="l-gDot" r="6.5" className="dotk" />
+                <line x1="72.3" y1="37.9" x2="62.6" y2="15.9" className="tick" />
+                <text x="46" y="11" className="tl">min 1.10</text>
+              </svg>
+              <div className="gv"><b id="l-hf">1.62</b><span className="l-mono" id="l-hfNote">before 1.62 · estimate</span></div>
+            </div>
+            <div className="l-sign" id="l-sign"><i className="fill" id="l-sFill" /><i className="kn" id="l-sKn"><svg viewBox="0 0 24 24" fill="none" stroke="#14121c" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M13 6l6 6-6 6" /></svg></i><span id="l-sLabel">Slide to sign</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section className="l-sec" id="l-more" style={{ paddingTop: 40 }}><div className="l-wrap">
+        <div className="l-hglass" style={{ marginBottom: 48 }}><div className="l-eyebrow l-mono">One wallet</div><h2 className="l-h2 l-rv">More than a switch.<br /><span className="l-soft">All in one app.</span></h2></div>
+        <div className="l-bento" id="l-bento">
+          <div className="l-bt bt-name">
+            <div className="vis" aria-hidden="true">
+              <div className="bt-addr l-mono">GCR3R3D6QGXA66QBI2AW77CZF2KCTWC5EFDLP7G65Q7HJ24F66OOUZUE</div>
+              <div className="pill"><span className="av">R</span><span>rahul<i>@switch</i></span></div>
+              <div className="got l-mono">+20.00 USDC</div>
+            </div>
+            <h3>Pay a name</h3><p>rahul@switch, not a 56 letter address.</p>
+          </div>
+          <div className="l-bt bt-zk">
+            <div className="vis" aria-hidden="true">
+              <div className="pc"><span className="l-mono">PRIVATE CARD</span><b><span>$4,820.00</span><i>••••••••</i></b><div className="zk l-mono"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" pathLength="1" /></svg>Proof verified</div></div>
+            </div>
+            <h3>Private cards</h3><p>For your team or an AI agent. A zero knowledge proof pays, and limits stay secret.</p>
+          </div>
+          <div className="l-bt bt-inr">
+            <div className="vis" aria-hidden="true">
+              <span className="node usdc">$</span><span className="bt-rail"><i className="coin" /></span><span className="node inr">₹</span>
+              <div className="lab l-mono"><span>USDC</span><span>UPI or bank</span></div>
+            </div>
+            <h3>Cash out to INR</h3><p>Pay a UPI ID, bank account or bank QR. The bank side is simulated on Testnet.</p>
+          </div>
+          <div className="l-bt bt-bridge">
+            <div className="vis" aria-hidden="true">
+              <svg viewBox="0 0 220 110"><path className="arc" d="M30 80 C 70 10, 150 10, 190 80" /><circle className="bt-dot" r="7"><animateMotion dur="2.4s" repeatCount="indefinite" path="M30 80 C 70 10, 150 10, 190 80" /></circle></svg>
+              <div className="ends l-mono"><span>Base · Arbitrum · Ethereum</span><span>Stellar</span></div>
+            </div>
+            <h3>Swap, buy or bridge</h3><p>Bring USDC from other chains with Circle, or repay a loan with XLM.</p>
+          </div>
+          <div className="l-bt bt-stream">
+            <div className="vis" aria-hidden="true">
+              {["Priya", "Arjun", "Meera"].map((n, i) => <div className="sr" key={n} style={{ "--d": `${i * 0.6}s` } as React.CSSProperties}><span>{n}</span><i><b /></i></div>)}
+            </div>
+            <h3>Run payroll</h3><p>Stream salaries from company credit, or pay a whole CSV in one signature.</p>
+          </div>
+        </div>
+      </div></section>
 
       <section className="l-cta l-grain">
         <div className="l-cta-glass">
-          <h2 className="l-h2 l-rv">Ready to leave?</h2>
-          <p className="l-rv">Sign an offer on your own Testnet deposit and share it as a link. Owe money instead? <Link href="/exit" style={{ textDecoration: "underline" }}>Move the whole loan</Link> to another pool.</p>
-          <div className="l-ctas l-rv"><Link className="l-btn l-dark l-big" href="/offer">Make an offer <span className="l-dot"><Arrow /></span></Link><Link className="l-link" href="/leave">Can you leave today?</Link></div>
+          <h2 className="l-h2 l-rv">Ready to switch?</h2>
+          <p className="l-rv">Make a wallet with your face or connect Varial. It takes a minute on Stellar Testnet.</p>
+          <div className="l-ctas l-rv"><Link className="l-btn l-dark l-big" href="/login">Launch app <span className="l-dot"><Arrow /></span></Link><a className="l-link" href="#l-how">How it works</a></div>
         </div>
       </section>
 
       <footer className="l-foot-wrap"><div className="l-wrap">
         <div className="l-foot">
-          <div><Link className="l-logo" href="/"><Mark />SWITCH</Link><p className="tagl">A way out of lending pools on Stellar Testnet. Unaudited.</p></div>
-          <div><h6>Product</h6><Link href="/try">Try it</Link><Link href="/leave">Can you leave?</Link><Link href="/offer">Make an offer</Link><Link href="/login">Launch app</Link></div>
+          <div><Link className="l-logo" href="/"><Mark />SWITCH</Link><p className="tagl">Borrow once, then move, pay, share and leave. Stellar Testnet. Unaudited.</p></div>
+          <div><h6>Product</h6><Link href="/login">Launch app</Link><Link href="/try">Try it, no wallet</Link><Link href="/offer">Make an offer</Link><a href="#l-how">How it works</a></div>
           <div><h6>Trust</h6><Link href="/proof">Proof</Link><a href="https://github.com/Div1912/Switch/tree/full-orbit" target="_blank" rel="noreferrer">Source code</a></div>
           <div><h6>Network</h6><a href="https://stellar.expert/explorer/testnet" target="_blank" rel="noreferrer">Stellar Testnet</a><a href="https://varialwallet.com" target="_blank" rel="noreferrer">Varial (Freighter)</a></div>
         </div>
