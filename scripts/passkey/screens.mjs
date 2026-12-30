@@ -26,7 +26,7 @@ async function person(name, label, viewport) {
   await page.getByText("You are set").waitFor({ timeout: 120_000 });
   return { ctx, page, name, label };
 }
-const shot = async (p, file, full = true) => { await p.page.addStyleTag({ content: ".walking-cat,[class*=mascot]{display:none!important}" }).catch(() => {}); await p.page.waitForTimeout(1500); await p.page.screenshot({ path: `${OUT}/${file}.png`, fullPage: full }).catch((e) => console.log(e.message)); };
+const shot = async (p, file, full = true) => { await p.page.addStyleTag({ content: ".cm-layer{display:none!important}" }).catch(() => {}); await p.page.waitForTimeout(1500); await p.page.screenshot({ path: `${OUT}/${file}.png`, fullPage: full }).catch((e) => console.log(e.message)); };
 const step = async (p, what, fn) => { try { await fn(); note(true, what); } catch (e) { note(false, what, e.message.split("\n")[0]); if (p) { await shot(p, `fail-${results.length}`); console.log((await p.page.locator("main, body").first().innerText().catch(() => "")).slice(0, 1500)); } } };
 const go = (p, path) => p.page.goto(BASE + path, { waitUntil: "domcontentloaded" });
 const field = (p, label) => p.page.locator("label.field", { hasText: label }).locator("input").first();
@@ -147,8 +147,8 @@ for (const [path, file] of [["/app/switch", "14-switch"], ["/app/repay", "15-rep
 await step(a, "dark theme overview", async () => { await a.page.evaluate(() => document.documentElement.classList.add("dark")); await go(a, "/app"); await a.page.locator(".pos").first().waitFor(); await a.page.evaluate(() => document.documentElement.classList.add("dark")); await shot(a, "20-overview-dark"); });
 
 // Clean pictures for the README: one screen each, no cat.
-const clean = async (path, file, before) => step(a, `picture ${file}`, async () => { await go(a, path); await a.page.evaluate(() => { document.documentElement.classList.remove("dark"); try { localStorage.setItem("theme", "light"); } catch {} }); await a.page.locator("h1").first().waitFor(); await a.page.addStyleTag({ content: "canvas,.keto,[class*=cat],[class*=keto],[class*=mascot]{visibility:hidden!important}" }); await before?.(); await a.page.mouse.move(700, 5); await a.page.waitForTimeout(9000); await a.page.screenshot({ path: `${OUT}/${file}.png` }); });
-await a.page.setViewportSize({ width: 1440, height: 1000 });
+const clean = async (path, file, before) => step(a, `picture ${file}`, async () => { await go(a, path); await a.page.evaluate(() => { document.documentElement.classList.remove("dark"); try { localStorage.setItem("theme", "light"); } catch {} }); await a.page.locator("h1").first().waitFor(); await a.page.addStyleTag({ content: ".cm-layer{display:none!important}" }); await before?.(); await a.page.mouse.move(700, 5); await a.page.waitForTimeout(9000); await a.page.screenshot({ path: `${OUT}/${file}.png` }); });
+await a.page.setViewportSize({ width: 1366, height: 850 });
 await clean("/app", "readme-overview");
 await clean("/app/save", "readme-save", () => field(a, "Amount to save").fill("25"));
 await clean("/app/leave", "readme-offers");
