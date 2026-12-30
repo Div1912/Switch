@@ -26,12 +26,13 @@ Two parts do have an admin, on Testnet only: the Reflector adapter, which maps a
 | Call the flash loan callback directly | Refused, only Pool B may call, once | `contracts/switch-router/tests` |
 | Push the price of XLM up for a moment to unlock it | Refused: a rise counts only after a day | `contracts/backed-account/tests/danger.rs` |
 | Be the payee and make a pool look busy to pull cash out | The cash still has to be earned, and cover still holds | same file |
+| As the owner, promise pay to a friend and serve that one first in a crash | Everyone gets the same part of what the XLM still carries, so nobody loses anything to the friend | same file |
 | Crash the price, freeze the pool, switch a price feed off | Pay already held can still be taken | same file |
 | Spend a private card twice, or change the amount | The proof or its nullifier is refused | `contracts/private-credit-vault/tests` |
 
 ## Holes we know
 
-- **Backed pay, shortage:** if the pool has less than everybody needs, whoever is served first gets it. An owner could promise pay to a second wallet of their own and serve that one first. They must lock 1.30 times cover for it as well, but in a crash the real payee can then lose a larger part of what was not set aside yet. A fall of more than about 12% between two looks at the price can leave later pay short.
+- **Backed pay, shortage:** when the pool itself has almost nothing left to lend, whoever is served first gets it. A fall of more than about 12% between two looks at the price can leave later pay short.
 - **Backed pay, cost to the owner:** a payee with a lot of XLM can make a pool look busy for a moment and have all of their promised pay set aside. They get nothing early, and the owner pays interest sooner. `stop_pay` undoes it, unless the promise is firm.
 - **Backed pay, gifts:** USDC that somebody else pays in with `fund` belongs to the promise. If the pay is stopped, what is above the notice pays the owner's loan down.
 - **Backed pay, notice:** the contract takes any length of notice, also a very short one. The payee sees it before they start. The app offers one payday or more.
@@ -42,4 +43,4 @@ Two parts do have an admin, on Testnet only: the Reflector adapter, which maps a
 - **Passkeys:** the flows were tested with a browser's virtual authenticator. A lost passkey is a lost wallet.
 - **Testnet prices:** the pools and the second price share Reflector as one of their sources.
 
-How the tests were checked: we broke the contracts on purpose, one line at a time, and wrote a test for every break that nothing noticed. For the newest contract a tool did that, `cargo mutants -p backed-account -p promise-book`: 399 breaks, 19 of them did not compile, and the tests notice all but 7. Four of those only move a limit by the smallest unit, two change how early storage rent is renewed, and one gives a permission that nothing uses.
+How the tests were checked: we broke the contracts on purpose, one line at a time, and wrote a test for every break that nothing noticed. For the newest contract a tool did that, `cargo mutants -p backed-account -p promise-book`: 429 breaks, 19 of them did not compile, and the tests notice all but 8. Five of those only move a limit by the smallest unit, two change how early storage rent is renewed, and one gives a permission that nothing uses.

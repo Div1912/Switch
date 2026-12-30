@@ -12,8 +12,8 @@
 //!     lending, the payee or their watcher may.
 //!
 //! Drawing held pay calls neither Blend nor a price source, so a price fall, a frozen pool or a liquidation cannot stop
-//! it. Later pay is only covered, not safe: a sudden fall or freeze can come before anyone acts, and when the pool has
-//! too little left, whoever is held first gets it. The keeper starts with the pay that runs out first.
+//! it. Later pay is only covered, not safe: a sudden fall or freeze can come before anyone acts. When the XLM no longer
+//! carries all of it, everyone gets the same part. When the pool itself has too little left, whoever is held first gets it.
 //! docs/backed-pay.md has the replay on real XLM prices behind 1.30 and 1.15.
 //! No admin, no upgrade, no fee. Testnet only, unaudited.
 mod market;
@@ -31,6 +31,8 @@ pub const COVER_TO_PROMISE: i128 = 1_3000000;
 pub const COVER_ALARM: i128 = 1_1500000;
 /// How close to the pool's own use limit counts as busy.
 const BUSY: i128 = 0_0500000;
+/// How long one sharing of a shortage lasts, in seconds.
+const HOUR: u64 = 3_600;
 const BACKSTOP_ALARM: i128 = 0_2000000;
 /// The largest single promise, 100 billion USDC, so that no product or sum below can overflow.
 const MOST: i128 = 1_000_000_000_000_000_000;
@@ -116,17 +118,36 @@ fn alarm(env: &Env, c: &Config, t: &Totals, position: &Position, prices: Option<
 /// Rule 3. Sets USDC aside for one payee: one period ahead in calm times, everything when an alarm that this caller may
 /// use is on. Takes what the pool can lend, so a part is held when all of it does not fit.
 fn hold(env: &Env, c: &Config, id: u32, theirs: bool) -> i128 {
-    let (p, t) = (pay(env, id), totals(env));
+    let (mut p, t) = (pay(env, id), totals(env));
     let (position, prices) = market::read(env, c);
     let why = alarm(env, c, &t, &position, prices);
     let all = why == Alarm::Price || (theirs && matches!(why, Alarm::PoolBusy | Alarm::BackstopLeaving));
     let target = if all { p.total } else { p.planned(env.ledger().timestamp().saturating_add(p.period)) };
     if target <= p.held { fail(env, Error::NothingToHold); }
     let Some(prices) = prices else { fail(env, Error::BadPrice) };
-    let amount = (target - p.held).min(position.lendable(prices));
+    let mut amount = target - p.held;
+    if why == Alarm::Price {
+        // Only the price decides whether this is a shortage. What the pool has left can be pushed around.
+        let carried = position.room(0, prices, market::EDGE);
+        if carried < t.pay_open { amount = share(env, &mut p, amount, carried, t.pay_open); }
+    }
+    let amount = amount.min(position.lendable(prices));
     if amount <= 0 { fail(env, Error::PoolCannotLend); }
     borrow_for(env, c, id, p, t, amount, why);
     amount
+}
+
+/// The part of `missing` that this pay may take in a shortage, the same part for everybody.
+fn share(env: &Env, p: &mut Pay, missing: i128, carried: i128, pay_open: i128) -> i128 {
+    let now = env.ledger().timestamp();
+    let shortage = match env.storage().instance().get::<_, Shortage>(&DataKey::Shortage) {
+        Some(s) if now - s.since < HOUR => s,
+        _ => Shortage { since: now, part: carried * SCALAR_7 / pay_open },
+    };
+    if p.shared >= shortage.since { fail(env, Error::PartTaken); }
+    p.shared = now;
+    env.storage().instance().set(&DataKey::Shortage, &shortage);
+    missing * shortage.part / SCALAR_7
 }
 
 /// Borrows `amount` and keeps it here as cash of this payee.
@@ -236,7 +257,7 @@ impl BackedAccount {
         t.pay_open += total;
         let market = market::read(&env, &c);
         require_cover(&env, &c, &t, &market);
-        let p = Pay { payee: payee.clone(), watcher, total, start, end, period, firm, held: 0, drawn: 0 };
+        let p = Pay { payee: payee.clone(), watcher, total, start, end, period, firm, held: 0, drawn: 0, shared: 0 };
         note(&env, &c, &payee, id);
         PayOpened { payee, id, total, start, end }.publish(&env);
         let first = p.planned(now.saturating_add(period));

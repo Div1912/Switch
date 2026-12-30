@@ -36,6 +36,18 @@ pub struct Pay {
     /// Cash set aside for the payee so far, the drawn part included. Pay never opens past it.
     pub held: i128,
     pub drawn: i128,
+    /// When this pay last took its part of a shortage. See `Shortage`.
+    pub shared: u64,
+}
+
+/// The XLM no longer carries all promised pay. Everyone gets the same part of what is still missing, once an hour, so
+/// that being served first, or a second promise to a friend of the owner, takes nothing from anybody else.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Shortage {
+    pub since: u64,
+    /// What the XLM could carry then, over all the pay that was not in cash. 7 decimals.
+    pub part: i128,
 }
 
 /// USDC a person may spend at once until `expires`, borrowed when it is spent.
@@ -68,6 +80,7 @@ pub enum DataKey {
     Config,
     Totals,
     Mark,
+    Shortage,
     Pay(u32),
     Limit(u32),
 }
@@ -142,6 +155,8 @@ pub enum Error {
     LimitEnded = 13,
     /// Spending this limit would put promised pay at risk, and pay comes first.
     PayComesFirst = 14,
+    /// This pay has taken its part of a shortage. It can take more an hour after the first one did.
+    PartTaken = 15,
 }
 
 // Each event has the person as its second topic, so a payee can be searched by address.

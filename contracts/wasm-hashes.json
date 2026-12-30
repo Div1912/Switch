@@ -2,7 +2,7 @@
   "toolchain": "1.97.0",
   "stellarCli": "30.1.0",
   "wasm": {
-    "backed_account": "feb022e5eeea83598cb88857855ff1e33e251eeb56fd7bebf7a253fc166e86f9",
+    "backed_account": "07294bfb64e942d07aa7c0fb2b022589c5a4bda5a97a0189a6fb6aa656749bc7",
     "credit_pay_router": "cd327e19b6d85b1f2fe329011713e8d9b6d69c8c97d7f7494fe2a1a177a7696e",
     "delegated_credit_vault": "933b919c06e1433e06ed908251f67449161de4861b2ed1dac38f144e55f6c1b7",
     "demo_stage": "cd1fabe950a8400dd26626bc1b62a334b1aa0b8ac4e898ff01a07eaff32b0019",
