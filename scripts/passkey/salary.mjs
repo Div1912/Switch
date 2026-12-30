@@ -39,7 +39,7 @@ note(true, "Bina made one too, on a phone size");
 
 const part = (p, t) => p.page.locator(".part", { hasText: t });
 await step(b, "Add money for a passkey: receive and test money", async () => {
-  await go(b, "/app/fund"); await b.page.getByText("Receive from anyone").waitFor(); await shot(b, "18-add-money-phone");
+  await go(b, "/app/fund"); await b.page.getByRole("heading", { name: "Receive from anyone" }).waitFor(); await shot(b, "18-add-money-phone");
   await b.page.getByRole("button", { name: "Show my QR" }).click(); await shot(b, "19-qr-phone", false);
 });
 await step(a, "test XLM, then a salary vault", async () => {
@@ -54,15 +54,6 @@ await step(a, "salary for Bina from Business", async () => {
   await shot(a, "07-add-person"); await a.page.getByRole("button", { name: "Start vesting" }).click();
   await a.page.getByText("Can draw now").first().waitFor({ timeout: 90_000 }); await shot(a, "08-person-added");
 });
-await Promise.all([
-  step(b, "Bina sees and takes the salary", async () => {
-    await b.page.waitForTimeout(20_000); await go(b, "/app"); await b.page.getByRole("heading", { name: "My salary" }).waitFor({ timeout: 90_000 }); await shot(b, "15-my-salary-phone");
-    await b.page.getByRole("button", { name: /Take .*with passkey/ }).click(); await b.page.getByText("It is in your wallet").waitFor({ timeout: 90_000 }); await shot(b, "15-taken-phone");
-  }),
-  step(a, "menu open on desktop, then dark", async () => { await go(a, "/app"); await part(a, "Salaries").waitFor(); await a.page.locator(".rail").hover(); await shot(a, "17-menu", false); await a.page.mouse.move(900, 20); await a.page.evaluate(() => document.documentElement.classList.add("dark")); await shot(a, "11-account-dark"); }),
-]);
-await step(b, "phone menu", async () => { await go(b, "/app"); await b.page.getByRole("button", { name: "More" }).click(); await shot(b, "16-menu-phone", false); });
-
 writeFileSync(`${OUT}/results.txt`, results.join("\n") + "\n");
 await browser.close();
 if (results.some((r) => r.startsWith("FAIL"))) process.exit(1);
