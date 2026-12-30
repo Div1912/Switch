@@ -2,7 +2,8 @@
 // 1. a saver puts 200 USDC in Pool A
 // 2. one big borrower takes almost all of Pool A's cash, as on Mainnet on Dec 24, 2026
 // 3. the saver asks for the money back and Blend refuses
-// 4. the saver signs one offer, a buyer takes it: the saver is paid and Pool A's cash does not move
+// 4. the saver signs one offer. Somebody else saves 200 USDC, and that ordinary deposit takes the offer first (save.ts):
+//    the saver is paid and Pool A's cash does not move
 // 5. everyone pays back, so the pools are ready for the next run
 // `seatDemo` gives the parts, so a page can stop and let a person press Withdraw and Leave (apps/web/lib/SaverDemo.tsx).
 // `runSeatDemo` runs them in a row, for `npm run demo:seat` and /api/try. The accounts hold test money only.
@@ -10,13 +11,14 @@ import { Asset, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { addr, fmt, getReserve, read } from "./positions";
 import { REQUEST, USDC_CLASSIC, submitArgs, tokenBalance, type BlendRequest } from "./credit";
 import { executeCall, executeClassic, prepareCall, trustlineOp, untilIncluded, type Receipt, type Signer } from "./tx";
-import { changedOfferRefused, decodeOffer, depositsIn, encodeOffer, readQuote, signOffer, takeOffer, type Offer, type SignedOffer } from "./seat";
+import { changedOfferRefused, decodeOffer, depositsIn, encodeOffer, readQuote, signOffer, type Offer, type SignedOffer } from "./seat";
+import { planSave, saveWith } from "./save";
 import type { DemoEvent } from "./demo";
 
 const UNIT = 10_000_000n;
 const SAVED = 200n * UNIT;
 
-export interface SeatDemoDeploy { pools: { A: string; B: string }; assets: { XLM: string; USDC: string }; seatSwap: { contract: string } }
+export interface SeatDemoDeploy { pools: { A: string; B: string }; assets: { XLM: string; USDC: string }; seatSwap: { contract: string }; saveDesk: { contract: string } }
 export interface SeatDemoLeft { received: bigint; cashBefore: bigint; cashAfter: bigint; swap: Receipt }
 export interface SeatDemoResult extends SeatDemoLeft { seller: string; buyer: string; refused: string }
 export interface SeatDemo {
@@ -120,7 +122,7 @@ export function seatDemo(deploy: SeatDemoDeploy, emit: (e: DemoEvent) => void, o
     },
 
     async leave() {
-      emit({ kind: "step", n: 4, title: "The saver signs one offer and a buyer takes it" });
+      emit({ kind: "step", n: 4, title: "The saver signs one offer, and somebody else's deposit takes it" });
       const [cashBefore, { ledger }] = await Promise.all([cash(), read<bigint>(USDC, "balance", addr(A))]);
       const offer: Offer = {
         seller: seller.publicKey(), door: { kind: "Blend", place: A, collateral: true }, asset: USDC, amount: SAVED,
@@ -130,10 +132,13 @@ export function seatDemo(deploy: SeatDemoDeploy, emit: (e: DemoEvent) => void, o
       const link = encodeOffer(await signOffer(seat, offer, seller));
       info(`offer: leave with 200 USDC, for a discount that starts at 0 and reaches 2% in about ${Math.round(200 * 5 / 60)} minutes`);
       const before = await tokenBalance(USDC, seller.publicKey());
-      const swap = record("buyer takes the offer", await untilIncluded(() => takeOffer(seat, decodeOffer(seat, link), buyer.publicKey(), SAVED, signer(buyer))));
-      taken = decodeOffer(seat, link);
+      const signed = decodeOffer(seat, link);
+      // The buyer just wants to save 200 USDC. The most it can cost is 200; the contract sets the price.
+      const plan = planSave([{ signed, price: SAVED }], SAVED, buyer.publicKey());
+      const swap = record("buyer saves 200 USDC", await untilIncluded(() => saveWith(deploy, buyer.publicKey(), A, USDC, plan, signer(buyer))));
+      taken = signed;
       const received = (await tokenBalance(USDC, seller.publicKey())) - before, cashAfter = await cash();
-      info(`the saver received ${usd(received)}, from the buyer`);
+      info(`the saver received ${usd(received)}, from that deposit`);
       info(`cash in Pool A: ${usd(cashAfter)}, ${cashAfter === cashBefore ? "the same as before" : "changed by someone else's transaction"}`);
       return { received, cashBefore, cashAfter, swap };
     },

@@ -59,7 +59,7 @@ export default function Try() {
         <p className="muted" style={{ margin: 0, maxWidth: 660 }}>
           We also play the big borrower and the buyer, each with its own test account made in your browser. The test money goes back to the
           pools at the end, even if you close the page. In a terminal: <span className="mono" style={{ whiteSpace: "nowrap" }}>npm run demo:seat</span>.
-          See <Link href="/leave">how much cash is ready on Mainnet</Link>.
+          See <Link href="/leave">how much cash is ready on Mainnet</Link>, or <Link href="/save">savings on sale</Link>.
         </p>
         <section className="card" style={{ display: "grid", gap: 10, justifyItems: "start" }}>
           <h2 style={{ margin: 0 }}>Owe money instead?</h2>
