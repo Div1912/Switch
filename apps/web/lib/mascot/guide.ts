@@ -130,11 +130,7 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
 
   if (path === "/app") {
     const hasRisk = Boolean(snap.radarAlert || (snap.lowestHf !== null && snap.lowestHf !== undefined && snap.lowestHf < 1.3));
-    const firstHref = hasRisk
-      ? "/app/switch"
-      : snap.hasPositionA === false && snap.hasPositionB === false
-        ? "/app/borrow"
-        : "/app/switch";
+    const isNew = snap.hasPositionA === false && snap.hasPositionB === false;
     return [
       {
         id: "app-leave",
@@ -151,19 +147,16 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
         focusSelector: ".banner .btn",
         message: hasRisk
           ? "Heads up! Pool risk is rising. Let's check Switch pool or add safety room right here."
-          : "Welcome to your dashboard! This card always tracks your live wallet and next best step.",
+          : "This one is quick to do, and it gets your wallet ready.",
         mood: hasRisk ? "warning" : "happy",
         preferSide: "right",
         pointAt: true,
       },
       {
-        id: "app-qrow",
-        selector: `.qrow`,
-        focusSelector: `.qrow a[href='${firstHref}']`,
-        message:
-          firstHref === "/app/borrow"
-            ? "No loan open yet. Head to Borrow whenever you want to supply XLM and try your first position."
-            : "Jump to Switch pool or Compare anytime from these quick actions.",
+        id: "app-next",
+        selector: isNew ? ".start" : ".pos",
+        focusSelector: isNew ? ".start .btn" : ".pos .btn",
+        message: isNew ? "New here? These three steps get you going." : "Each pool has its own card: what you owe, how safe it is, and what you can do.",
         mood: "curious",
         preferSide: "right",
         pointAt: true,
@@ -300,8 +293,8 @@ export function answerQuestion(
       return {
         text: "Pool A raised a risk alert. Let's check Switch pool next to move to a safer pool.",
         mood: "warning",
-        targetSelector: ".qrow",
-        focusSelector: ".qrow a[href='/app/switch']",
+        targetSelector: ".banner",
+        focusSelector: ".banner .btn",
         pointAt: true,
       };
     }
@@ -309,16 +302,16 @@ export function answerQuestion(
       return {
         text: "You don't have an open loan yet. Head to Borrow right here to deposit XLM and borrow test USDC.",
         mood: "happy",
-        targetSelector: ".qrow",
-        focusSelector: ".qrow a[href='/app/borrow']",
+        targetSelector: ".start",
+        focusSelector: ".start .btn",
         pointAt: true,
       };
     }
     return {
       text: "Check your loan health factor here, or open Switch pool if Pool B offers a better rate.",
       mood: "happy",
-      targetSelector: ".qrow",
-      focusSelector: ".qrow a[href='/app/switch']",
+      targetSelector: ".pos",
+      focusSelector: ".pos .btn",
       pointAt: true,
     };
   }

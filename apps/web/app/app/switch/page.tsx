@@ -208,7 +208,7 @@ export default function SwitchScreen() {
 
   return (
     <>
-      <PageHead title="Switch pool" sub="Move your whole loan to a cheaper pool in one transaction. Compare pools, run a safety check, then sign once." />
+      <PageHead title="Switch pool" sub="Move your whole loan from Pool A to Pool B in one transaction. Moves go in this direction only for now. Run a safety check, then sign once." />
       <Stepper steps={["Choose pool", "Safety check", "Review and sign", "Receipt", "Auto-protect"]} tab={tab} onTab={setTab}
         done={[!!q && !!route, !!route && route.blockReasons.length === 0, !!receipt && receipt.r.status === "confirmed", !!receipt, false]} />
           {radar && worst(radar.a) === "alert" && q && (
@@ -237,7 +237,7 @@ export default function SwitchScreen() {
                   As of ledger {snap.a.ledger}. Pool B now: {snap.b.lines.length === 0 ? "no position" :
                     snap.b.lines.map((l) => `${l.debt > 0n ? `debt ${fmt(l.debt, l.decimals)} ` : ""}${l.collateral > 0n ? `collateral ${fmt(l.collateral, l.decimals)} ` : ""}${name(l.asset)}`).join(", ")}.
                 </p>
-                {typeof quote === "string" && <div className="alert alert-warn">Nothing to migrate: {quote}.</div>}
+                {typeof quote === "string" && <div className="alert alert-warn">Nothing to move from Pool A: {quote}.{snap.b.lines.some((l) => l.debt > 0n) ? " Your loan is already in Pool B." : ""}</div>}
               </>
             )}
           </section>

@@ -39,7 +39,6 @@ const UsdcLogo = () => (
 );
 
 const SAFETY: Record<Tier, string> = { none: "No debt", ok: "Safe", warn: "Watch", bad: "At risk" };
-const safetyText = (hf: bigint | null) => (hf === null ? "No debt" : `${SAFETY[hfTier(hf)]} (${hfText(hf)})`);
 
 /** Plain-English health factor: same numbers, borrower-first words. */
 function LoanSafety({ hf }: { hf: bigint | null }) {
@@ -103,20 +102,33 @@ const TOOLS = [
   ["Fund and swap", "Swap, buy through an anchor, or bridge USDC.", "/app/fund", "swap"], ["Musical chairs", "The loan move as a game with friends.", "/chairs", "activity"],
 ] as const;
 
+/** What a new wallet does first, with a tick on what is already done. */
+function StartCard({ xlm, usdc }: { xlm: bigint | undefined; usdc: bigint | undefined }) {
+  const funded = !!xlm && xlm > 0n;
+  const steps: [string, string, boolean][] = [
+    ["Get test money", funded ? `Done. You hold ${amt(xlm, 7, 0)} XLM and ${amt(usdc ?? 0n, 7, 0)} USDC. It is Testnet money with no real value.` : "Free Testnet XLM, with no real value. Your wallet needs some before anything else.", funded],
+    ["Put XLM in a pool", "It keeps earning there, and it backs what you borrow.", false],
+    ["Borrow USDC and use it", "Pay with it, share it, or move the whole loan from Pool A to Pool B.", false],
+  ];
+  return (
+    <section className="card start">
+      <div className="card-head"><h2>Start here</h2><Link href="/app/borrow" className="btn btn-primary btn-sm">Put XLM in a pool</Link></div>
+      <ol>{steps.map(([t, d, done], i) => <li key={t}><b>{done ? "✓" : i + 1}</b><div><span>{t}</span><p>{d}</p></div></li>)}</ol>
+    </section>
+  );
+}
+
 /** The main thing SWITCH does, first on the screen: what you have in the pools, what the pools could pay, and the way out. */
-function LeaveCard({ address, snap }: { address: string; snap: unknown }) {
-  const [mine, setMine] = useState<Deposit[] | null>(null);
+function LeaveCard({ mine }: { mine: Deposit[] | null }) {
   const [cash, setCash] = useState<Record<string, bigint>>({});
   useEffect(() => {
     let live = true;
     for (const p of [POOL_A, POOL_B]) tokenBalance(USDC, p).then((v) => live && setCash((c) => ({ ...c, [p]: v }))).catch(() => {});
-    if (address) Promise.all([POOL_A, POOL_B].map((p) => depositsIn(p, address))).then((d) => live && setMine(d.flat().filter((x) => x.amount > 0n))).catch(() => {});
     return () => { live = false; };
-  }, [address, snap]);
+  }, [mine]);
   return (
     <section className="card leave-card">
       <div className="leave-say">
-        <span className="badge ok">New</span>
         <h2>The pool can&apos;t pay? Leave anyway.</h2>
         <p>A pool lends your savings out, so it can run short of cash. Hand your savings to a buyer instead. They pay you, in one transaction.</p>
         <div className="row"><Link href="/app/leave" className="btn btn-primary">{mine?.length === 0 ? "See how it works" : "Leave a pool"}</Link></div>
@@ -141,6 +153,13 @@ export default function Overview() {
       poolRates(pool, USDC, XLM).then((r) => live && setApy((s) => ({ ...s, [k]: r.borrowApy }))).catch(() => live && setApy((s) => ({ ...s, [k]: null }))));
     return () => { live = false; };
   }, []);
+  // Everything this wallet has in the pools, as collateral or as plain savings.
+  const [mine, setMine] = useState<Deposit[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    Promise.all([POOL_A, POOL_B].map((p) => depositsIn(p, address))).then((d) => live && setMine(d.flat())).catch(() => {});
+    return () => { live = false; };
+  }, [address, snap]);
   const radarLevel = radar ? worst([...radar.a, ...radar.b]) : "ok";
   // Wallet prices come straight from the oracle, so they show even without a loan. Test USDC falls back to $1.00.
   const [px, setPx] = useState<{ xlm: bigint | null; usdc: bigint } | null>(null);
@@ -169,27 +188,32 @@ export default function Overview() {
   const hfA = risk.a?.health.hf ?? null;
   const hfB = risk.b?.health.hf ?? null;
   const open = snap ? [snap.a, snap.b].filter((p) => p.lines.some((l) => l.debt > 0n || l.collateral > 0n)).length : null;
-  const noPositions = !!snap && open === 0;
+  const isNew = open === 0 && mine?.length === 0;
   const lowest = [hfA, hfB].filter((v): v is bigint => v !== null).sort((x, y) => (x < y ? -1 : 1))[0] ?? null;
-  const tier = hfTier(lowest);
-  const lowestPos = lowest === null ? 24 : Math.max(1, Math.min(24, Math.round(Number(((lowest - 1_0000000n) * 100n) / 1_0000000n) / 100 * 24)));
-  const next = alertA ? { t: "The risk monitor flagged Pool A", d: "Check a safer pool and move your loan in one transaction.", href: "/app/switch", cta: "Switch pool", tone: "bad" }
-    : hfA !== null && hfA < 1_3000000n ? { t: "Your health factor is low", d: "Repay part of your debt to move away from liquidation. Smart repay suggests the exact amount.", href: "/app/repay", cta: "Repay now", tone: "warn" }
-    : noPositions ? { t: "Open your first position", d: "Deposit XLM as collateral, then borrow test USDC against it.", href: "/app/borrow", cta: "Open a position", tone: "ok" }
-    : { t: "All good", d: "Nothing needs your attention. The risk monitor keeps checking while this page is open.", href: "/app/switch", cta: "Compare pools", tone: "ok" };
+  // Only when something needs a hand. With nothing wrong, the screen says nothing.
+  const next = alertA && radar && snap?.a.lines.some((l) => l.debt > 0n) ? { t: `Pool A shows risk: ${radar.a.filter((x) => x.level === "alert").map((x) => x.label).join(", ")}`, d: "You can move your loan to Pool B in one transaction.", href: "/app/switch", cta: "Move to Pool B", tone: "bad" }
+    : lowest !== null && lowest < 1_3000000n ? { t: "Your loan safety is low", d: "Repay part of your debt to move away from liquidation. Repay suggests the exact amount.", href: "/app/repay", cta: "Repay now", tone: "warn" }
+    : null;
   return (
     <>
       <header className="hello">
         <div>
           <h1>{first ? `Welcome back, ${first}` : "Welcome back"}</h1>
-          <p>{!balances || !snap ? "Reading your wallet and loans on Stellar Testnet…"
-            : `${totalUsd !== null ? `Your wallet holds $${usdText(totalUsd)}` : "Your wallet is ready"}${alertA ? ", and Pool A needs a look." : hfA !== null && hfA < 1_3000000n ? ", and your loan health is getting low." : noPositions ? ". Open a loan whenever you are ready." : ", and your loans look healthy."}`}</p>
+          <p>{!balances || !snap || !radar ? "Reading your wallet and loans on Stellar Testnet…" : isNew ? "Three steps and you are ready." : next ? "One thing needs a look." : "Nothing needs your attention right now."}</p>
         </div>
         <button className="btn btn-ghost btn-sm" onClick={() => load()}>Refresh</button>
       </header>
       {loadErr && <div className="alert alert-bad">{loadErr}</div>}
 
-      <LeaveCard address={address} snap={snap} />
+      {next && (
+        <section className={`banner ${next.tone}`}>
+          <span className="banner-ico">!</span>
+          <div><b>{next.t}</b><p>{next.d}</p></div>
+          <Link href={next.href} className="btn btn-primary btn-sm">{next.cta}</Link>
+        </section>
+      )}
+      {isNew && <StartCard xlm={balances?.xlm} usdc={balances?.usdc} />}
+      <LeaveCard mine={mine} />
 
       <div className="grid2" style={{ marginTop: 4 }}>
         <section className="card">
@@ -211,7 +235,7 @@ export default function Overview() {
         </section>
 
         <section className="card">
-          <div className="card-head"><h2>Loan summary</h2>{radar && <span className={`badge ${radarLevel === "ok" ? "ok" : ""}`}>{radarLevel === "ok" ? "All clear" : radarLevel === "warn" ? "Watch" : "Risk"}</span>}</div>
+          <div className="card-head"><h2>Your loans</h2></div>
           <span className="muted" style={{ fontSize: 14 }}>Total borrowed</span>
           <div className="num" style={{ fontSize: 46, fontWeight: 300, letterSpacing: "-0.05em", lineHeight: 1.1, margin: "6px 0 4px" }}>
             {snap ? <Odo text={borrowedUsd !== null ? `$${usdText(borrowedUsd)}` : `${amt(borrowed, debtDec)} ${unit}`} /> : <Skel w="60%" h={48} r={12} />}
@@ -219,71 +243,21 @@ export default function Overview() {
           <small className="muted" style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
             {snap ? <>{unit === "USDC" && <span style={{ display: "inline-flex", zoom: 0.42 }}><TokenLogo sym="USDC" fallback={<UsdcLogo />} /></span>}{amt(borrowed, debtDec)} {unit}{locked > 0n ? ` · ${amt(locked, collDec, 0)} ${collUnit} locked across ${lockedPools} ${lockedPools === 1 ? "pool" : "pools"}` : " · No collateral locked yet"}</> : "Reading the network…"}
           </small>
-          <div style={{ marginTop: 22 }}>
-            <span className="muted" style={{ fontSize: 14 }}>Loan safety</span>
-            <div className="num" style={{ fontSize: 34, fontWeight: 300, letterSpacing: "-0.04em", margin: "4px 0 8px" }}>
-              {snap ? <Odo text={lowest === null ? "No debt" : `${SAFETY[tier]} ${hfText(lowest)}`} /> : <Skel w="45%" h={38} r={12} />}
-            </div>
-            <Beads on={snap ? lowestPos : 0} cells={24} />
-            <small className="muted" style={{ display: "block", marginTop: 8, fontSize: 13 }}>Above 1.0 keeps your XLM safe. Below 1.0 risks liquidation.</small>
-          </div>
-          <div className="kvrow" style={{ marginTop: 14 }}><span>Risk monitor</span><b>{radar ? (radarLevel === "ok" ? "All clear" : radarLevel === "warn" ? "Watch" : "Risk detected") : "Scanning…"}</b></div>
+          <div className="kvrow" style={{ marginTop: 14 }}><span>Risk monitor, checks every 30 seconds</span><b>{radar ? (radarLevel === "ok" ? "All clear" : radarLevel === "warn" ? "Watch" : "Risk") : "Checking…"}</b></div>
+          {radar && ([[POOL_A, radar.a], [POOL_B, radar.b]] as const).flatMap(([id, sig]) => sig.filter((x) => x.level !== "ok").map((x) => <div key={id + x.label} className={`radar-sig ${x.level}`}>{poolLabel(id)}, {x.label}: {x.detail}</div>))}
         </section>
       </div>
 
-      <div className="qrow">
-        <Link href="/app/leave"><Icon name="logout" />Leave a pool</Link>
-        <Link href="/app/borrow"><Icon name="borrow" />Borrow</Link>
-        <Link href="/app/repay"><Icon name="repay" />Repay</Link>
-        <Link href="/app/switch"><Icon name="switch" />Switch pool</Link>
-      </div>
-
-      <section className={`banner ${next.tone}`}>
-        <span className="banner-ico">{next.tone === "ok" ? <Icon name="check" /> : "!"}</span>
-        <div><b>{next.t}</b><p>{next.d}</p></div>
-        <Link href={next.href} className="btn btn-primary btn-sm">{next.cta}</Link>
-      </section>
+      {!!open && (
+        <div className="grid2">
+          {([[POOL_A, snap?.a, risk.a, apy.a], [POOL_B, snap?.b, risk.b, apy.b]] as const).map(([id, pos, rk, rate]) => <PoolCard key={id} id={id} pos={pos ?? null} risk={rk} apy={rate} />)}
+        </div>
+      )}
 
       <section>
         <div className="section-row"><h2>More you can do</h2></div>
         <div className="tools">{TOOLS.map(([t, d, href, icon]) => <Link key={href} href={href} className="card tool"><Icon name={icon} /><b>{t}</b><small>{d}</small></Link>)}</div>
       </section>
-
-      {noPositions && (
-        <section className="card start">
-          <div className="card-head"><h2>Get started in 3 steps</h2></div>
-          <ol>
-            <li><b>1</b><div><span>Fund your wallet</span><p>A new wallet can get free test XLM. This is Testnet, so nothing here has real value.</p></div></li>
-            <li><b>2</b><div><span>Deposit collateral</span><p>Supply XLM to a pool. It backs the USDC you borrow.</p></div></li>
-            <li><b>3</b><div><span>Borrow and move</span><p>Borrow USDC, then switch pools in one transaction whenever a better rate appears.</p></div></li>
-          </ol>
-        </section>
-      )}
-
-      {alertA && radar && (
-        <div className="alert alert-bad evac">
-          <span><b>Risk monitor:</b> Pool A shows risk ({radar.a.filter((x) => x.level === "alert").map((x) => x.label).join(", ")}).</span>
-          <Link href="/app/switch" className="btn btn-primary btn-sm">Check a safer pool</Link>
-        </div>
-      )}
-
-      <div className="section-row"><div><h2>Your loans (by lending pool)</h2><p className="muted" style={{ fontSize: 13, margin: "4px 0 0" }}>Each Blend pool acts like a separate lender with its own interest rate and risk rules.</p></div><span className="muted num" style={{ fontSize: 13 }}>2 pools</span></div>
-      <div className="grid2">
-        <PoolCard id={POOL_A} pos={snap?.a ?? null} risk={risk.a} apy={apy.a} />
-        <PoolCard id={POOL_B} pos={snap?.b ?? null} risk={risk.b} apy={apy.b} />
-      </div>
-
-      <div className="grid2">
-        <section className="card">
-          <div className="card-head"><h2>Risk monitor</h2><span className="muted num" style={{ fontSize: 12 }}>{radar ? `updated ${new Date(radar.at * 1000).toLocaleTimeString()}` : "scanning…"}</span></div>
-          {radar ? ([[POOL_A, radar.a], [POOL_B, radar.b]] as const).map(([id, sig]) => (
-            <div key={id} className="radar">
-              <div className="radar-head"><span className={`dot ${worst([...sig]) === "ok" ? "ok" : "bad"} ${worst([...sig])}`} />{poolLabel(id)}<b>{worst([...sig]) === "ok" ? "All clear" : worst([...sig]) === "warn" ? "Watch" : "Risk"}</b></div>
-              {sig.filter((x) => x.level !== "ok").map((x, i) => <div key={i} className={`radar-sig ${x.level}`}>{x.label}: {x.detail}</div>)}
-            </div>
-          )) : <div className="skel-box"><Skel h={16} /><Skel h={16} w="80%" /></div>}
-        </section>
-      </div>
     </>
   );
 }
