@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Asset } from "@stellar/stellar-sdk";
 import { USDC_CLASSIC, hasUsdcTrustline } from "../../../../sdk/credit";
 import { executeClassic, trustlineOp } from "../../../../sdk/tx";
@@ -18,16 +18,28 @@ import { initials } from "../../lib/profile-shape";
 
 keepCardLink(); // a shared card link must be read before the login guard can redirect
 
-// Leaving comes first. Pay, credit lines, private cards, business and Fund & Swap still work: they are tiles on the Overview.
-const NAV = [
-  { href: "/app", label: "Overview", icon: "home" },
-  { href: "/app/leave", label: "Leave a pool", icon: "logout" },
-  { href: "/app/borrow", label: "Borrow", icon: "borrow" },
-  { href: "/app/repay", label: "Repay", icon: "repay" },
-  { href: "/app/switch", label: "Switch pool", icon: "switch" },
-  { href: "/app/activity", label: "Activity", icon: "activity" },
-  { href: "/app/proof", label: "Proof", icon: "proof" },
+// Every tool is in the menu, in three groups. A phone shows PHONE in the bottom bar and the rest behind More.
+const GROUPS = [
+  [
+    { href: "/app", label: "Overview", icon: "home" },
+    { href: "/app/leave", label: "Leave a pool", icon: "logout" },
+    { href: "/app/borrow", label: "Borrow", icon: "borrow" },
+    { href: "/app/repay", label: "Repay", icon: "repay" },
+    { href: "/app/pay", label: "Pay", icon: "pay" },
+  ],
+  [
+    { href: "/app/switch", label: "Switch pool", icon: "switch" },
+    { href: "/app/cards", label: "Credit lines", icon: "credit" },
+    { href: "/app/private", label: "Private cards", icon: "privatecard" },
+    { href: "/app/business", label: "Business", icon: "business" },
+  ],
+  [
+    { href: "/app/activity", label: "Activity", icon: "activity" },
+    { href: "/app/proof", label: "Proof", icon: "proof" },
+  ],
 ];
+const NAV = GROUPS.flat();
+const PHONE = ["/app", "/app/leave", "/app/borrow", "/app/pay"];
 const isOn = (path: string, href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
 
 /** A new passkey wallet is empty. Lending needs XLM as collateral, so offer the Testnet faucet. */
@@ -205,12 +217,26 @@ function Shell({ children }: { children: ReactNode }) {
   const [railOpen, setRailOpen] = useState(false);
   const railRef = useRef<HTMLElement>(null);
   const risky = radar && [...radar.a, ...radar.b].some((s) => s.level === "alert");
-  const here = [...NAV, { href: "/app/pay", label: "Pay", icon: "pay" }, { href: "/app/cards", label: "Credit lines", icon: "credit" }, { href: "/app/private", label: "Private cards", icon: "privatecard" }, { href: "/app/business", label: "Business", icon: "home" }, { href: "/app/fund", label: "Fund & Swap", icon: "switch" }, { href: "/app/profile", label: "Profile", icon: "user" }].find((n) => isOn(path, n.href));
+  const here = [...NAV, { href: "/app/fund", label: "Fund & Swap", icon: "switch" }, { href: "/app/profile", label: "Profile", icon: "user" }].find((n) => isOn(path, n.href));
   const hue = address ? (address.charCodeAt(1) * 7 + address.charCodeAt(5) * 13) % 360 : 250;
+
+  const [more, setMore] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const rest = NAV.filter((n) => !PHONE.includes(n.href));
 
   useEffect(() => {
     setRailOpen(false);
+    setMore(false);
   }, [path]);
+
+  useEffect(() => {
+    if (!more) return;
+    const onOutside = (e: PointerEvent) => { if (!moreRef.current?.contains(e.target as Node)) setMore(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMore(false); };
+    addEventListener("pointerdown", onOutside);
+    addEventListener("keydown", onKey);
+    return () => { removeEventListener("pointerdown", onOutside); removeEventListener("keydown", onKey); };
+  }, [more]);
 
   useEffect(() => {
     if (!railOpen) return;
@@ -237,12 +263,12 @@ function Shell({ children }: { children: ReactNode }) {
           <span className="ri-txt"><span>SWITCH</span></span>
         </Link>
         <nav aria-label="Main">
-          {NAV.map((n) => (
+          {GROUPS.map((group, g) => <Fragment key={g}>{g > 0 && <hr />}{group.map((n) => (
             <Link key={n.href} href={n.href} className="ri" aria-label={n.label} aria-current={isOn(path, n.href) ? "page" : undefined}>
               <span className="ri-ic"><Icon name={n.icon} />{n.href === "/app/switch" && risky && <span className="alert-dot" />}</span>
               <span className="ri-txt"><span>{n.label}</span></span>
             </Link>
-          ))}
+          ))}</Fragment>)}
         </nav>
         <Link href="/app/profile" className="rail-me" title="Profile and settings" aria-label="Profile and settings" aria-current={isOn(path, "/app/profile") ? "page" : undefined}>
           <span className="ri-ic"><span className="me"><Avatar3D hue={hue} /></span></span>
@@ -262,11 +288,23 @@ function Shell({ children }: { children: ReactNode }) {
         </header>
         <div className="content page" key={path}><XlmBanner /><UsdcBanner />{address && <ProfileBanner hasProfile={name !== null} />}{children}</div>
       </div>
-      <nav className="tabbar" aria-label="Main">
-        {NAV.map((n) => (
-          <Link key={n.href} href={n.href} aria-current={isOn(path, n.href) ? "page" : undefined}><Icon name={n.icon} />{n.label.split(" ")[0]}</Link>
-        ))}
-      </nav>
+      <div ref={moreRef} className="phonenav">
+        {more && (
+          <nav className="moresheet" id="more-tools" aria-label="More tools">
+            {rest.map((n) => (
+              <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={isOn(path, n.href) ? "page" : undefined}><Icon name={n.icon} />{n.label}</Link>
+            ))}
+          </nav>
+        )}
+        <nav className="tabbar" aria-label="Main">
+          {NAV.filter((n) => PHONE.includes(n.href)).map((n) => (
+            <Link key={n.href} href={n.href} aria-current={isOn(path, n.href) ? "page" : undefined}><Icon name={n.icon} />{n.label.split(" ")[0]}</Link>
+          ))}
+          <button type="button" className={rest.some((n) => isOn(path, n.href)) ? "on" : undefined} aria-expanded={more} aria-controls="more-tools" onClick={() => setMore((m) => !m)}>
+            <Icon name="more" />More{risky && <span className="alert-dot" />}
+          </button>
+        </nav>
+      </div>
     </div>
   );
 }
