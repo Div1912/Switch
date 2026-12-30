@@ -8,7 +8,7 @@ import type { xdr } from "@stellar/stellar-sdk";
 import deploy from "../../cli/testnet.json";
 import { partOf, totalsOf, type Part, type PartKind, type Totals } from "../../../sdk/account";
 import { DEFAULT_STRESS, readMarket, readRisk } from "../../../sdk/credit";
-import { DELEGATE_ERRORS, depositCall, deployVaultOp, readVaultState, repayCall, vaultAddressFor, vaultExists } from "../../../sdk/delegate";
+import { DELEGATE_ERRORS, depositCall, deployVaultOp, readVaultState, repayCall, vaultAddressFor, contractsExist } from "../../../sdk/delegate";
 import { deployPrivateVaultOp, privateVaultAddress, privateVaultArgs } from "../../../sdk/private-vault";
 import { STREAM_ERRORS, deployStreamVaultOp, readStreamConfig, streamDepositCall, streamRepayCall, streamVaultAddress } from "../../../sdk/streaming";
 import { parseUnits } from "../../../sdk/positions";
@@ -42,9 +42,9 @@ function useAccount(address: string, tick: number) {
     (async () => {
       const by = await vaultDeployer(address);
       const ids: Record<VaultKind, string> = { lines: vaultAddressFor(address, by), cards: privateVaultAddress(address, by), salaries: streamVaultAddress(address, by) };
-      const [marketA, marketB, exists] = await Promise.all([readMarket(POOL_A, XLM, USDC), readMarket(POOL_B, XLM, USDC), Promise.all(KINDS.map((k) => vaultExists(ids[k])))]);
+      const [marketA, marketB, exists] = await Promise.all([readMarket(POOL_A, XLM, USDC), readMarket(POOL_B, XLM, USDC), contractsExist(KINDS.map((k) => ids[k]))]);
       const market = { [POOL_A]: marketA, [POOL_B]: marketB };
-      const loans = POOLS.map(async (p) => partOf("loan", p.id, address, await readRisk(p.id, address), market[p.id]));
+      const loans = POOLS.map(async (p) => partOf("loan", p.id, address, await readRisk(p.id, address, p.id === POOL_A ? snap.a : snap.b), market[p.id]));
       const vaults = KINDS.filter((_, i) => exists[i]).map(async (k) => partOf(k, POOL_B, ids[k], await readRisk(POOL_B, ids[k]), marketB));
       const parts = (await Promise.all([...loans, ...vaults])).filter((p) => p.kind !== "loan" || p.locked > 0n || p.owed > 0n);
       if (live) { setErr(null); setData({ address, parts, totals: totalsOf(parts, market), vaults: Object.fromEntries(KINDS.map((k, i) => [k, { id: ids[k], exists: exists[i] }])) as Account["vaults"] }); }
@@ -124,7 +124,7 @@ function PartRow({ p, open, onToggle, onChanged }: { p: Part; open: boolean; onT
               <Link href={`/app/borrow?pool=${p.pool === POOL_A ? "A" : "B"}`} className="btn btn-primary btn-sm">Add XLM or borrow</Link>
               {p.owed > 0n && <Link href="/app/repay" className="btn btn-ghost btn-sm">Repay</Link>}
               <Link href="/app/pay" className="btn btn-ghost btn-sm">Pay with it</Link>
-              {p.pool === POOL_A && p.owed > 0n && <Link href="/app/switch" className="btn btn-ghost btn-sm">Move to Pool B</Link>}
+              {p.owed > 0n && <Link href={`/app/switch?from=${p.pool === POOL_A ? "A" : "B"}`} className="btn btn-ghost btn-sm">Move to Pool {p.pool === POOL_A ? "B" : "A"}</Link>}
             </div>
           ) : <VaultPanel kind={p.kind} vault={p.holder} owed={p.owed} fresh={empty} onChanged={onChanged} />}
         </div>

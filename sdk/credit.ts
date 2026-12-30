@@ -46,22 +46,20 @@ export async function oraclePrices(oracle: string, assets: string[]): Promise<(b
 
 /** Position of `owner` on `pool` priced by the pool's own oracle. Never fakes a price: missing prices are listed. */
 export async function readRisk(pool: string, owner: string, position?: Position): Promise<Risk> {
-  const p = position ?? (await getPosition(pool, owner));
-  const { value: cfg } = await read<{ oracle: string }>(pool, "get_config");
+  const [p, { value: cfg }] = await Promise.all([position ?? getPosition(pool, owner), read<{ oracle: string }>(pool, "get_config")]);
+  const prices = await Promise.all(p.lines.map((l) => read<PriceData | undefined>(cfg.oracle, "lastprice", stellarAsset(l.asset)).then((r) => r.value, () => undefined))); // an oracle that traps has no price
   const now = BigInt(Math.floor(Date.now() / 1000));
   const lines: PricedLine[] = [];
   const unpriced: string[] = [];
   let oldest: bigint | null = null;
-  for (const l of p.lines) {
+  for (const [i, l] of p.lines.entries()) {
     let price = 0n;
-    try {
-      const { value } = await read<PriceData | undefined>(cfg.oracle, "lastprice", stellarAsset(l.asset));
-      if (value && BigInt(value.price) > 0n) {
-        price = BigInt(value.price);
-        const age = now > BigInt(value.timestamp) ? now - BigInt(value.timestamp) : 0n;
-        if (oldest === null || age > oldest) oldest = age;
-      }
-    } catch { /* oracle trapped: treated as no price */ }
+    const value = prices[i];
+    if (value && BigInt(value.price) > 0n) {
+      price = BigInt(value.price);
+      const age = now > BigInt(value.timestamp) ? now - BigInt(value.timestamp) : 0n;
+      if (oldest === null || age > oldest) oldest = age;
+    }
     if (price === 0n) unpriced.push(l.asset);
     lines.push({ asset: l.asset, decimals: l.decimals, collateral: l.collateral, debt: l.debt, cFactor: l.cFactor, lFactor: l.lFactor, price });
   }
