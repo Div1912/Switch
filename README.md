@@ -118,6 +118,8 @@ Each payment is a zero knowledge proof. The merchant and the amount are public. 
 - **Vendors and invoices:** pay approved vendors only, after a rule check.
 - **One statement:** payments, borrowing, interest, repayments and proof on chain, as PDF, QuickBooks CSV, Tally CSV or an auditor link.
 
+<img width="520" alt="A boss tries four ways out of a promised salary, and the worker is paid" src="./assets/screenshots/23-bad-boss.png" />
+
 | <img alt="Business" src="./assets/screenshots/14-business.jpg" /> | <img alt="Payroll from a file" src="./assets/screenshots/15-payroll.jpg" /> |
 |---|---|
 
