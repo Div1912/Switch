@@ -59,6 +59,11 @@ export function useSponsor(vault: string) {
 
 /** Passkey wallets cannot sign messages, so their vault's view key is made here and kept in this browser. */
 export const storedViewSecret = (vault: string) => localStorage.getItem(`switch:v4:viewsecret:${vault}`);
+export function newViewSecret(vault: string): string {
+  const secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+  localStorage.setItem(`switch:v4:viewsecret:${vault}`, secret);
+  return secret;
+}
 export const knownViewPublicKey = (vault: string) => (vault === v4.vault ? v4.viewPublicKey : localStorage.getItem(`switch:v4:view:${vault}`));
 
 /** The public key new cards of this vault encrypt their memos to. */
@@ -71,9 +76,7 @@ export async function vaultViewPublicKey(vault: string, address: string): Promis
     if (r.error || !r.signedMessage) throw new Error("The wallet did not sign the message.");
     key = await viewKeyFromSignature(typeof r.signedMessage === "string" ? fromB64(r.signedMessage) : new Uint8Array(r.signedMessage));
   } else {
-    const secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
-    localStorage.setItem(`switch:v4:viewsecret:${vault}`, secret);
-    key = await viewKeyFromSecret(secret);
+    key = await viewKeyFromSecret(newViewSecret(vault));
   }
   localStorage.setItem(`switch:v4:view:${vault}`, key.publicKey);
   return key.publicKey;

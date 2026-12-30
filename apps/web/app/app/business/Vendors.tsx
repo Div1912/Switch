@@ -73,8 +73,8 @@ export function Payables({ address, biz, view, onView, onChange }: { address: st
     <div className="gate">
       <span className="lock-ico"><Icon name="proof" /></span>
       <h2>Open your vendor book</h2>
-      <p>Vendor details and invoices are encrypted with a key made from your wallet's signature. The key stays in this tab; the server only holds ciphertext.</p>
-      <button className="btn btn-primary" onClick={async () => { try { setErr(null); onView(await unlockView(address, vault)); } catch (e) { setErr(why(e)); } }}>Sign to open</button>
+      <p>Vendor details and invoices are encrypted, and the server only holds ciphertext. {address.startsWith("C") ? "The key is made here and kept in this browser, so open the book on this device." : "The key is made from your wallet's signature and stays in this tab."}</p>
+      <button className="btn btn-primary" onClick={async () => { try { setErr(null); onView(await unlockView(address, vault)); } catch (e) { setErr(why(e)); } }}>{address.startsWith("C") ? "Open the book" : "Sign to open"}</button>
       {err && <div className="alert alert-bad">{err}</div>}
     </div>
   );

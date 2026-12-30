@@ -14,6 +14,7 @@ import type { CardFile } from "../../../../../sdk/card";
 import { short, walletName } from "../../../lib/wallet";
 import { getSaved, openCard } from "../../../lib/saved";
 import { CARD_KEY, localCard } from "../../../lib/zk-card";
+import { vaultDeployer } from "../../../lib/passkey";
 import { useSponsor } from "../../../lib/card-vaults";
 import { CreditCard } from "../../../lib/CreditCard";
 import { WalletField, useRecipient } from "../../../lib/ids";
@@ -56,7 +57,7 @@ export function Salaries({ address, biz, onChange }: { address: string; biz: Bus
   const owner = biz.owner && !!vault;
   const hasOwn = biz.vaults.some((v) => v.kind === "Salary" && v.sponsor === address);
   async function createVault() {
-    const r = await tx.runOp(deployStreamVaultOp(address, deploy.streaming.wasmHash, await readStreamConfig(deploy.streaming.vault)), "open", "Created my salary vault");
+    const r = await tx.runOp(deployStreamVaultOp(address, deploy.streaming.wasmHash, await readStreamConfig(deploy.streaming.vault), await vaultDeployer(address)), "open", "Created my salary vault");
     if (r?.status === "confirmed") biz.reload();
   }
 
@@ -71,10 +72,9 @@ export function Salaries({ address, biz, onChange }: { address: string; biz: Bus
           <button className={`btn ${owner ? "btn-ghost" : "btn-primary"}`} aria-expanded={panel === "file"} onClick={() => setPanel(panel === "file" ? null : "file")}>Upload payroll file</button>
           {owner && <button className="btn btn-primary" onClick={() => setPanel(panel === "add" ? null : "add")}>+ Add person</button>}
           {owner && <button className="btn btn-ghost" onClick={() => setPanel(panel === "fund" ? null : "fund")}>Fund or repay</button>}
-          {!hasOwn && address.startsWith("G") && <button className="btn btn-primary" disabled={tx.running} onClick={createVault}>{tx.running ? "Working…" : "Create my salary vault"}</button>}
+          {!hasOwn && <button className="btn btn-primary" disabled={tx.running} onClick={createVault}>{tx.running ? "Working…" : "Create my salary vault"}</button>}
         </div>
       </div>
-      {!hasOwn && !address.startsWith("G") && <div className="alert alert-warn">A salary vault needs a Varial wallet. A passkey wallet can receive a salary stream.</div>}
       {owner && panel === "fund" && <Funding vault={vault!} busy={tx.running} run={run} address={address} onClose={() => setPanel(null)} />}
       {owner && panel === "add" && <AddPerson vault={vault!} address={address} ledger={ledger} busy={tx.running} run={run} onSaved={() => { setPanel(null); refresh(); }} say={setNote} onClose={() => setPanel(null)} />}
       {panel === "file" && <Payroll address={address} vault={owner ? vault : null} tx={tx} onSaved={refresh} onClose={() => setPanel(null)} />}
