@@ -192,6 +192,7 @@ export default function Overview() {
   const lowest = [hfA, hfB].filter((v): v is bigint => v !== null).sort((x, y) => (x < y ? -1 : 1))[0] ?? null;
   // Only when something needs a hand. With nothing wrong, the screen says nothing.
   const next = alertA && radar && snap?.a.lines.some((l) => l.debt > 0n) ? { t: `Pool A shows risk: ${radar.a.filter((x) => x.level === "alert").map((x) => x.label).join(", ")}`, d: "You can move your loan to Pool B in one transaction.", href: "/app/switch", cta: "Move to Pool B", tone: "bad" }
+    : radar?.a.some((x) => x.level === "alert" && x.label.includes("utilization")) && mine?.some((d) => d.pool === POOL_A && d.asset === USDC) ? { t: "Pool A is nearly out of cash", d: "Your savings there may not come out right now. You can hand them to a buyer instead.", href: "/app/leave", cta: "Leave a pool", tone: "warn" }
     : lowest !== null && lowest < 1_3000000n ? { t: "Your loan safety is low", d: "Repay part of your debt to move away from liquidation. Repay suggests the exact amount.", href: "/app/repay", cta: "Repay now", tone: "warn" }
     : null;
   return (
@@ -199,7 +200,7 @@ export default function Overview() {
       <header className="hello">
         <div>
           <h1>{first ? `Welcome back, ${first}` : "Welcome back"}</h1>
-          <p>{!balances || !snap || !radar ? "Reading your wallet and loans on Stellar Testnet…" : isNew ? "Three steps and you are ready." : next ? "One thing needs a look." : "Nothing needs your attention right now."}</p>
+          <p>{!balances || !snap || !radar ? "Reading your wallet and loans on Stellar Testnet…" : isNew ? "Three steps and you are ready." : next ? "One thing needs a look." : "Nothing of yours needs attention right now."}</p>
         </div>
         <button className="btn btn-ghost btn-sm" onClick={() => load()}>Refresh</button>
       </header>
@@ -243,7 +244,7 @@ export default function Overview() {
           <small className="muted" style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
             {snap ? <>{unit === "USDC" && <span style={{ display: "inline-flex", zoom: 0.42 }}><TokenLogo sym="USDC" fallback={<UsdcLogo />} /></span>}{amt(borrowed, debtDec)} {unit}{locked > 0n ? ` · ${amt(locked, collDec, 0)} ${collUnit} locked across ${lockedPools} ${lockedPools === 1 ? "pool" : "pools"}` : " · No collateral locked yet"}</> : "Reading the network…"}
           </small>
-          <div className="kvrow" style={{ marginTop: 14 }}><span>Risk monitor, checks every 30 seconds</span><b>{radar ? (radarLevel === "ok" ? "All clear" : radarLevel === "warn" ? "Watch" : "Risk") : "Checking…"}</b></div>
+          <div className="kvrow" style={{ marginTop: 14 }}><span>Risk monitor, checks every 30 seconds</span><b>{radar ? (radarLevel === "ok" ? "All clear" : radarLevel === "warn" ? "Watch" : "See below") : "Checking…"}</b></div>
           {radar && ([[POOL_A, radar.a], [POOL_B, radar.b]] as const).flatMap(([id, sig]) => sig.filter((x) => x.level !== "ok").map((x) => <div key={id + x.label} className={`radar-sig ${x.level}`}>{poolLabel(id)}, {x.label}: {x.detail}</div>))}
         </section>
       </div>
