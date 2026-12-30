@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, full-orbit]
+    branches: [main, full-orbit, backed-pay]
   pull_request:
 
 env:
