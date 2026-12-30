@@ -53,11 +53,15 @@ SwitchRouter.migrate
 ### Borrow, pay and repay without selling your XLM
 Supply XLM and borrow USDC within a limit that still holds after a 20% price drop. When you pay, your wallet cash is used first and any shortfall is borrowed **in the same transaction**. Repay shows exactly how much brings you back to the health you want. A risk monitor watches both pools while the app is open.
 
+**Save** puts USDC in either pool as plain savings, so it never touches a loan, and takes it out again. When the pool is short of cash, it sends you to Leave a pool.
+
 | <img alt="Overview with wallet and loan" src="../assets/screenshots/02-overview.jpg" /> | <img alt="Repay" src="../assets/screenshots/04-repay.jpg" /> |
 |---|---|
 
 ### Pay anyone: an ID, an address or a bank QR
 Type `name@switch` or part of a name, scan a QR, or cash out to INR. Fund it from your wallet and credit, a shared card, a private card or your salary. The blockchain part is real; **the bank leg is simulated** on Testnet.
+
+The same names work in Credit lines, Add a person, Vendors and Private Pay. The full address is shown before you sign, and an ID that looks almost like another one is pointed out.
 
 <img width="820" alt="Pay hub" src="../assets/screenshots/05-pay.jpg" />
 

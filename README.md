@@ -41,6 +41,8 @@ A Blend loan or deposit sits in one pool. Doing anything with it takes spare cas
 
 Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. Try it on the [first page](https://switch-exit.vercel.app/#l-leave), no wallet needed.
 
+**Lost the link?** My offers lists what you signed, where each offer stands, and lets you cancel it.
+
 <img alt="The pool refuses 200 USDC, then the saver leaves with 199.98 USDC" src="./assets/screenshots/22-leave-demo.png" />
 
 Who needs it, what a buyer gains and how it compares with other projects: [Leave a pool](./docs/leave-a-pool.md).
@@ -57,6 +59,7 @@ SWITCH compares two pools and moves your debt and collateral together. The new p
 
 Lock XLM and borrow USDC, with room for a 20% price drop. A payment uses your own cash first and borrows only what is missing, in the same transaction.
 
+- **Save** puts USDC in a pool and takes it out again. If the pool is short of cash, it points you to the way out above.
 - **Repay** shows how much brings you back to the health you want.
 - **A risk monitor** watches both pools while the app is open.
 
@@ -68,6 +71,7 @@ Lock XLM and borrow USDC, with room for a 20% price drop. A payment uses your ow
 Type `name@switch` or part of a name, paste an address, scan a QR, or cash out to INR.
 
 - **Pay from** your wallet and credit, a shared card, a private card or your salary.
+- **The same names** work for credit lines, salaries, vendors and private payments. The full address is always shown before you sign.
 - The blockchain part is real. **The bank part is simulated** on Testnet.
 
 <img alt="Pay" src="./assets/screenshots/05-pay.jpg" />
@@ -707,7 +711,7 @@ All of them are optional, for Testnet only, and go in `apps/web/.env.local`. Nev
 
 ```bash
 cargo test --workspace     # 72 contract tests on the real Blend V2 pool code, 3 of them over 348 random cases
-npm test                   # 46 SDK and server tests
+npm test                   # 50 SDK and server tests
 npm run test:v4            # 11 private card, relayer and x402 tests
 npm run test:zk            # 7 circuit and prover tests
 npm run web:build          # production build of the web app
@@ -790,7 +794,7 @@ Switch/
 
 - **Testnet and unaudited.** Real money needs an independent audit first. Only the Mainnet pages read real pools, and they send nothing.
 - **Leaving a pool needs a buyer.** SWITCH cannot promise one. The buyer takes over the wait and the risk.
-- **Loan moves** cover one debt and one collateral, between two pools. No partial moves.
+- **Loan moves** cover one debt and one collateral, from Pool A to Pool B only. No partial moves.
 - **Swaps** use the offers on Stellar's Testnet exchange. They are few and partly ours, so the rate is far from the real price. The app shows the real rate and says so.
 - **Bridging** was run live from Stellar to Base. The other way needs test ETH and has not been run live.
 - **Prices:** PriceGuard checks loan moves only. The Testnet pools read Reflector alone, and the credit, card and salary contracts compare it with the same feed, so their price check is weak on Testnet.

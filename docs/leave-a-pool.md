@@ -92,6 +92,7 @@ The [contract tests](../contracts/seat-swap/tests/swap.rs) also try to cheat: a 
 - **An offer needs a buyer.** SWITCH cannot promise one, and in a panic buyers may want more than your limit.
 - **The buyer takes over the risk and the wait.** A vault's share price is what its operator reports.
 - **A pool that is frozen, at its deposit limit, or 100% lent out** stops the swap too.
-- **The offer page** takes deposits in our two Testnet pools. Taking an offer needs a Varial wallet (formerly Freighter).
+- **The offer page** takes deposits in our two Testnet pools. A Varial wallet (formerly Freighter) or a passkey wallet can sign, take and cancel one.
+- **My offers** lists the offers saved with your wallet, or in this browser for a passkey wallet. An open offer is not on chain, so one that was never saved cannot be found.
 - **In the demo we play every part:** the saver, the big borrower and the buyer.
 - **Vaults:** the exit ran on a Testnet copy of the earnUSDC vault's code, not on the Mainnet vault. Fee vaults are tested on the code a savings app runs on Mainnet. DeFindex vaults are tested against a small stand in.
