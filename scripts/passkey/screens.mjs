@@ -72,6 +72,7 @@ await step(a, "take 10 USDC out again", async () => {
   await field(a, "Amount to take out").fill("10");
   await a.page.getByRole("button", { name: /Take out with passkey/ }).click();
   await a.page.getByText("back in your wallet").waitFor({ timeout: 120_000 });
+  await a.page.locator(".kvrow", { hasText: "Your USDC here" }).getByText(/^(40\.0|39\.9)/).waitFor({ timeout: 20_000 });
   await shot(a, "05-take-out");
 });
 await step(b, "save screen, phone", async () => { await go(b, "/app/save"); await b.page.getByText("Cash the pool can pay now").waitFor(); await shot(b, "04-save-phone"); });
@@ -144,6 +145,14 @@ await step(a, "Pay shows plain names and the full address", async () => {
 });
 for (const [path, file] of [["/app/switch", "14-switch"], ["/app/repay", "15-repay"], ["/app/business", "16-business"], ["/app/fund", "17-fund-passkey"], ["/app/activity", "18-activity"], ["/app/proof", "19-proof"]]) await step(a, `${path} opens`, async () => { await go(a, path); await a.page.locator("h1").first().waitFor(); await a.page.waitForTimeout(3000); await shot(a, file); });
 await step(a, "dark theme overview", async () => { await a.page.evaluate(() => document.documentElement.classList.add("dark")); await go(a, "/app"); await a.page.locator(".pos").first().waitFor(); await a.page.evaluate(() => document.documentElement.classList.add("dark")); await shot(a, "20-overview-dark"); });
+
+// Clean pictures for the README: one screen each, no cat.
+const clean = async (path, file, before) => step(a, `picture ${file}`, async () => { await go(a, path); await a.page.evaluate(() => { document.documentElement.classList.remove("dark"); try { localStorage.setItem("theme", "light"); } catch {} }); await a.page.locator("h1").first().waitFor(); await a.page.addStyleTag({ content: "canvas,.keto,[class*=cat],[class*=keto],[class*=mascot]{visibility:hidden!important}" }); await before?.(); await a.page.mouse.move(700, 5); await a.page.waitForTimeout(9000); await a.page.screenshot({ path: `${OUT}/${file}.png` }); });
+await a.page.setViewportSize({ width: 1440, height: 1000 });
+await clean("/app", "readme-overview");
+await clean("/app/save", "readme-save", () => field(a, "Amount to save").fill("25"));
+await clean("/app/leave", "readme-offers");
+await clean("/app/pay", "readme-pay", async () => { await a.page.getByPlaceholder("Type a name, an ID or paste an address").fill(b.name); await a.page.locator(".ids-row").first().click(); await field(a, "Amount to pay").fill("12.5"); });
 
 writeFileSync(`${OUT}/results.txt`, results.join("\n") + "\n");
 await browser.close();
