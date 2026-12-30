@@ -4,6 +4,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "judge": "node scripts/judge.mjs",
     "demo": "tsx scripts/demo.ts",
     "demo:seat": "tsx scripts/demo-seat.ts",
     "demo:pay": "tsx scripts/demo-pay.ts",
