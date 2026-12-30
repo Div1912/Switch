@@ -214,6 +214,18 @@ export const executeCall = (
   onStatus: (s: Status) => void = () => {}, onSubmitted: (p: Pending) => void = () => {}, submit?: Submitter, table?: Record<number, string>,
 ): Promise<Receipt> => executeOp(new Contract(contract).call(fn, ...args), sourceAccount, sign, onStatus, onSubmitted, submit, table, contract);
 
+/** The smart wallet signs its own entry in `auth` and the app's fee payer sends the call. Throws if nothing was sent. */
+export async function submitWithWallet(
+  func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], ledger: number,
+  onStatus: (s: Status) => void = () => {}, onSubmitted: (p: Pending) => void = () => {}, table?: Record<number, string>, contract?: string,
+): Promise<Receipt> {
+  const { hash } = await contractWallet!.submit(func, auth, ledger);
+  const p = { hash, validUntil: Math.floor(Date.now() / 1000) + TX_TIMEOUT_SEC, contract };
+  onSubmitted(p);
+  onStatus("submitted");
+  return waitForTx(p, onStatus, table);
+}
+
 /** The same flow for any single operation, such as deploying a contract. */
 export async function executeOp(
   op: xdr.Operation,
@@ -230,11 +242,7 @@ export async function executeOp(
   onStatus("signing");
   if (StrKey.isValidContract(sourceAccount)) {
     const func = (prepared.operations[0] as unknown as { func: xdr.HostFunction }).func;
-    const { hash } = await contractWallet!.submit(func, entries, ledger); // throws if nothing was sent
-    const p = { hash, validUntil: Math.floor(Date.now() / 1000) + TX_TIMEOUT_SEC, contract };
-    onSubmitted(p);
-    onStatus("submitted");
-    return waitForTx(p, onStatus, table);
+    return submitWithWallet(func, entries, ledger, onStatus, onSubmitted, table, contract);
   }
   const signedXdr = await sign(prepared.toXDR(), { networkPassphrase: NET.passphrase });
   if (submit) {

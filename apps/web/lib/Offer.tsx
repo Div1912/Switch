@@ -5,7 +5,9 @@ import deploy from "../../cli/testnet.json";
 import { fmt, parseUnits, server } from "../../../sdk/positions";
 import { cancelOffer, decodeOffer, depositsIn, encodeOffer, readQuote, signOffer, takeOffer, unsignedOffer, type Deposit, type Offer, type SeatQuote, type SignedOffer } from "../../../sdk/seat";
 import { connect, varialAuthSigner, varialSigner } from "./wallet";
-import { loadSession, signAuthWithPasskey } from "./passkey";
+import { loadSession, passkeyWallet, signAuthWithPasskey } from "./passkey";
+import { keepOffer } from "./offers";
+import { setContractWallet } from "../../../sdk/tx";
 
 // Leave a pool by handing the savings to someone else (contracts/seat-swap, Stellar Testnet). MakeOffer: pick a deposit,
 // sign one offer, share the link. TakeOffer: see exactly what an offer gives and take it. Used by /offer, which every
@@ -19,6 +21,8 @@ const less = (q: SeatQuote) => (Number(((q.value - q.price) * 10_000n) / q.value
 const say = (e: unknown) => ((e as Error)?.message ?? String(e)).replace("simulation failed: ", "").split("\n")[0].slice(0, 200);
 /** Only offers on the pools and tokens this app knows are shown. An offer on an unknown contract could be a trap. */
 const known = (o: Offer) => o.door.kind === "Blend" && !!POOLS[o.door.place] && !!TOKENS[o.asset];
+
+export const offerLink = (text: string) => `${window.location.origin}/offer#${text}`;
 
 /** `wallet`: the signed in wallet, inside the app. Its deposits are read at once and the page around it does the talking. */
 export function MakeOffer({ wallet }: { wallet?: string }) {
@@ -62,7 +66,9 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
       const signed: SignedOffer = passkey
         ? { offer, auth: await signAuthWithPasskey(passkey, unsignedOffer(SEAT, offer), offer.end + 1) }
         : await signOffer(SEAT, offer, varialAuthSigner(me));
-      setLink(`${window.location.origin}/offer#${encodeOffer(signed)}`);
+      const text = encodeOffer(signed);
+      keepOffer(me, text);
+      setLink(offerLink(text));
     } catch (e) { setErr(say(e)); }
     setBusy(false);
   };
@@ -125,7 +131,7 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
         {err && <p style={{ margin: 0 }}>{err}</p>}
         {link && (
           <div style={{ display: "grid", gap: 8 }}>
-            <p style={{ margin: 0 }}><b>Your offer is ready.</b> Anyone with this link can take it as you signed it, and nobody can change it.</p>
+            <p style={{ margin: 0 }}><b>Your offer is ready.</b> Anyone with this link can take it as you signed it, and nobody can change it. {wallet ? "It is in My offers below, so you can find or cancel it later." : <>You find it again in the app, in <Link href="/app/leave">Leave a pool</Link>.</>}</p>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <button className="btn btn-primary btn-sm" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true)).catch(() => {})}>{copied ? "Copied" : "Copy link"}</button>
               <a className="btn btn-ghost btn-sm" href={link} {...(wallet ? { target: "_blank", rel: "noreferrer" } : {})}>See what a buyer sees</a>
@@ -156,17 +162,25 @@ export function TakeOffer({ text }: { text: string }) {
     } catch (e) { setErr(say(e)); }
   }, [text, refresh]);
 
+  // The passkey wallet this browser is signed in with, otherwise Varial. A seller who wants to buy their own offer back
+  // uses the other wallet, and cancelling uses the one that signed.
+  const passkey = typeof window === "undefined" ? null : loadSession();
+  const wallet = async (seller: string | null): Promise<string> => {
+    if (passkey && (seller === null ? passkey.contractId !== signed?.offer.seller : passkey.contractId === seller)) { setContractWallet(passkeyWallet(passkey)); return passkey.contractId; }
+    const w = await connect();
+    if ("error" in w) throw new Error(w.error);
+    return w.address;
+  };
   const run = async (what: "take" | "cancel") => {
     if (!signed) return;
     setErr("");
     try {
       setState("Waiting for your wallet…");
-      const w = await connect();
-      if ("error" in w) throw new Error(w.error);
-      if (what === "cancel" && w.address !== signed.offer.seller) throw new Error("Only the wallet that signed this offer can cancel it.");
+      const w = await wallet(what === "cancel" ? signed.offer.seller : null);
+      if (what === "cancel" && w !== signed.offer.seller) throw new Error("Only the wallet that signed this offer can cancel it.");
       const q = what === "take" ? await readQuote(SEAT, signed.offer) : null;
       setState(what === "take" ? "Swapping places…" : "Cancelling…");
-      const r = q ? await takeOffer(SEAT, signed, w.address, q.price, varialSigner) : await cancelOffer(SEAT, signed.offer, varialSigner);
+      const r = q ? await takeOffer(SEAT, signed, w, q.price, varialSigner) : await cancelOffer(SEAT, signed.offer, varialSigner);
       if (r.status !== "confirmed") throw new Error(r.error ?? "It did not go through. Nothing changed.");
       setDone({ text: q ? "Done. The savings are yours and the seller has been paid." : "Cancelled. This link no longer works.", explorer: r.explorer });
     } catch (e) { setErr(say(e)); }
@@ -188,11 +202,12 @@ export function TakeOffer({ text }: { text: string }) {
             <tr><td>You pay now</td><td>{quote ? `${num(quote.price)} ${token}, ${less(quote)}% less` : "not open now"}</td></tr>
             {quote && <tr><td>You gain</td><td>{num(quote.value - quote.price)} {token}, on top of the interest from here on</td></tr>}
             <tr><td>The discount</td><td>rises to {o.maxDiscountBps / 100}%, unless someone takes it first</td></tr>
+            {quote && quote.value > quote.price && <tr><td>Have ready</td><td>{num(quote.value)} {token}. The {num(quote.value - quote.price)} comes back in the same transaction</td></tr>}
             <tr><td>Seller</td><td className="mono">{o.seller.slice(0, 6)}…{o.seller.slice(-4)}</td></tr>
           </tbody></table>
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>The pool may be short of cash, which can be why the seller is leaving. You may have to wait, or pass it on the same way, before you can withdraw.</p>
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-            <button className="btn btn-primary" disabled={!quote || !!state} onClick={() => run("take")}>{state || (quote ? `Pay ${num(quote.price)} ${token}` : "Not open")}</button>
+            <button className="btn btn-primary" disabled={!quote || !!state} onClick={() => run("take")}>{state || (quote ? `Pay ${num(quote.price)} ${token}${passkey && passkey.contractId !== o.seller ? " with my passkey" : ""}` : "Not open")}</button>
             <button className="btn btn-ghost btn-sm" disabled={!!state} onClick={() => run("cancel")}>I signed this, cancel it</button>
           </div>
         </section>

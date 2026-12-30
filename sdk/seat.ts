@@ -1,10 +1,10 @@
 // SeatSwap (contracts/seat-swap): leave a lending pool or vault that has no cash by handing your savings to a buyer.
 // The seller signs one offer that names no buyer. The signature covers the offer and the exact calls on the seller's
 // savings, so it can be shared as a link: whoever opens it can take the offer as it is, and can change nothing in it.
-import { Account, Address, BASE_FEE, Operation, TransactionBuilder, authorizeEntry, nativeToScVal, rpc, xdr, type Keypair, type SigningCallback } from "@stellar/stellar-sdk";
+import { Account, Address, BASE_FEE, Operation, StrKey, TransactionBuilder, authorizeEntry, hash, nativeToScVal, rpc, scValToNative, xdr, type Keypair, type SigningCallback } from "@stellar/stellar-sdk";
 import { NET, addr, getReserve, read, server } from "./positions";
 import { REQUEST, blendRequests } from "./credit";
-import { executeCall, executeOp, explainError, prepareOp, type Pending, type Receipt, type Signer, type Status } from "./tx";
+import { executeCall, executeOp, explainError, prepareOp, submitWithWallet, type Pending, type Receipt, type Signer, type Status } from "./tx";
 
 /** Where the savings are. Amounts are in the asset for a pool or a fee vault, and in shares for the other two. */
 export type Door =
@@ -135,6 +135,13 @@ export function decodeOffer(seat: string, text: string): SignedOffer {
   } catch { throw new Error("This offer link is broken or was changed."); }
 }
 
+/** The account an authorization is for, or null when it is the transaction's own source account. */
+export function authSigner(entry: xdr.SorobanAuthorizationEntry): string | null {
+  type Cred = { address: Parameters<typeof Address.fromScAddress>[0] };
+  const c = entry.credentials as unknown as { address?: Cred; addressV2?: Cred }, cred = c.address ?? c.addressV2;
+  return cred ? Address.fromScAddress(cred.address).toString() : null;
+}
+
 /** The buyer pays at most `maxPrice` and gets the savings, in one transaction. */
 export async function takeOffer(
   seat: string, s: SignedOffer, buyer: string, maxPrice: bigint, sign: Signer,
@@ -144,7 +151,12 @@ export async function takeOffer(
     contractAddress: new Address(seat).toScAddress(), functionName: "take", args: [offerToScVal(s.offer), addr(buyer), scValI128(maxPrice)],
   }));
   // First ask the network which calls the buyer has to approve, then put the seller's signature next to them.
-  const { entries } = await prepareOp(Operation.invokeHostFunction({ func, auth: [] }), buyer, seat, SEAT_ERRORS);
+  onStatus("simulating");
+  const { entries, ledger } = await prepareOp(Operation.invokeHostFunction({ func, auth: [] }), buyer, seat, SEAT_ERRORS);
+  if (StrKey.isValidContract(buyer)) { // a passkey wallet: it signs its own entry, and the fee payer sends both
+    onStatus("signing");
+    return submitWithWallet(func, [s.auth, ...entries.filter((e) => authSigner(e) === buyer)], ledger, onStatus, onSubmitted, SEAT_ERRORS, seat);
+  }
   const mine = entries.filter((e) => e.credentials.type === "sorobanCredentialsSourceAccount");
   return executeOp(Operation.invokeHostFunction({ func, auth: [s.auth, ...mine] }), buyer, sign, onStatus, onSubmitted, undefined, SEAT_ERRORS, seat);
 }
@@ -164,3 +176,26 @@ export async function changedOfferRefused(seat: string, s: SignedOffer, changed:
 /** The seller takes back an offer they shared. It can then never be taken. */
 export const cancelOffer = (seat: string, o: Offer, sign: Signer): Promise<Receipt> =>
   executeCall(seat, "cancel", [offerToScVal(o)], o.seller, sign, undefined, undefined, undefined, SEAT_ERRORS);
+
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+/** The contract's own id for an offer: the hash of everything in it. */
+export const offerHash = (o: Offer): string => hex(hash(offerToScVal(o).toXDR()));
+
+export interface SellerSwap { hash: string; at: string; place: string; value: bigint; price: bigint }
+/** What the chain says about a seller's offers in the days the RPC still has: which were taken, and which were cancelled.
+ *  An offer that nobody took is not on chain at all. */
+export async function sellerHistory(seat: string, seller: string): Promise<{ swaps: SellerSwap[]; cancelled: Set<string> }> {
+  const s = server(), latest = (await s.getLatestLedger()).sequence, WINDOW = 9_000;
+  const who = addr(seller).toXDR("base64");
+  const filters = [{ type: "contract" as const, contractIds: [seat], topics: [["*", who, "*", "*"], ["*", who]] }];
+  const starts: number[] = [];
+  for (let at = Math.max(1, latest - 120_000); at <= latest; at += WINDOW) starts.push(at);
+  const pages = await Promise.all(starts.map((at) => s.getEvents({ startLedger: at, endLedger: Math.min(at + WINDOW, latest + 1), filters, limit: 1000 }).catch(() => null)));
+  const swaps: SellerSwap[] = [], cancelled = new Set<string>();
+  for (const e of pages.flatMap((p) => p?.events ?? [])) {
+    const name = String(scValToNative(e.topic[0])), d = scValToNative(e.value) as { value?: bigint; price?: bigint; offer?: Uint8Array };
+    if (name === "swapped") swaps.push({ hash: e.txHash, at: e.ledgerClosedAt, place: String(scValToNative(e.topic[3])), value: BigInt(d.value ?? 0), price: BigInt(d.price ?? 0) });
+    else if (name === "cancelled" && d.offer) cancelled.add(hex(d.offer));
+  }
+  return { swaps: swaps.reverse(), cancelled };
+}

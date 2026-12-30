@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Address, Keypair, StrKey, xdr } from "@stellar/stellar-sdk";
 import { judge } from "../apps/web/lib/passkey-relay";
+import { authSigner, offerToScVal, unsignedOffer, type Offer } from "../sdk/seat";
 import { moveContracts, policyKey, policySigner } from "../sdk/keeper";
 
 const c = () => StrKey.encodeContract(Keypair.random().rawPublicKey());
@@ -38,4 +39,21 @@ test("the relayer pays for adding or removing the app's MoveGuard signer, and no
 test("a rule set on MoveGuard is an app call the relayer pays for", () => {
   const set = signedCall(route.guard, "set_rule", [new Address(wallet).toScVal()]);
   assert.deepEqual(judge(set.func, set.auth, deps), { wallet, vault: undefined });
+});
+
+test("taking an offer is paid for with the seller's own signature beside the wallet's, and nothing else", () => {
+  const seat = c(), seller = Keypair.random().publicKey();
+  const offer: Offer = { seller, door: { kind: "Blend", place: c(), collateral: false }, asset: c(), amount: 10n, start: 1, end: 9, maxDiscountBps: 100, minReceive: 9n, id: 1n };
+  const max = xdr.ScVal.scvU32(10), withSeat = { ...deps, apps: [route.guard, seat], seat };
+  const take = signedCall(seat, "take", [offerToScVal(offer), new Address(wallet).toScVal(), max]);
+  const theirs = unsignedOffer(seat, offer); // whether the signature is right is for the network to check
+  assert.equal(authSigner(theirs), seller);
+  assert.deepEqual(judge(take.func, [theirs, ...take.auth], withSeat), { wallet, vault: undefined });
+  assert.ok("why" in judge(take.func, take.auth, withSeat)); // no seller
+  assert.ok("why" in judge(take.func, [theirs], withSeat)); // no buyer
+  assert.ok("why" in judge(take.func, [unsignedOffer(c(), offer), ...take.auth], withSeat)); // the seller signed for another contract
+  assert.ok("why" in judge(take.func, [unsignedOffer(seat, { ...offer, seller: deps.relayer }), ...take.auth], withSeat)); // never the relayer's own money
+  const cancel = signedCall(seat, "cancel", [offerToScVal({ ...offer, seller: wallet })]);
+  assert.deepEqual(judge(cancel.func, cancel.auth, withSeat), { wallet, vault: undefined });
+  assert.ok("why" in judge(cancel.func, [theirs, ...cancel.auth], withSeat));
 });

@@ -2,6 +2,7 @@
 // Leave a pool, inside the app: the wallet's own savings on one side, the no wallet run to watch first on the other.
 import { useApp } from "../../../lib/app-context";
 import { MakeOffer } from "../../../lib/Offer";
+import { MyOffers } from "../../../lib/MyOffers";
 import { SaverDemo } from "../../../lib/SaverDemo";
 import { PageHead } from "../../../lib/ui";
 
@@ -20,6 +21,7 @@ export default function LeavePage() {
           <SaverDemo own={null} />
         </section>
       </div>
+      <MyOffers wallet={address} />
     </>
   );
 }

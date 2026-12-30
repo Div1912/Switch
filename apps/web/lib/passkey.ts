@@ -1,7 +1,8 @@
 "use client";
 // Testnet Experimental (Unaudited Passkey Kit). Drives the passkey smart wallet from the app: the bundle in
 // /passkey/kit.js asks the device to sign, /api/passkey pays the fee. Nothing secret is stored in the browser.
-import { Address, Networks, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { Networks, TransactionBuilder, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { authSigner } from "../../../sdk/seat";
 import type { ContractWallet } from "../../../sdk/tx";
 
 export interface PasskeySession { contractId: string; keyId: string }
@@ -70,19 +71,23 @@ export async function provePasskey(session: PasskeySession, challenge: Uint8Arra
 /** Who creates this wallet's credit vault: the server for a passkey wallet, otherwise the wallet itself. */
 export const vaultDeployer = async (address: string) => (address.startsWith("C") ? relayer() : undefined);
 
+const isSigned = (e: xdr.SorobanAuthorizationEntry) => {
+  type Cred = { signature?: xdr.ScVal };
+  const c = e.credentials as unknown as { address?: Cred; addressV2?: Cred }, sig = (c.address ?? c.addressV2)?.signature;
+  return !!sig && scValToNative(sig) !== null; // an unsigned entry carries an empty value
+};
+
 /** The signed-in passkey as the app's wallet: it signs the one authorization a call needs, the server pays the fee. */
 export const passkeyWallet = (session: PasskeySession): ContractWallet => ({
   source: relayer,
   submit: async (func, auth, ledger) => {
-    const [entry, ...rest] = auth;
-    type Cred = { address: Parameters<typeof Address.fromScAddress>[0] };
-    const c = entry?.credentials as unknown as { address?: Cred; addressV2?: Cred } | undefined;
-    const cred = c?.address ?? c?.addressV2; // newer networks ask for the address-bound V2 form
-    if (!cred && func.type === "hostFunctionTypeCreateContractV2") return submit(func, []); // a credit vault: the server creates it
-    if (!entry || rest.length || !cred || Address.fromScAddress(cred.address).toString() !== session.contractId) throw new Error("This action needs a signature this wallet cannot give.");
+    if (func.type === "hostFunctionTypeCreateContractV2" && !auth.some(authSigner)) return submit(func, []); // a credit vault: the server creates it
+    // Anything besides this wallet's own entry has to be signed already, such as the seller's half of an offer.
+    const mine = auth.filter((e) => authSigner(e) === session.contractId), others = auth.filter((e) => !mine.includes(e));
+    if (mine.length !== 1 || !others.every(isSigned)) throw new Error("This action needs a signature this wallet cannot give.");
     const k = await kit();
-    const signed: string = await k.signEntry(session, entry.toXDR("base64"), ledger + 60);
-    return submit(func, [signed]);
+    const signed: string = await k.signEntry(session, mine[0].toXDR("base64"), ledger + 60);
+    return submit(func, [...others, signed]);
   },
 });
 
