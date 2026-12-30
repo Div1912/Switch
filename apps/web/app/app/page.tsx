@@ -74,7 +74,7 @@ function LeaveCard({ mine }: { mine: Deposit[] | null }) {
         <div className="row"><Link href="/app/leave" className="btn btn-primary">{mine?.length === 0 ? "See how it works" : "Leave a pool"}</Link><Link href="/app/save" className="btn btn-ghost">Save USDC</Link></div>
       </div>
       <div className="leave-now">
-        {mine?.length ? mine.map((d) => <div key={`${d.pool}${d.asset}${d.collateral}`} className="kvrow"><span>Your savings in {poolLabel(d.pool)}</span><b className="num">{amt(d.amount, d.decimals, 0)} {tokenName(d.asset)}</b></div>)
+        {mine?.length ? mine.map((d) => <div key={`${d.pool}${d.asset}${d.collateral}`} className="kvrow"><span>{d.collateral ? "Locked in" : "Your savings in"} {poolLabel(d.pool)}</span><b className="num">{amt(d.amount, d.decimals, 0)} {tokenName(d.asset)}</b></div>)
           : <div className="kvrow"><span>Your savings in the pools</span><b className="num">{mine ? "None yet" : <Skel w={90} h={16} />}</b></div>}
         {[POOL_A, POOL_B].map((p) => <div key={p} className="kvrow"><span>USDC {poolLabel(p)} can pay now</span><b className="num">{cash[p] === undefined ? <Skel w={70} h={16} /> : amt(cash[p], 7, 0)}</b></div>)}
       </div>
