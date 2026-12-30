@@ -11,7 +11,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 const tag = Date.now().toString(36).slice(-6).replace(/[l1i0o5]/g, "x");
 
 async function person(name, label, viewport) {
-  const ctx = await browser.newContext({ viewport, permissions: ["clipboard-read", "clipboard-write"] });
+  const ctx = await browser.newContext({ viewport, reducedMotion: "reduce", permissions: ["clipboard-read", "clipboard-write"] });
   const page = await ctx.newPage();
   page.setDefaultTimeout(60_000);
   page.on("pageerror", (e) => console.log(`[${label}] page error`, e.message));

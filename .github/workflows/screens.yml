@@ -9,7 +9,7 @@ permissions:
 jobs:
   screens:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,12 +23,6 @@ jobs:
         run: |
           node -e 'const {Keypair}=require("@stellar/stellar-sdk");const k=Keypair.random();console.log("::add-mask::"+k.secret());require("fs").appendFileSync(process.env.GITHUB_ENV,"SWITCH_RELAYER_SECRET="+k.secret()+"\n");fetch("https://friendbot.stellar.org/?addr="+k.publicKey()).then(r=>{if(!r.ok)process.exit(1)})'
       - run: (npx next start apps/web -p 3000 > server.log 2>&1 &) ; sleep 8
-      - run: timeout 240 node landing.mjs
-        working-directory: scripts/passkey
-        continue-on-error: true
-      - run: |
-          git config user.name Div1912; git config user.email 179830574+Div1912@users.noreply.github.com
-          git checkout -q --orphan screen-shots && git rm -rfq --cached . && echo '{ "git": { "deploymentEnabled": false } }' > vercel.json && git add -f shots vercel.json && git commit -qm "Screens" && git push -qf origin HEAD:screen-shots
       - run: node screens.mjs
         working-directory: scripts/passkey
       - if: always()
@@ -36,4 +30,4 @@ jobs:
       - if: always()
         run: |
           git config user.name Div1912; git config user.email 179830574+Div1912@users.noreply.github.com
-          git checkout -q --orphan screen-shots-2 && git rm -rfq --cached . && echo '{ "git": { "deploymentEnabled": false } }' > vercel.json && git add -f shots vercel.json && git commit -qm "Screens" && git push -qf origin HEAD:screen-shots
+          git checkout -q --orphan screen-shots && git rm -rfq --cached . && echo '{ "git": { "deploymentEnabled": false } }' > vercel.json && git add -f shots vercel.json && git commit -qm "Screens" && git push -qf origin HEAD:screen-shots
