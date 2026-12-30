@@ -23,7 +23,7 @@ pub use market::{blend_pool, Asset, PoolBackstopData, PriceData};
 pub use types::*;
 
 use market::{Position, Prices, SCALAR_7};
-use soroban_sdk::{contract, contractimpl, panic_with_error, token, Address, Env, IntoVal, Val, Vec};
+use soroban_sdk::{contract, contractclient, contractimpl, panic_with_error, token, Address, Env, IntoVal, Val, Vec};
 
 /// Cover needed for a new promise, a loan or taking XLM out. 7 decimals.
 pub const COVER_TO_PROMISE: i128 = 1_3000000;
@@ -158,6 +158,17 @@ fn end_limit(env: &Env, id: u32, mut l: Limit) {
     LimitClosed { payee: l.payee, id }.publish(env);
 }
 
+#[contractclient(name = "BookClient")]
+#[allow(dead_code)]
+trait Book {
+    fn note(env: Env, account: Address, payee: Address, id: u32);
+}
+
+/// Lists a new promise where its payee and a keeper look for it.
+fn note(env: &Env, c: &Config, payee: &Address, id: u32) {
+    if let Some(book) = &c.book { BookClient::new(env, book).note(&env.current_contract_address(), payee, &id); }
+}
+
 #[contract]
 pub struct BackedAccount;
 
@@ -226,6 +237,7 @@ impl BackedAccount {
         let market = market::read(&env, &c);
         require_cover(&env, &c, &t, &market);
         let p = Pay { payee: payee.clone(), watcher, total, start, end, period, firm, held: 0, drawn: 0 };
+        note(&env, &c, &payee, id);
         PayOpened { payee, id, total, start, end }.publish(&env);
         let first = p.planned(now.saturating_add(period));
         if first > 0 {
@@ -238,17 +250,16 @@ impl BackedAccount {
         id
     }
 
-    /// Ends pay after one more period, which is the payee's notice. Every day already worked stays promised, in cash or
-    /// not. Cash that an alarm had set aside beyond the notice pays the loan down.
+    /// Ends pay one full period from now, which is the payee's notice. The days already worked and the notice stay
+    /// promised, in cash or not. Cash that an alarm had set aside beyond them pays the loan down.
     pub fn stop_pay(env: Env, id: u32) {
         let c = config(&env);
         c.sponsor.require_auth();
         let (mut p, mut t) = (pay(&env, id), totals(&env));
         if p.firm { fail(&env, Error::Firm); }
-        let now = env.ledger().timestamp();
-        let keep_held = p.held.min(p.planned(now.saturating_add(p.period)));
+        let total = p.planned(env.ledger().timestamp().saturating_add(p.period));
+        let keep_held = p.held.min(total);
         let back = p.held - keep_held;
-        let total = keep_held.max(p.planned(now));
         if total < p.total {
             // Cut the end with the total, so that the speed of the pay does not change.
             p.end = p.start + (total * (p.end - p.start) as i128 / p.total) as u64;
@@ -275,6 +286,7 @@ impl BackedAccount {
         set_totals(&env, &t);
         keep(&env, &DataKey::Limit(id), &Limit { payee: payee.clone(), amount, spent: 0, expires, active: true });
         require_cover(&env, &c, &t, &market::read(&env, &c));
+        note(&env, &c, &payee, id);
         LimitGranted { payee, id, amount, expires }.publish(&env);
         id
     }
@@ -355,8 +367,9 @@ impl BackedAccount {
         if !l.active || env.ledger().timestamp() > l.expires { fail(&env, Error::LimitEnded); }
         if amount > l.amount - l.spent { fail(&env, Error::TooMuch); }
         let (position, prices) = market::read(&env, &c);
-        let prices = prices.unwrap_or_else(|| fail(&env, Error::BadPrice));
-        if position.cover(t.pay_open + amount, prices) < COVER_ALARM { fail(&env, Error::PayComesFirst); }
+        // The careful prices, so that no spend can bring the price alarm on.
+        let prices = market::cautious_prices(&env, &c, prices);
+        if position.cover(t.pay_open + amount, prices) <= COVER_ALARM { fail(&env, Error::PayComesFirst); }
         l.spent += amount;
         t.limit_open -= amount;
         keep(&env, &DataKey::Limit(id), &l);

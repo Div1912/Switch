@@ -39,4 +39,4 @@ Two parts do have an admin, on Testnet only: the Reflector adapter, which maps a
 - **Passkeys:** the flows were tested with a browser's virtual authenticator. A lost passkey is a lost wallet.
 - **Testnet prices:** the pools and the second price share Reflector as one of their sources.
 
-How the tests were checked: we broke the contracts on purpose, one line at a time, and wrote a test for every break that nothing noticed. For the newest contract a tool did that: `cargo mutants -p backed-account`.
+How the tests were checked: we broke the contracts on purpose, one line at a time, and wrote a test for every break that nothing noticed. For the newest contract a tool did that, `cargo mutants -p backed-account`: 358 breaks, 12 of them did not compile, and the tests notice all but 5. Four of those only move a limit by the smallest unit, and one gives a permission that nothing uses.

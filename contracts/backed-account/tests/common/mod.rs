@@ -100,7 +100,7 @@ pub fn setup<'a>(supply: i128, lock: i128) -> S<'a> {
     StellarAssetClient::new(&env, &xlm).mint(&owner, &(lock * U));
     let config = Config {
         sponsor: owner.clone(), pool: id, backstop: blend.backstop.address.clone(), debt_asset: usdc.clone(), coll_asset: xlm.clone(),
-        ref_oracle: second.address.clone(), max_price_age: MAX_AGE,
+        ref_oracle: second.address.clone(), max_price_age: MAX_AGE, book: None,
     };
     let account = BackedAccountClient::new(&env, &env.register(BackedAccount, (config,)));
     let s = S { ana: who(), bob: who(), shop: who(), admin, owner, lender, usdc, xlm, pool, backstop: blend.backstop, oracle, second, account, env };

@@ -178,11 +178,11 @@ impl Position {
     }
 }
 
-/// Part of the backstop that is queued to leave, 7 decimals.
+/// Part of the backstop that is queued to leave, 7 decimals. No answer counts as all of it.
 pub fn backstop_leaving(env: &Env, c: &Config) -> i128 {
     match BackstopClient::new(env, &c.backstop).try_pool_data(&c.pool) {
         Ok(Ok(d)) => d.q4w_pct,
-        _ => 0,
+        _ => SCALAR_7,
     }
 }
 

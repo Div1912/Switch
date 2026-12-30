@@ -16,13 +16,13 @@ One lock of XLM stands behind salaries, bills and limits. The next paydays are b
 |---|---|---|---|
 | Lock XLM, promise, give a limit | yes | | |
 | Unlock XLM or borrow | only what no promise needs | | |
-| Stop a salary | from the end of the notice on | gives up days not worked | |
+| Stop a salary | one full period from now, never sooner | gives up days not worked | |
 | End a limit | at once | | after it expires |
 | Take earned pay | never | yes, to any address | |
 | Set the next payday aside | yes | yes | yes |
 | Pay a promise from own USDC | yes | yes | yes |
 
-There is no admin and no upgrade. The notice is the time that is held ahead: one, two or three paydays, as the owner chose. A promise can also be firm, and then the owner cannot stop it at all.
+There is no admin and no upgrade. The notice is as long as the time that is held ahead: one, two, three or all paydays, as the owner chose. It stays promised even when nobody has set it aside yet. A promise can also be firm, and then the owner cannot stop it at all.
 
 ## Try to break it
 
@@ -41,13 +41,28 @@ We replayed 72,912 promises of 90 days, one for every hour from May 2018 to Sept
 
 Run it yourself: `node scripts/replay/replay.mjs`. It needs no network and no packages. Prices are Binance spot candles.
 
+## How much XLM to lock
+
+The contract accepts a cover of 1.30. That is enough for the people who are paid, and thin for the owner. `node scripts/replay/compare.mjs` pays the same 90 day salary from the same prices with more or less XLM, at Blend's Mainnet rate of 6.91% a year.
+
+| Cover on the first day | All later pay was held | Blend sold part of the owner's XLM within 90 days | Interest per 100 USDC |
+|---|---|---|---|
+| 1.30, the minimum | 96.0% | 57.1% | 1.50 |
+| 1.50 | 96.2% | 39.2% | 1.41 |
+| 2.00 | 98.8% | 14.0% | 1.35 |
+| 3.00 | all | 1.4% | 1.34 |
+
+- So the app shows how far XLM can fall before the owner loses some, and names the XLM to add for a cover of 3.00.
+- Setting everything aside on the first day costs 1.72 per 100 USDC and leaves the person who is paid with no price risk at all. The app offers that too. For 90 days the difference is small. Holding one payday ahead saves more on longer pay, and leaves the owner able to stop later months.
+- Nobody added XLM or repaid in this replay. An owner who does will lose less.
+
 ## What it does not do
 
 - It does not promise that all future pay is safe. Only pay that is already set aside is.
 - It does not make paying cheaper. The owner pays Blend's interest, and if XLM falls, selling it on the first day would have cost less.
 - If the pool has less than everybody needs, whoever is served first gets it. The keeper serves the pay that runs out first.
 - The very first look at the price is taken as it is. Later rises count only after a day.
-- Somebody has to send the calls. `npm run keeper:pay` does it for every account with no keys, a job runs it every hour, and the person who is paid has the same button.
+- Somebody has to send the calls. `npm run keeper:pay` does it for every account with no keys, a job runs it every hour, and the person who is paid has the same button. It finds the accounts in [`contracts/promise-book`](../contracts/promise-book), a list on chain that every promise is written into.
 
 ## What others do
 
@@ -58,7 +73,7 @@ Run it yourself: `node scripts/replay/replay.mjs`. It needs no network and no pa
 | [Sablier Lockup](https://docs.sablier.com/concepts/lockup/cancelability) | Cannot happen, because all of the pay is locked in dollars on the first day. |
 | Backed pay | Cannot happen to pay that is set aside. The rest is backed by XLM the owner still has. |
 
-Locking all the dollars on the first day protects a worker just as well. Backed pay is for owners who hold XLM and do not have those dollars.
+Locking all the dollars on the first day protects a worker just as well. Backed pay is for owners who hold XLM and do not have those dollars, and for whom one lock should also carry bills and limits.
 
 ## Checks
 

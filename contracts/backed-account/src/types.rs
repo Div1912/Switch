@@ -15,6 +15,8 @@ pub struct Config {
     pub ref_oracle: Address,
     /// Oldest price accepted, in seconds.
     pub max_price_age: u64,
+    /// Where every promise is listed, so its payee and a keeper can find it. See contracts/promise-book.
+    pub book: Option<Address>,
 }
 
 /// Pay that opens second by second from `start` to `end`, but never past `held`.

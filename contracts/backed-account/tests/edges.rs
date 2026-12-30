@@ -1,10 +1,11 @@
 //! Small rules that a wrong sign or a wrong comparison would break without any other test noticing.
 mod common;
-use backed_account::{Alarm, BackedAccount, Config, Error, Moved};
+use backed_account::{Alarm, BackedAccount, BackedAccountClient, Config, Error, Moved};
 use common::*;
 use soroban_sdk::{
+    contract, contractimpl,
     testutils::{storage::{Instance as _, Persistent as _}, Events as _, Ledger as _},
-    Event,
+    Address, Env, Event,
 };
 
 #[test]
@@ -46,9 +47,10 @@ fn stopping_pay_does_not_change_its_speed() {
     s.at(NOW + 10 * DAY, U);
     s.account.stop_pay(&id);
     let p = s.account.pay(&id).pay;
-    assert_eq!((p.total, p.end), (100 * U, NOW + MONTH));
+    // Ten days worked and a month of notice, at 100 a month. The cut rounds down by less than a second.
+    assert_eq!((p.total, p.end), (133_3333333, NOW + 40 * DAY - 1));
     s.at(NOW + 15 * DAY, U);
-    assert_eq!(s.account.pay(&id).available, 50 * U);
+    assert!((50 * U..50 * U + 1_000).contains(&s.account.pay(&id).available));
 }
 
 #[test]
@@ -122,4 +124,50 @@ fn locked_xlm_counts_with_what_it_has_earned() {
     s.at(NOW + 12 * MONTH, U);
     let locked = s.account.account().collateral;
     assert!(locked > 1_001 * U, "{locked}");
+}
+
+#[test]
+fn cover_counts_when_the_loan_equals_what_is_still_promised() {
+    let s = setup(10_000, 1_000);
+    s.salary(&s.ana, 200 * U, 2); // 100 borrowed, 100 promised
+    assert_eq!(refused(s.account.try_withdraw_collateral(&(600 * U))), Error::NotCovered as u32);
+    s.account.withdraw_collateral(&(500 * U));
+}
+
+#[contract]
+pub struct Book;
+#[contractimpl]
+impl Book {
+    pub fn note(env: Env, account: Address, payee: Address, id: u32) {
+        account.require_auth();
+        env.storage().instance().set(&id, &(account, payee));
+    }
+    pub fn line(env: Env, id: u32) -> Option<(Address, Address)> {
+        env.storage().instance().get(&id)
+    }
+}
+
+#[test]
+fn every_promise_is_listed_and_a_refused_one_is_not() {
+    let s = setup(10_000, 1_000);
+    let book = BookClient::new(&s.env, &s.env.register(Book, ()));
+    let config = Config { book: Some(book.address.clone()), ..s.account.get_config() };
+    let a = BackedAccountClient::new(&s.env, &s.env.register(BackedAccount, (config,)));
+    s.mint(&s.xlm, &s.owner, 1_000 * U);
+    a.deposit_collateral(&(1_000 * U)); // room for 432 USDC
+    let due = NOW + DAY;
+    let pay = a.open_pay(&s.ana, &None, &(10 * U), &due, &due, &1, &false);
+    let limit = a.grant_limit(&s.bob, &(10 * U), &due);
+    assert_eq!(refused(a.try_grant_limit(&s.shop, &(500 * U), &due)), Error::NotCovered as u32);
+    assert_eq!(book.line(&pay), Some((a.address.clone(), s.ana.clone())));
+    assert_eq!(book.line(&limit), Some((a.address.clone(), s.bob.clone())));
+    assert_eq!(book.line(&(limit + 1)), None);
+}
+
+#[test]
+fn a_backstop_that_does_not_answer_is_no_reason_to_be_calm() {
+    let s = setup(10_000, 1_000);
+    let config = Config { backstop: s.usdc.clone(), ..s.account.get_config() };
+    let a = BackedAccountClient::new(&s.env, &s.env.register(BackedAccount, (config,)));
+    assert_eq!(a.account().alarm, Alarm::BackstopLeaving);
 }

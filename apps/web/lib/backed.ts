@@ -55,7 +55,7 @@ export function usePromisesToMe(address: string, tick = 0): Promised[] | null {
     let live = true;
     (async () => {
       const [seen, saved] = await Promise.all([
-        findPromisesTo(address, B.wasmHash, backedTemplate).then((l) => l.map((x) => x.account), () => [] as string[]),
+        findPromisesTo(address, B.wasmHash, backedTemplate).catch(() => [] as string[]),
         fetch(`/api/business/streams?employee=${address}`).then((r) => (r.ok ? r.json() : null)).then((j) => ((j?.items ?? []) as { vault_id: string }[]).map((x) => x.vault_id), () => []),
       ]);
       const ids = [...new Set([...seen, ...saved, ...(address === B.demoPayee ? [B.demo] : [])])];
@@ -90,6 +90,22 @@ export function roomToFall(a: BackedAccount): number | null {
   if (!owed || a.cover <= 0n) return null;
   const cover = Number(a.cover) * (owed + Number(a.limitOpen)) / owed;
   return Math.max(0, Math.floor(100 - 1_150_000_000 / cover));
+}
+/** How far XLM can fall, in percent, before Blend may sell part of it, once all promised pay is borrowed. */
+export function roomBeforeSale(a: BackedAccount): number | null {
+  const owed = Number(a.debt + a.payOpen);
+  if (!owed || a.cover <= 0n) return null;
+  return Math.max(0, Math.floor(100 - 1e9 / (Number(a.cover) * (owed + Number(a.limitOpen)) / owed)));
+}
+/** scripts/replay/compare.mjs: how often a lock this large was partly sold within 90 days, on XLM prices since 2018. */
+const SOLD: [number, string][] = [[1.5, "up to 6 of 10"], [2, "up to 4 of 10"], [3, "up to 1 of 6"]];
+/** What a new promise does to the lock. `more` is the XLM to add for 3 times cover, where that fell to 1 or 2 in 100. */
+export function afterPromise(a: BackedAccount, total: bigint): { fall: number; often: string | null; more: bigint } | null {
+  const owed = Number(a.debt + a.payOpen + a.limitOpen);
+  // With nothing owed yet the contract gives no cover, but it says how much can be promised at 1.30.
+  const carries = owed ? (Number(a.cover) / 1e7) * owed : Number(a.room) * 1.3, cover = carries / (owed + Number(total));
+  if (!(cover > 0) || !Number.isFinite(cover)) return null;
+  return { fall: Math.max(0, Math.floor(100 - 100 / cover)), often: SOLD.find(([c]) => cover < c)?.[1] ?? null, more: cover < 3 ? BigInt(Math.ceil((Number(a.collateral) / 1e7) * (3 / cover - 1))) * 10_000_000n : 0n };
 }
 /** Keeps who was promised something with the account, so that they and the owner still find it when the network has
  *  forgotten the event. Needs one sign in to the app. */

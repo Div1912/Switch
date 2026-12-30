@@ -12,6 +12,7 @@ const hashes = JSON.parse(readFileSync("contracts/wasm-hashes.json", "utf8")).wa
 const DEPLOYED: [string, string, string][] = [
   ["SeatSwap", deploy.seatSwap.contract, "seat_swap"],
   ["Backed account (demo)", deploy.backed.demo, "backed_account"],
+  ["Promise book", deploy.backed.book, "promise_book"],
   // Some of these were deployed from earlier builds of the same contracts and are listed as DIFFERENT.
   ["SwitchRouter (v4)", deploy.router, "switch_router"],
   ["FlashReceiver", deploy.receiver, "flash_receiver"],
@@ -29,7 +30,7 @@ const DEPLOYED: [string, string, string][] = [
 ];
 
 // These two were deployed from this source, so a difference is a failure.
-const MUST = ["seat_swap", "backed_account"];
+const MUST = ["seat_swap", "backed_account", "promise_book"];
 let same = 0, wrong = 0;
 const rows: string[] = [];
 for (const [name, id, wasm] of DEPLOYED) {

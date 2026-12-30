@@ -191,6 +191,9 @@ fn pay_comes_before_limits_when_cover_is_thin() {
     s.price(U * 75 / 100); // carries 421.875
     s.account.spend(&limit, &s.shop, &(60 * U)); // 360 owed or promised as pay: 1.17
     assert_eq!(refused(s.account.try_spend(&limit, &s.shop, &(10 * U))), Error::PayComesFirst as u32);
+    // 365 would leave 1.155 at the pool's own price, but 1.125 at the second source's, and the lower one counts.
+    s.second.set(&s.xlm, &(U * 73 / 100));
+    assert_eq!(refused(s.account.try_spend(&limit, &s.shop, &(5 * U))), Error::PayComesFirst as u32);
     s.price(U * 72 / 100); // 1.125
     s.account.top_up(&pay); // now the price alarm is on, and all of it fits
     assert_eq!(s.account.pay(&pay).cash, 300 * U);
