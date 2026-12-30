@@ -12,7 +12,7 @@ Lock XLM, spend USDC, sell nothing. And if your lending pool cannot pay you back
 
 [Your account](#your-account) · [Family and business](#family-and-business) · [Move or leave](#move-or-leave) · [How it works](#how-it-works) · [Stellar tools](#stellar-tools-used) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Project layout](#project-layout) · [Limits](#limits)
 
-[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-141-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-76-brightgreen)
+[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-147-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-76-brightgreen)
 
 Built for **Stellar Hacks: Full Orbit**. Testnet only, do not use real funds.
 
@@ -111,7 +111,7 @@ Each payment is a zero knowledge proof. The merchant and the amount are public. 
 
 #### 7. Run a business
 
-- **Backed salaries and bills:** lock XLM once and promise pay. One, two or three paydays are borrowed ahead and wait in USDC for the person who is paid. What is earned cannot be taken back, even if you change your mind, XLM falls or the pool stops lending. [Be the bad boss](https://swift-six-peach.vercel.app/boss) and try it, no wallet needed. [How it works](./docs/backed-pay.md).
+- **Backed salaries and bills:** lock XLM once and promise pay. One, two, three or all paydays are borrowed ahead and wait in USDC for the person who is paid. What is set aside cannot be taken back once it is earned, even if you change your mind, XLM falls or the pool stops lending. The app shows up to which date that is. [Be the bad boss](https://swift-six-peach.vercel.app/boss) and try it, no wallet needed. [How it works](./docs/backed-pay.md).
 - **Payroll from a file:** upload CSV or Excel and pay up to 100 `G…` wallets in one signature.
 - **Salary streams:** the lighter way. Pay that builds up ledger by ledger from company credit. Nothing is borrowed until the employee draws. You can freeze or revoke a stream.
 - **My pay:** the employee sees on their Overview what is earned, what is set aside and up to which date, and takes it with one tap.
@@ -215,7 +215,7 @@ What keeps your money safe:
 2. Every promise counts as debt. The locked XLM must cover the loan and all promises 1.30 times before the owner may promise, borrow or unlock.
 3. When cover falls to 1.15, anyone may move all promised pay into USDC. The person who is paid can also do it when the pool is about to stop lending.
 
-On eight years of real XLM prices, with a look every hour, all the later pay was held in 95% of 72,912 promises. The rest came up short by 12% on average, and by 49% on the worst day. At the lowest cover the early move was needed in 84% of them, and the owner often lost some XLM too, so the app asks for more: with a cover of 3.00 that fell to 1.4%. The numbers, the limits and what others do: [docs/backed-pay.md](./docs/backed-pay.md).
+On eight years of real XLM prices alone, with a pool that can always lend and a look every hour, all the later pay was held in 95% of 72,912 promises. The rest came up short by 12% on average, and by 49% on the worst day. At the lowest cover the early move was needed in 84% of them, and the owner often lost some XLM too, so the app asks for more: with a cover of 3.00 that fell to 1.4%. The numbers, the limits and what others do: [docs/backed-pay.md](./docs/backed-pay.md).
 
 <details>
 <summary><b>Full architecture</b></summary>
