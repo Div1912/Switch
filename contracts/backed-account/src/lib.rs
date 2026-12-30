@@ -22,7 +22,7 @@ mod types;
 pub use market::{blend_pool, Asset, PoolBackstopData, PriceData};
 pub use types::*;
 
-use market::{Prices, SCALAR_7};
+use market::{Position, Prices, SCALAR_7};
 use soroban_sdk::{contract, contractimpl, panic_with_error, token, Address, Env, IntoVal, Val, Vec};
 
 /// Cover needed for a new promise, a loan or taking XLM out. 7 decimals.
@@ -40,9 +40,11 @@ fn fail(env: &Env, e: Error) -> ! {
 }
 
 // ---------- storage ----------
+/// Renews this account's own entry on every call. The code is shared by all accounts and its rent is far above a normal
+/// fee (127 XLM for 180 days on Testnet), so no single caller is made to pay it: `scripts/backed-keeper.ts` does.
 fn config(env: &Env) -> Config {
     let most = env.storage().max_ttl();
-    env.storage().instance().extend_ttl(most / 2, most);
+    env.deployer().extend_ttl_for_contract_instance(env.current_contract_address(), most / 2, most);
     env.storage().instance().get(&DataKey::Config).unwrap()
 }
 fn totals(env: &Env) -> Totals {
@@ -94,16 +96,15 @@ impl Pay {
     }
 }
 
-/// Rule 2, checked after every action that makes the account weaker.
-fn require_cover(env: &Env, c: &Config, t: &Totals) {
-    let position = market::position(env, c);
+/// Rule 2, for every action that makes the account weaker.
+fn require_cover(env: &Env, c: &Config, t: &Totals, (position, prices): &(Position, Option<Prices>)) {
     let promised = t.pay_open + t.limit_open;
     if position.debt + promised == 0 { return; }
-    if position.cover(promised, market::cautious_prices(env, c)) < COVER_TO_PROMISE { fail(env, Error::NotCovered); }
+    if position.cover(promised, market::cautious_prices(env, c, *prices)) < COVER_TO_PROMISE { fail(env, Error::NotCovered); }
 }
 
 /// Limits are left out: they are refused before they can harm pay, so they must not ring the alarm either.
-fn alarm(env: &Env, c: &Config, t: &Totals, position: &market::Position, prices: Option<Prices>) -> Alarm {
+fn alarm(env: &Env, c: &Config, t: &Totals, position: &Position, prices: Option<Prices>) -> Alarm {
     let Some(prices) = prices else { return Alarm::Blocked };
     if !position.lending { return Alarm::Blocked; }
     if position.cover(t.pay_open, prices) <= COVER_ALARM { return Alarm::Price; }
@@ -112,12 +113,11 @@ fn alarm(env: &Env, c: &Config, t: &Totals, position: &market::Position, prices:
     Alarm::Calm
 }
 
-/// Rule 3. Borrows ahead for one payee and keeps the USDC here: one period in calm times, everything when an alarm that
-/// this caller may use is on. Takes what the pool can lend, so a part is held when all of it does not fit.
+/// Rule 3. Sets USDC aside for one payee: one period ahead in calm times, everything when an alarm that this caller may
+/// use is on. Takes what the pool can lend, so a part is held when all of it does not fit.
 fn hold(env: &Env, c: &Config, id: u32, theirs: bool) -> i128 {
-    let (mut p, mut t) = (pay(env, id), totals(env));
-    let position = market::position(env, c);
-    let prices = market::pool_prices(env, c);
+    let (p, t) = (pay(env, id), totals(env));
+    let (position, prices) = market::read(env, c);
     let why = alarm(env, c, &t, &position, prices);
     let all = why == Alarm::Price || (theirs && matches!(why, Alarm::PoolBusy | Alarm::BackstopLeaving));
     let target = if all { p.total } else { p.planned(env.ledger().timestamp().saturating_add(p.period)) };
@@ -125,15 +125,24 @@ fn hold(env: &Env, c: &Config, id: u32, theirs: bool) -> i128 {
     let Some(prices) = prices else { fail(env, Error::BadPrice) };
     let amount = (target - p.held).min(position.lendable(prices));
     if amount <= 0 { fail(env, Error::PoolCannotLend); }
+    borrow_for(env, c, id, p, t, amount, why);
+    amount
+}
+
+/// Borrows `amount` and keeps it here as cash of this payee.
+fn borrow_for(env: &Env, c: &Config, id: u32, p: Pay, t: Totals, amount: i128, why: Alarm) {
+    let me = env.current_contract_address();
+    market::submit(env, c, &me, &me, market::BORROW, &c.debt_asset, amount);
+    add_cash(env, id, p, t, amount, why);
+}
+
+fn add_cash(env: &Env, id: u32, mut p: Pay, mut t: Totals, amount: i128, why: Alarm) {
     p.held += amount;
     t.pay_open -= amount;
     t.cash += amount;
     keep(env, &DataKey::Pay(id), &p);
     set_totals(env, &t);
-    let me = env.current_contract_address();
-    market::submit(env, c, &me, &me, market::BORROW, &c.debt_asset, amount);
     PayHeld { payee: p.payee, id, amount, held: p.held, alarm: why }.publish(env);
-    amount
 }
 
 fn require_recipient(env: &Env, c: &Config, to: &Address) {
@@ -177,7 +186,7 @@ impl BackedAccount {
         c.sponsor.require_auth();
         if amount <= 0 { fail(&env, Error::BadAmount); }
         market::submit(&env, &c, &env.current_contract_address(), &c.sponsor, market::UNLOCK, &c.coll_asset, amount);
-        require_cover(&env, &c, &totals(&env));
+        require_cover(&env, &c, &totals(&env), &market::read(&env, &c));
         Moved { who: c.sponsor, xlm: -amount, usdc: 0 }.publish(&env);
     }
 
@@ -188,7 +197,7 @@ impl BackedAccount {
         if amount <= 0 { fail(&env, Error::BadAmount); }
         require_recipient(&env, &c, &to);
         market::submit(&env, &c, &env.current_contract_address(), &to, market::BORROW, &c.debt_asset, amount);
-        require_cover(&env, &c, &totals(&env));
+        require_cover(&env, &c, &totals(&env), &market::read(&env, &c));
         Moved { who: to, xlm: 0, usdc: -amount }.publish(&env);
     }
 
@@ -214,15 +223,17 @@ impl BackedAccount {
         let mut t = totals(&env);
         let id = new_id(&mut t);
         t.pay_open += total;
+        let market = market::read(&env, &c);
+        require_cover(&env, &c, &t, &market);
         let p = Pay { payee: payee.clone(), watcher, total, start, end, period, firm, held: 0, drawn: 0 };
-        let first = p.planned(now.saturating_add(period));
-        keep(&env, &DataKey::Pay(id), &p);
-        set_totals(&env, &t);
-        require_cover(&env, &c, &t);
         PayOpened { payee, id, total, start, end }.publish(&env);
+        let first = p.planned(now.saturating_add(period));
         if first > 0 {
-            hold(&env, &c, id, false);
-            if pay(&env, id).held < first { fail(&env, Error::PoolCannotLend); }
+            if market.1.is_none_or(|prices| market.0.lendable(prices) < first) { fail(&env, Error::PoolCannotLend); }
+            borrow_for(&env, &c, id, p, t, first, Alarm::Calm);
+        } else {
+            keep(&env, &DataKey::Pay(id), &p);
+            set_totals(&env, &t);
         }
         id
     }
@@ -263,7 +274,7 @@ impl BackedAccount {
         t.limit_open += amount;
         set_totals(&env, &t);
         keep(&env, &DataKey::Limit(id), &Limit { payee: payee.clone(), amount, spent: 0, expires, active: true });
-        require_cover(&env, &c, &t);
+        require_cover(&env, &c, &t, &market::read(&env, &c));
         LimitGranted { payee, id, amount, expires }.publish(&env);
         id
     }
@@ -300,16 +311,11 @@ impl BackedAccount {
     /// Anyone may pay a promise from their own USDC, also when Blend cannot lend. Returns the USDC taken.
     pub fn fund(env: Env, payer: Address, id: u32, amount: i128) -> i128 {
         payer.require_auth();
-        let (c, mut p, mut t) = (config(&env), pay(&env, id), totals(&env));
+        let (c, p) = (config(&env), pay(&env, id));
         let amount = amount.min(p.total - p.held);
         if amount <= 0 { fail(&env, Error::NothingToHold); }
-        p.held += amount;
-        t.pay_open -= amount;
-        t.cash += amount;
-        keep(&env, &DataKey::Pay(id), &p);
-        set_totals(&env, &t);
         token::Client::new(&env, &c.debt_asset).transfer(&payer, &env.current_contract_address(), &amount);
-        PayHeld { payee: p.payee, id, amount, held: p.held, alarm: Alarm::Calm }.publish(&env);
+        add_cash(&env, id, p, totals(&env), amount, Alarm::Calm);
         amount
     }
 
@@ -348,8 +354,9 @@ impl BackedAccount {
         require_recipient(&env, &c, &to);
         if !l.active || env.ledger().timestamp() > l.expires { fail(&env, Error::LimitEnded); }
         if amount > l.amount - l.spent { fail(&env, Error::TooMuch); }
-        let prices = market::pool_prices(&env, &c).unwrap_or_else(|| fail(&env, Error::BadPrice));
-        if market::position(&env, &c).cover(t.pay_open + amount, prices) < COVER_ALARM { fail(&env, Error::PayComesFirst); }
+        let (position, prices) = market::read(&env, &c);
+        let prices = prices.unwrap_or_else(|| fail(&env, Error::BadPrice));
+        if position.cover(t.pay_open + amount, prices) < COVER_ALARM { fail(&env, Error::PayComesFirst); }
         l.spent += amount;
         t.limit_open -= amount;
         keep(&env, &DataKey::Limit(id), &l);
@@ -369,7 +376,8 @@ impl BackedAccount {
 
     /// Notes today's price, so that a rise can count for the owner a day later. See `market::Mark`.
     pub fn note_price(env: Env) {
-        market::cautious_prices(&env, &config(&env));
+        let c = config(&env);
+        market::cautious_prices(&env, &c, market::read(&env, &c).1);
     }
 
     /// Sends the BLND that Blend gives this position to the owner.
@@ -392,8 +400,7 @@ impl BackedAccount {
 
     pub fn account(env: Env) -> Account {
         let (c, totals) = (config(&env), totals(&env));
-        let position = market::position(&env, &c);
-        let prices = market::pool_prices(&env, &c);
+        let (position, prices) = market::read(&env, &c);
         let promised = totals.pay_open + totals.limit_open;
         Account {
             collateral: position.collateral,

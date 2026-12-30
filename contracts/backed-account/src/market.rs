@@ -83,7 +83,7 @@ pub struct Mark {
     pub since: u64,
 }
 
-/// The account's position and the state of the pool, read once per call.
+/// The account's position and the state of the pool.
 pub struct Position {
     pub collateral: i128,
     pub debt: i128,
@@ -97,34 +97,26 @@ pub struct Position {
     pub lending: bool,
 }
 
-fn price_of(env: &Env, oracle: &Address, asset: &Address, max_age: u64) -> Option<i128> {
+/// Both prices from one source, or None when one of them is missing, zero, in the future or too old.
+fn prices_from(env: &Env, oracle: &Address, c: &Config) -> Option<Prices> {
     let o = OracleClient::new(env, oracle);
-    let p = o.try_lastprice(&Asset::Stellar(asset.clone())).ok()?.ok()??;
-    let decimals = o.try_decimals().ok()?.ok()?;
+    let scale = 10i128.pow(PRICE_DECIMALS.checked_sub(o.try_decimals().ok()?.ok()?)?);
     let now = env.ledger().timestamp();
-    if p.price <= 0 || p.timestamp > now || now - p.timestamp > max_age || decimals > PRICE_DECIMALS {
-        return None;
-    }
-    p.price.checked_mul(10i128.pow(PRICE_DECIMALS - decimals))
-}
-
-/// The prices the pool itself uses. None when one of them cannot be used.
-pub fn pool_prices(env: &Env, c: &Config) -> Option<Prices> {
-    let oracle = blend_pool::Client::new(env, &c.pool).get_config().oracle;
-    Some(Prices {
-        debt: price_of(env, &oracle, &c.debt_asset, c.max_price_age)?,
-        coll: price_of(env, &oracle, &c.coll_asset, c.max_price_age)?,
-    })
+    let price = |asset: &Address| {
+        let p = o.try_lastprice(&Asset::Stellar(asset.clone())).ok()?.ok()??;
+        let usable = p.price > 0 && p.timestamp <= now && now - p.timestamp <= c.max_price_age;
+        if usable { p.price.checked_mul(scale) } else { None }
+    };
+    Some(Prices { debt: price(&c.debt_asset)?, coll: price(&c.coll_asset)? })
 }
 
 /// The worst prices we know, for actions that make the account weaker: the dearer USDC and the cheapest XLM out of the
 /// pool's price, the second source and the mark. A short jump up therefore frees nothing.
-pub fn cautious_prices(env: &Env, c: &Config) -> Prices {
-    let second = |asset| price_of(env, &c.ref_oracle, asset, c.max_price_age);
-    let (Some(pool), Some(debt), Some(coll)) = (pool_prices(env, c), second(&c.debt_asset), second(&c.coll_asset)) else {
+pub fn cautious_prices(env: &Env, c: &Config, pool: Option<Prices>) -> Prices {
+    let (Some(pool), Some(second)) = (pool, prices_from(env, &c.ref_oracle, c)) else {
         panic_with_error!(env, Error::BadPrice)
     };
-    Prices { debt: pool.debt.max(debt), coll: move_mark(env, pool.coll.min(coll)) }
+    Prices { debt: pool.debt.max(second.debt), coll: move_mark(env, pool.coll.min(second.coll)) }
 }
 
 fn move_mark(env: &Env, seen: i128) -> i128 {
@@ -141,8 +133,10 @@ fn move_mark(env: &Env, seen: i128) -> i128 {
     mark.price
 }
 
-pub fn position(env: &Env, c: &Config) -> Position {
+/// The position, and the prices the pool itself uses. Every call to another contract costs memory, so each is made once.
+pub fn read(env: &Env, c: &Config) -> (Position, Option<Prices>) {
     let pool = blend_pool::Client::new(env, &c.pool);
+    let settings = pool.get_config();
     let held = pool.get_positions(&env.current_contract_address());
     let (usdc, xlm) = (pool.get_reserve(&c.debt_asset), pool.get_reserve(&c.coll_asset));
     let up = |shares: i128| (shares * usdc.data.d_rate + SCALAR_12 - 1) / SCALAR_12;
@@ -150,8 +144,8 @@ pub fn position(env: &Env, c: &Config) -> Position {
     let lent = up(usdc.data.d_supply);
     let max_used = usdc.config.max_util as i128;
     let cash = token::Client::new(env, &c.debt_asset).balance(&c.pool);
-    let lending = pool.get_config().status <= 1 && usdc.config.enabled;
-    Position {
+    let lending = settings.status <= 1 && usdc.config.enabled;
+    let position = Position {
         collateral: held.collateral.get(xlm.config.index).unwrap_or(0) * xlm.data.b_rate / SCALAR_12,
         debt: up(held.liabilities.get(usdc.config.index).unwrap_or(0)),
         c_factor: xlm.config.c_factor as i128,
@@ -160,7 +154,8 @@ pub fn position(env: &Env, c: &Config) -> Position {
         used: if supplied == 0 { SCALAR_7 } else { lent * SCALAR_7 / supplied },
         max_used,
         lending,
-    }
+    };
+    (position, prices_from(env, &settings.oracle, c))
 }
 
 impl Position {
@@ -209,11 +204,15 @@ pub fn submit(env: &Env, c: &Config, spender: &Address, to: &Address, request_ty
     pool.submit(&me, spender, to, &requests);
 }
 
+fn has_debt(env: &Env, c: &Config) -> bool {
+    !blend_pool::Client::new(env, &c.pool).get_positions(&env.current_contract_address()).liabilities.is_empty()
+}
+
 /// Cash no payee needs any more pays the loan down. What is more than the loan goes to the owner.
 pub fn give_back(env: &Env, c: &Config, amount: i128) {
     if amount <= 0 { return; }
     let me = env.current_contract_address();
-    if position(env, c).debt == 0 {
+    if !has_debt(env, c) {
         token::Client::new(env, &c.debt_asset).transfer(&me, &c.sponsor, &amount);
         return;
     }

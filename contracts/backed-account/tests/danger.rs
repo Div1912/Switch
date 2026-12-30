@@ -141,10 +141,11 @@ fn old_or_future_prices_stop_the_owner() {
     s.account.withdraw_collateral(&U);
     s.env.ledger().set_timestamp(NOW + MAX_AGE + 1);
     assert_eq!(refused(s.account.try_withdraw_collateral(&U)), Error::BadPrice as u32);
-    s.env.ledger().set_timestamp(NOW - 1);
+    s.at(NOW + 2 * MAX_AGE, U);
+    s.env.ledger().set_timestamp(NOW + 2 * MAX_AGE - 1); // the prices are from the next second
     assert_eq!(refused(s.account.try_note_price()), Error::BadPrice as u32);
     // Only the second source is old.
-    s.env.ledger().set_timestamp(NOW + 2 * MAX_AGE);
+    s.env.ledger().set_timestamp(NOW + 4 * MAX_AGE);
     s.oracle.set(&s.usdc, &U);
     s.oracle.set(&s.xlm, &U);
     assert_eq!(refused(s.account.try_withdraw_collateral(&U)), Error::BadPrice as u32);
