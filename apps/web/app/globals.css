@@ -114,6 +114,7 @@
   /* ----- stats, key/value ----- */
   .stats { @apply grid grid-cols-3 gap-3 max-[760px]:grid-cols-1; }
   .stats.two { @apply my-4 grid-cols-2; }
+  .stats + .chips, .stats + .kvrow, .alert + .chips { @apply mt-3; }
   .stats.four { @apply grid-cols-4 max-[1100px]:grid-cols-2 max-[480px]:grid-cols-1; }
   table.cmp.wide { @apply w-full; }
   table.cmp.wide th, table.cmp.wide td { @apply text-left; }

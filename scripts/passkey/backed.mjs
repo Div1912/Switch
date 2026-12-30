@@ -44,7 +44,7 @@ await step(pc, "bad boss: every way out, then the worker is paid", async () => {
   await pc.page.getByRole("button", { name: /Asha takes/ }).click(); await pc.page.getByText("See the payment").waitFor(); await shot(pc, "b4-paid");
 });
 await step(ph, "bad boss on a phone: freeze first, then the crash", async () => {
-  await go(ph, "/boss"); await ph.page.getByRole("button", { name: "Be the boss" }).click();
+  await go(ph, "/boss"); await shot(ph, "b0-phone"); await ph.page.getByRole("button", { name: "Be the boss" }).click();
   for (const [label, n] of [["Stop the salary", 3], ["Freeze the lending pool", 2], ["Crash the price of XLM", 1], ["Take my XLM back", 0]]) { await ph.page.getByRole("button", { name: label }).click(); await ph.page.locator(".bd-list li").nth(n).locator("p").waitFor(); }
   await ph.page.getByRole("button", { name: /Asha takes/ }).click(); await ph.page.getByText("See the payment").waitFor(); await shot(ph, "b5-phone");
 });
@@ -86,7 +86,7 @@ await step(b, "Bina pays from the limit", async () => {
   await card.getByRole("button", { name: "Pay", exact: true }).click(); await card.locator(".alert-ok").waitFor({ timeout: 90_000 }); await shot(b, "d4-limit-phone");
 });
 await step(a, "stop the salary", async () => {
-  await go(a, "/app/business"); await a.page.getByRole("tab", { name: "Salaries" }).click(); a.page.once("dialog", (d) => d.accept()); await a.page.getByRole("button", { name: "Stop", exact: true }).click(); await a.page.getByText("All of it is set aside").waitFor({ timeout: 90_000 }); await shot(a, "c10-stopped");
+  await go(a, "/app/business"); await a.page.getByRole("tab", { name: "Salaries" }).click(); a.page.once("dialog", (d) => d.accept()); await a.page.getByRole("button", { name: "Stop", exact: true }).click(); await a.page.getByRole("button", { name: "Stop", exact: true }).waitFor({ state: "detached", timeout: 90_000 }); await shot(a, "c10-stopped");
   await a.page.evaluate(() => document.documentElement.classList.add("dark")); await shot(a, "c11-dark");
 });
 writeFileSync(`${OUT}/results.txt`, results.join("\n") + "\n");
