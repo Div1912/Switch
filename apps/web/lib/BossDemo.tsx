@@ -21,7 +21,8 @@ const load = () => import("../../../sdk/boss-demo");
 function meter({ pay }: PayView, now: number) {
   const gone = Math.min(Math.max(now / 1000 - Number(pay.start), 0), Number(pay.end - pay.start));
   const worked = (Number(pay.total) * gone) / Number(pay.end - pay.start);
-  return { worked: BigInt(Math.floor(worked)), done: gone === Number(pay.end - pay.start) };
+  const open = BigInt(Math.floor(worked));
+  return { worked: open < pay.held ? open : pay.held, done: gone === Number(pay.end - pay.start) };
 }
 
 export function BossDemo() {
@@ -41,6 +42,13 @@ export function BossDemo() {
     const t = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(t);
   }, [stage]);
+
+  // The app's keeper, played by a third account in this page: while nobody presses anything it keeps the next month held.
+  useEffect(() => {
+    if (stage !== "ready" || busy) return;
+    const t = setInterval(() => { void run.current?.tend().then((did) => (did ? look() : undefined)).catch(() => {}); }, 8_000);
+    return () => clearInterval(t);
+  }, [stage, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const message = (e: unknown) => (e as Error).message.split("\n")[0].slice(0, 200);
   const look = async () => { setView((await run.current!.look()).pay); setNow(Date.now()); };

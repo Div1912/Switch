@@ -12,7 +12,7 @@ Lock XLM, spend USDC, sell nothing. And if your lending pool cannot pay you back
 
 [Your account](#your-account) · [Family and business](#family-and-business) · [Move or leave](#move-or-leave) · [How it works](#how-it-works) · [Stellar tools](#stellar-tools-used) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Project layout](#project-layout) · [Limits](#limits)
 
-[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-137-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-76-brightgreen)
+[![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-139-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-76-brightgreen)
 
 Built for **Stellar Hacks: Full Orbit**. Testnet only, do not use real funds.
 
@@ -396,7 +396,7 @@ Thirteen Soroban contracts on Stellar Testnet, and two more that build the stage
 | Contract | What it does | Code |
 |---|---|---|
 | [SeatSwap](https://stellar.expert/explorer/testnet/contract/CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ) | Leave a pool or vault with no cash | [271 lines, 10 tests](./contracts/seat-swap) |
-| [BackedAccount](https://stellar.expert/explorer/testnet/contract/CAFB4OTP5IYS5QMQWPJWHB37B2DD3CNRVTAGLCN66IBNUTDBJICAAKXQ) | Salaries, bills and limits on one lock, with pay held in USDC | [862 lines, 46 tests](./contracts/backed-account) |
+| [BackedAccount](https://stellar.expert/explorer/testnet/contract/CAFB4OTP5IYS5QMQWPJWHB37B2DD3CNRVTAGLCN66IBNUTDBJICAAKXQ) | Salaries, bills and limits on one lock, with pay held in USDC | [862 lines, 48 tests](./contracts/backed-account) |
 | [SwitchRouter](https://stellar.expert/explorer/testnet/contract/CCJ7ZDPEM2W2TYSSDJVMOWDFEKPJJFIMVOZFJTHZ5YQLQ4RTT47OC3JK) | Move a whole loan between pools | [272 lines, 17 tests](./contracts/switch-router) |
 | [FlashReceiver](https://stellar.expert/explorer/testnet/contract/CA3D7HY2TCREEJOW4S3ICUC2BAG5FXVVRHHDT74J4OFWO6J6R65FFX2P) | Take Blend's flash loan and repay Pool A | [99 lines, tested with the router](./contracts/flash-receiver) |
 | [MoveGuard](https://stellar.expert/explorer/testnet/contract/CBJ4FKBGAMUMJXTG5PIGAPO2ZPU7FLM5LYS6M3ERNOPPK727QZ7EBWOW) | Automatic moves, only inside the owner's rule | [339 lines, 11 tests](./contracts/move-guard) |
@@ -802,7 +802,7 @@ All of them are optional, for Testnet only, and go in `apps/web/.env.local`. Nev
 <summary><b>Tests and builds, one by one</b></summary>
 
 ```bash
-cargo test --workspace     # 137 contract tests on the real Blend V2 pool code, 5 of them on random cases
+cargo test --workspace     # 139 contract tests on the real Blend V2 pool code, 5 of them on random cases
 npm test                   # 58 SDK and server tests
 npm run test:v4            # 11 private card, relayer and x402 tests
 npm run test:zk            # 7 circuit and prover tests
@@ -840,7 +840,7 @@ Run each as `npm run switch -- <command>`.
 Switch/
 ├── contracts/
 │   ├── seat-swap/                # leave a pool or vault that has no cash (271 lines, 10 tests)
-│   ├── backed-account/           # salaries, bills and limits on one lock (862 lines, 46 tests)
+│   ├── backed-account/           # salaries, bills and limits on one lock (862 lines, 48 tests)
 │   ├── demo-stage/  demo-world/  # a private pool for each run of the bad boss demo
 │   ├── switch-router/            # SwitchRouter.migrate (272 lines, 17 tests)
 │   ├── flash-receiver/           # FlashReceiver.{prepare, exec_op} (99 lines)

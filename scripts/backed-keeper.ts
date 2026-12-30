@@ -3,7 +3,7 @@
 // anyone send these calls, and they can only move USDC towards the people who are paid. A fresh Friendbot account pays
 // the fees, so there is no key to keep. Accounts are found by their events of the last 7 days; name others as arguments.
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
-import { BACKED_ERRORS, chores, findBackedAccounts, readBacked, readPromises } from "../sdk/backed";
+import { BACKED_ERRORS, backedTemplateOf, chores, findBackedAccounts, readBacked, readPromises } from "../sdk/backed";
 import { executeCall, prepareCall, untilIncluded, type Signer } from "../sdk/tx";
 import deploy from "../apps/cli/testnet.json" with { type: "json" };
 
@@ -13,10 +13,12 @@ const sign: Signer = async (x, { networkPassphrase }) => { const tx = Transactio
 async function main() {
   const fb = await fetch(`${process.env.SWITCH_FRIENDBOT ?? "https://friendbot.stellar.org"}/?addr=${me}`);
   if (!fb.ok) throw new Error(`Friendbot answered ${fb.status}`);
-  const accounts = [...new Set([deploy.backed.demo, ...process.argv.slice(2), ...(await findBackedAccounts(deploy.backed.wasmHash))])];
+  const accounts = [...new Set([deploy.backed.demo, ...process.argv.slice(2), ...(await findBackedAccounts(deploy.backed.wasmHash, backedTemplateOf(deploy)))])];
   let done = 0, refused = 0;
   for (const id of accounts) {
-    const a = await readBacked(id), { pays, limits } = await readPromises(id, a.nextId);
+    const seen = await readBacked(id).then(async (a) => ({ a, ...(await readPromises(id, a.nextId)) })).catch((e) => { console.log(`${id}  could not be read: ${(e as Error).message.split("\n")[0]}`); return null; });
+    if (!seen) { refused++; continue; } // one bad account must not stop the others
+    const { a, pays, limits } = seen;
     console.log(`${id}  alarm ${a.alarm}, ${pays.length} pays, ${limits.length} limits`);
     for (const { why, call } of chores(a, pays, limits, id, BigInt(Math.floor(Date.now() / 1000)))) {
       try {

@@ -28,14 +28,17 @@ const DEPLOYED: [string, string, string][] = [
   ["StreamingCreditVault (demo)", deploy.streaming.vault, "streaming_credit_vault"],
 ];
 
-let same = 0;
+// These two were deployed from this source, so a difference is a failure.
+const MUST = ["seat_swap", "backed_account"];
+let same = 0, wrong = 0;
 const rows: string[] = [];
 for (const [name, id, wasm] of DEPLOYED) {
   let got = "";
   try { got = createHash("sha256").update(await server().getContractWasmByContractId(id)).digest("hex"); } catch (e) { got = `unreadable (${(e as Error).message.slice(0, 60)})`; }
   const ok = got === hashes[wasm];
-  if (ok) same++;
+  if (ok) same++; else if (MUST.includes(wasm)) wrong++;
   rows.push(`${ok ? "MATCH    " : "DIFFERENT"} ${name.padEnd(28)} ${id}  on chain ${got.slice(0, 16)}  source ${String(hashes[wasm]).slice(0, 16)}`);
 }
 console.log(rows.join("\n"));
 console.log(`\n${same} of ${DEPLOYED.length} deployed contracts run exactly this commit's source.`);
+if (wrong) { console.error("SeatSwap or the backed account could not be matched."); process.exit(1); }

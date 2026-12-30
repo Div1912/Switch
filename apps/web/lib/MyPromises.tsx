@@ -52,14 +52,14 @@ function PayCard({ s, p, canHold, onChanged }: { s: Promised; p: PayView; canHol
       <div className="card-head"><h2>My pay</h2><span className="badge ok">From {from}</span></div>
       <div className="salary-bar" role="img" aria-label={`${pct(worked)}% earned, ${pct(pay.drawn)}% taken`}><i style={{ width: `${pct(worked)}%` }} /><i className="taken" style={{ width: `${pct(pay.drawn)}%` }} /></div>
       <div className="stats">
-        <Stat label="Earned so far" value={amt(worked, 7)} unit="USDC" sub={`of ${amt(pay.total, 7)}, ends ${dateText(pay.end)}`} />
-        <Stat label="Set aside for you" value={amt(pay.held - pay.drawn, 7)} unit="USDC" sub={more ? `Safe up to ${dateText(p.paidUntil)}` : "All of the promise"} />
+        <Stat label="Earned so far" value={amt(worked, 7)} unit="USDC" sub={`of ${amt(pay.total, 7)}, ${pay.start === pay.end ? "due" : "ends"} ${dateText(pay.end)}`} />
+        <Stat label="Set aside for you" value={amt(pay.held - pay.drawn, 7)} unit="USDC" sub={!more ? "All of the promise" : pay.start === pay.end ? `Due ${dateText(pay.end)}` : `Safe up to ${dateText(p.paidUntil)}`} />
         <Stat label="Ready to take" value={amt(open, 7)} unit="USDC" />
       </div>
       {late && <div className="alert alert-warn">You have earned more than is set aside. Press “Set more aside” to have it borrowed for you now.</div>}
       <AmountField label="How much to take" unit="USDC" value={text} onChange={(v) => { setText(v); tx.reset(); }} max={`${amt(open, 7, 4)} USDC`} onMax={() => setText(fmt(open, 7))} disabled={tx.running} hint="Leave it empty to take all of it." />
       <div className="actions">
-        <button className="btn btn-primary" disabled={tx.running || bad || !canHold} onClick={take}>{tx.running ? "Working…" : open === 0n ? "Nothing to take yet" : `Take ${amount !== null && !bad ? `${amt(amount, 7)} USDC` : "it"} with ${walletName(address)}`}</button>
+        <button className="btn btn-primary" disabled={tx.running || bad || !canHold} onClick={take}>{tx.running ? "Working…" : open === 0n ? (pay.drawn === pay.total ? "You took all of it" : "Nothing to take yet") : `Take ${amount !== null && !bad ? `${amt(amount, 7)} USDC` : "it"} with ${walletName(address)}`}</button>
         {more && <button className="btn btn-ghost" disabled={tx.running} onClick={() => tx.run(s.account, "secure", securePayCall(s.account, address, p.id).args, "open", `Had more of my pay from ${from} set aside`, BACKED_ERRORS)}>Set more aside</button>}
       </div>
       <TxPanel tx={tx} done="Confirmed" />

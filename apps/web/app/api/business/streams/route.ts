@@ -1,6 +1,6 @@
 // Which wallets a salary vault pays. GET ?employee= (the vaults that registered this wallet, for the Pay screen),
 // GET ?vault= (the employees of a vault; the chain already shows them), POST (the owner registers one, checked on chain).
-import { readBacked, readPromises } from "../../../../../../sdk/backed";
+import { backedTemplateOf, readBacked, readPromises, trustedConfig } from "../../../../../../sdk/backed";
 import { vaultIsPinned } from "../../../../../../sdk/delegate";
 import deploy from "../../../../../cli/testnet.json";
 import { readStream } from "../../../../../../sdk/streaming";
@@ -19,11 +19,12 @@ export const GET = (req: Request) => json(async () => {
   return { items: await db<object[]>(`v5_streaming_lines?${filter}&select=vault_id,employee,label&limit=100`) };
 });
 
-/** Whether this account or vault has promised the wallet pay. */
+/** Whether this account or vault has promised the wallet pay or a limit. */
 async function isPaid(vault: string, employee: string): Promise<boolean> {
   if (!(await vaultIsPinned(vault, deploy.backed.wasmHash))) return !!(await readStream(vault, employee));
-  const { pays } = await readPromises(vault, (await readBacked(vault)).nextId);
-  return pays.some((p) => p.pay.payee === employee);
+  if (!(await trustedConfig(vault, deploy.backed.wasmHash, backedTemplateOf(deploy)))) return false;
+  const { pays, limits } = await readPromises(vault, (await readBacked(vault)).nextId);
+  return pays.some((p) => p.pay.payee === employee) || limits.some((l) => l.payee === employee);
 }
 
 export const POST = (req: Request) => json(async () => {

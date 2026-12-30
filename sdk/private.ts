@@ -64,14 +64,19 @@ export function zkSpendArgs(r: RelayPayload): xdr.ScVal[] {
 }
 
 // ---------- reading a spend back from the chain ----------
-export interface ChainTx { successful: boolean; createdAt: number /* unix seconds */; ledger: number; envelope: string; via: "rpc" | "horizon" }
+export interface ChainTx { successful: boolean; createdAt: number /* unix seconds */; ledger: number; envelope: string; via: "rpc" | "horizon"; /** USDC a backed account borrowed to set pay aside in this transaction */ held?: bigint }
 const HORIZON = "https://horizon-testnet.stellar.org";
 
 /** A Testnet transaction from Soroban RPC, or from Horizon once it has left the RPC's ~7 day window. */
 export async function fetchTx(server: rpc.Server, txHash: string): Promise<ChainTx | null> {
   if (!/^[0-9a-f]{64}$/.test(txHash)) return null;
   const r = await server.getTransaction(txHash);
-  if (r.status !== "NOT_FOUND") return { successful: r.status === "SUCCESS", createdAt: Number(r.createdAt), ledger: r.ledger, envelope: r.envelopeXdr.toXDR("base64"), via: "rpc" };
+  if (r.status !== "NOT_FOUND") {
+    const envelope = r.envelopeXdr.toXDR("base64"), call = r.status === "SUCCESS" ? decodeCall(envelope) : null;
+    const held = r.status === "SUCCESS" && call && ["open_pay", "top_up", "secure"].includes(call.fn)
+      ? contractEvents(r, call.contract, "pay_held").reduce((sum, e) => sum + BigInt((e.data as { amount: bigint }).amount), 0n) : 0n;
+    return { successful: r.status === "SUCCESS", createdAt: Number(r.createdAt), ledger: r.ledger, envelope, via: "rpc", ...(held ? { held } : {}) };
+  }
   const h = await fetch(`${HORIZON}/transactions/${txHash}`);
   if (!h.ok) return null;
   const j = (await h.json()) as { successful: boolean; created_at: string; ledger: number; envelope_xdr: string };

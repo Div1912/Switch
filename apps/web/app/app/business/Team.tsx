@@ -65,11 +65,9 @@ export function Salaries({ address, biz, onChange }: { address: string; biz: Bus
     if (r?.status === "confirmed") biz.reload();
   }
 
-  const saveName = useCallback(async (account: string, payee: string, label: string) => { await bizApi(address, "/api/business/streams", "POST", { wallet: address, vault: account, employee: payee, label }); }, [address]);
-
   return (
     <div className="stack">
-      <BackedDesk kind="pay" onChange={biz.reload} saveName={saveName} />
+      <BackedDesk kind="pay" onChange={biz.reload} />
       <div className="lines-head">
         <div>
           <h2>Salary streams</h2>

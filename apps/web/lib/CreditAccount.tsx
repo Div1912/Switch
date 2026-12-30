@@ -10,7 +10,7 @@ import { partOf, totalsOf, type Part, type PartKind, type Totals } from "../../.
 import { DEFAULT_STRESS, readMarket, readRisk } from "../../../sdk/credit";
 import { DELEGATE_ERRORS, depositCall, deployVaultOp, readVaultState, repayCall, vaultAddressFor, contractsExist } from "../../../sdk/delegate";
 import { deployPrivateVaultOp, privateVaultAddress, privateVaultArgs } from "../../../sdk/private-vault";
-import { BACKED_ERRORS, backedAddress, backedRepayCall, lockCall } from "../../../sdk/backed";
+import { BACKED_ERRORS, backedAddress, backedRepayCall, lockCall, readBacked } from "../../../sdk/backed";
 import { STREAM_ERRORS, deployStreamVaultOp, readStreamConfig, streamDepositCall, streamRepayCall, streamVaultAddress } from "../../../sdk/streaming";
 import { parseUnits } from "../../../sdk/positions";
 import { POOLS, POOL_A, POOL_B, USDC, XLM, poolLabel, useApp } from "./app-context";
@@ -48,7 +48,11 @@ function useAccount(address: string, tick: number) {
       const [marketA, marketB, exists] = await Promise.all([readMarket(POOL_A, XLM, USDC), readMarket(POOL_B, XLM, USDC), contractsExist(KINDS.map((k) => ids[k]))]);
       const market = { [POOL_A]: marketA, [POOL_B]: marketB };
       const loans = POOLS.map(async (p) => partOf("loan", p.id, address, await readRisk(p.id, address, p.id === POOL_A ? snap.a : snap.b), market[p.id]));
-      const vaults = KINDS.filter((_, i) => exists[i]).map(async (k) => partOf(k, POOL_B, ids[k], await readRisk(POOL_B, ids[k]), marketB));
+      const vaults = KINDS.filter((_, i) => exists[i]).map(async (k) => {
+        const [risk, room] = await Promise.all([readRisk(POOL_B, ids[k]), k === "backed" ? readBacked(ids[k]).then((a) => a.room) : null]);
+        const p = partOf(k, POOL_B, ids[k], risk, marketB);
+        return room === null ? p : { ...p, safe: room }; // what is promised is already taken, though it is not borrowed yet
+      });
       const parts = (await Promise.all([...loans, ...vaults])).filter((p) => p.kind !== "loan" || p.locked > 0n || p.owed > 0n);
       if (live) { setErr(null); setData({ address, parts, totals: totalsOf(parts, market), vaults: Object.fromEntries(KINDS.map((k, i) => [k, { id: ids[k], exists: exists[i] }])) as Account["vaults"] }); }
     })().catch((e) => live && setErr((e as Error).message.split("\n")[0]));

@@ -91,3 +91,23 @@ fn every_touch_renews_what_the_payee_depends_on() {
     s.account.draw(&id, &s.ana, &U);
     assert_eq!(left(), (most, most));
 }
+
+#[test]
+fn a_limit_works_through_its_last_second() {
+    let s = setup(10_000, 1_000);
+    let id = s.account.grant_limit(&s.bob, &(10 * U), &(NOW + DAY));
+    s.at(NOW + DAY, U);
+    s.account.spend(&id, &s.shop, &(4 * U));
+    s.at(NOW + DAY + 1, U);
+    assert_eq!(refused(s.account.try_spend(&id, &s.shop, &U)), Error::LimitEnded as u32);
+}
+
+#[test]
+fn cash_shown_is_what_was_not_taken_yet() {
+    let s = setup(10_000, 1_000);
+    let id = s.salary(&s.ana, 100 * U, 1);
+    s.at(NOW + MONTH, U);
+    s.account.draw(&id, &s.ana, &(30 * U));
+    let v = s.account.pay(&id);
+    assert_eq!((v.cash, v.available, s.usdc(&s.account.address)), (70 * U, 70 * U, 70 * U));
+}

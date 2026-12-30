@@ -23,8 +23,12 @@ interface Row extends PayRow { key: number; to: string; problem: string; done: s
 const blank = (key: number): Row => ({ key, who: "", name: "", amount: "", days: "30", cliff: "0", to: "", problem: "", done: "" });
 const SAMPLE = "name,wallet,amount,days,cliff\nDemo Store,demo_store@switch,12.5,30,0\nDemo Borrower,demo_borrower@switch,8,30,7\n";
 
-export function Payroll({ address, vault, backed, tx, onSaved, onClose }: { address: string; vault: string | null; /** the backed account, when this wallet has one: salaries start there */ backed: string | null; tx: ReturnType<typeof useTx>; onSaved: () => void; onClose: () => void }) {
+export function Payroll({ address, vault, backed: account, tx, onSaved, onClose }: { address: string; vault: string | null; /** the backed account, when this wallet has one: salaries start there */ backed: string | null; tx: ReturnType<typeof useTx>; onSaved: () => void; onClose: () => void }) {
   const { balances, load } = useApp();
+  // Salaries start in the backed account only once it holds XLM. Until then the older vault is used, if there is one.
+  const [locked, setLocked] = useState(false);
+  useEffect(() => { let live = true; setLocked(false); if (account) readBacked(account).then((a) => live && setLocked(a.collateral > 0n)).catch(() => {}); return () => { live = false; }; }, [account]);
+  const backed = locked ? account : null;
   const [rows, setRows] = useState<Row[]>([]);
   const [fileName, setFileName] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -117,7 +121,7 @@ export function Payroll({ address, vault, backed, tx, onSaved, onClose }: { addr
     const home = backed ?? vault;
     if (!home) return;
     setBusy(true); setErr(null); setMsg(null);
-    let started = 0;
+    let started = 0, unsaved = 0;
     try {
       if (backed) {
         const { room } = await readBacked(backed);
@@ -133,7 +137,7 @@ export function Payroll({ address, vault, backed, tx, onSaved, onClose }: { addr
           if (r?.status !== "confirmed") throw new Error(`Stopped at ${who}.`);
           patch(c.r.key, { done: r.hash });
           started++;
-          await bizApi(address, "/api/business/streams", "POST", { wallet: address, vault: backed, employee: c.r.to, label: c.r.name.trim() }).catch(() => {});
+          await bizApi(address, "/api/business/streams", "POST", { wallet: address, vault: backed, employee: c.r.to, label: c.r.name.trim() }).catch(() => { unsaved++; });
           onSaved();
           continue;
         }
@@ -148,7 +152,7 @@ export function Payroll({ address, vault, backed, tx, onSaved, onClose }: { addr
         await bizApi(address, "/api/business/streams", "POST", { wallet: address, vault, employee: c.r.to, label: c.r.name.trim() });
         onSaved();
       }
-      setMsg(`Started ${started} ${backed ? "backed salar" : "salary stream"}${backed ? (started === 1 ? "y" : "ies") : started === 1 ? "" : "s"}.`);
+      setMsg(`Started ${started} ${backed ? "backed salar" : "salary stream"}${backed ? (started === 1 ? "y" : "ies") : started === 1 ? "" : "s"}.${unsaved ? ` ${unsaved} could not be noted in the app, so those people may need your account's address to find their pay after a week.` : ""}`);
     } catch (e) { setErr(why(e)); } finally { setBusy(false); }
   }
 

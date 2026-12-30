@@ -4,7 +4,7 @@
 // the same contract, with the same code, that the app uses (contracts/backed-account).
 import { Keypair, Operation, StrKey, TransactionBuilder, hash, nativeToScVal, xdr, Address } from "@stellar/stellar-sdk";
 import { NET, addr, fmt, read } from "./positions";
-import { BACKED_ERRORS, drawPayCall, lockCall, openNow, openPayCall, readBacked, readPay, stopPayCall, topUpCall, unlockCall, type BackedAccount, type BackedCall, type PayView } from "./backed";
+import { BACKED_ERRORS, drawPayCall, lockCall, isDue, openNow, openPayCall, readBacked, readPay, stopPayCall, topUpCall, unlockCall, type BackedAccount, type BackedCall, type PayView } from "./backed";
 import { executeCall, executeOp, prepareCall, untilIncluded, type Receipt, type Signer } from "./tx";
 import type { DemoEvent } from "./demo";
 
@@ -22,6 +22,8 @@ export interface BossDemo {
   /** The contract that holds the promise. Set by `prepare`. */
   account(): string;
   prepare(): Promise<void>;
+  /** What the app's keeper does every hour: sets the next month aside when it is time. Returns whether it did. */
+  tend(): Promise<boolean>;
   /** Plays one way out of the promise. Returns what happened, in a sentence. */
   attack(how: Attack): Promise<string>;
   look(): Promise<{ account: BackedAccount; pay: PayView }>;
@@ -57,6 +59,16 @@ export function bossDemo(deploy: BossDemoDeploy, emit: (e: DemoEvent) => void, o
     return "At the first fall, a stranger moved all of the pay into USDC.";
   };
 
+  /** One thing at a time: the keeper and the buttons share accounts, and an account sends one transaction at a time. */
+  let last: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => { const next = last.then(work, work); last = next.catch(() => {}); return next; };
+  const tend = async () => {
+    const [view, { alarm }] = await Promise.all([readPay(account, ID), readBacked(account)]);
+    if (alarm === "blocked" || !isDue(view, BigInt(Math.floor(Date.now() / 1000)), alarm)) return false;
+    await send("the keeper sets more of the pay aside", keeper, topUpCall(account, ID));
+    return true;
+  };
+
   return {
     boss: boss.publicKey(), worker: worker.publicKey(), account: () => account,
 
@@ -83,7 +95,10 @@ export function bossDemo(deploy: BossDemoDeploy, emit: (e: DemoEvent) => void, o
       info(`already held in USDC, before any work: ${usd(pay.held)}`);
     },
 
-    async attack(how) {
+    tend: () => inTurn(tend),
+
+    attack: (how) => inTurn(async () => {
+      await tend().catch(() => false); // as the keeper would have done by now
       if (how === "take") {
         emit({ kind: "step", n: 4, title: "The boss takes the XLM back" });
         const c = unlockCall(account, LOCKED);
@@ -122,15 +137,16 @@ export function bossDemo(deploy: BossDemoDeploy, emit: (e: DemoEvent) => void, o
       await send("stop the salary", boss, stopPayCall(account, ID));
       const { pay } = await readPay(account, ID);
       info(`promise cut from ${usd(before)} to ${usd(pay.total)}`);
-      return `Work after today can be cancelled. The time already worked and one ${MONTH} second month of notice cannot: ${usd(pay.total)} stays.`;
-    },
+      return pay.total < before ? `Later months can be cancelled. The time already worked and the month of notice cannot, so ${usd(pay.total)} stays.` : `Too late. All ${usd(pay.total)} is worked or inside the notice, so it stays.`;
+    }),
 
     async look() {
       const [a, pay] = await Promise.all([readBacked(account), readPay(account, ID)]);
       return { account: a, pay };
     },
 
-    async collect() {
+    collect: () => inTurn(async () => {
+      await tend().catch(() => false);
       emit({ kind: "step", n: 8, title: "The worker takes the pay" });
       const { pay } = await readPay(account, ID);
       // A few seconds behind the clock, so the amount is open whichever ledger the transaction lands in.
@@ -138,7 +154,7 @@ export function bossDemo(deploy: BossDemoDeploy, emit: (e: DemoEvent) => void, o
       if (amount <= 0n) throw new Error("Nothing is open yet. Wait a few seconds.");
       const receipt = await send(`the worker takes ${usd(amount)}`, worker, drawPayCall(account, ID, worker.publicKey(), amount));
       return { received: amount, receipt };
-    },
+    }),
   };
 }
 

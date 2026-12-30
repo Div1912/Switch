@@ -137,11 +137,10 @@ export function classifyCall(envelope: string, usdc: string, pools: string[]): (
   const leg = (kind: CfoKind, amount = 0n, borrowed = 0n, counterparty = "", memoHash = "") => ({ fn: c.fn, contract: c.contract, kind, amount, borrowed, counterparty, memoHash });
   if (c.fn === "transfer" && c.contract === usdc) return leg("payment", num(arg(2)), 0n, String(arg(1)));
   if (c.fn === "borrow_and_pay") { const i = arg(0) as Record<string, unknown>; return leg("payment", num(i.payment_amount), num(i.borrow_amount), String(i.recipient)); }
-  if (c.fn === "draw") return leg("payment", num(arg(2)), num(arg(2)), String(arg(1)), c.args.length > 5 ? hex(5) : ""); // pay from a backed account carries no memo
+  if (c.fn === "draw") return c.args.length > 5 ? leg("payment", num(arg(2)), num(arg(2)), String(arg(1)), hex(5)) : leg("payment", num(arg(2)), 0n, String(arg(1))); // from a backed account: borrowed earlier, when it was set aside
   if (c.fn === "spend") return leg("payment", num(arg(2)), num(arg(2)), String(arg(1)));
   if (c.fn === "zk_spend") { const z = decodeZkSpend(envelope)!; return leg("payment", z.amount, z.amount, z.recipient, z.memoHash); }
   if (c.fn === "borrow") return leg("borrow", num(arg(1)), num(arg(1)), String(arg(0))); // a backed account: (to, amount)
-  if (c.fn === "fund") return leg("payment", num(arg(2)), 0n, c.contract);
   if (c.fn === "repay") return leg("repayment", num(arg(1)), 0n, String(arg(0)));
   if (c.fn === "migrate") { const i = arg(0) as Record<string, unknown>; return leg("refinance", num(i.repay_cap), 0n, String(i.dest_pool)); }
   if (c.fn === "deposit_collateral" || c.fn === "withdraw_collateral") return leg("collateral", num(arg(0)));
@@ -162,6 +161,8 @@ export async function cfoLeg(hash: string, fetchTx: (h: string) => Promise<Chain
   const d = classifyCall(tx.envelope, usdc, pools);
   const base = { ...empty, at: tx.createdAt, ledger: tx.ledger, via: tx.via };
   if (!d) return { ...base, problem: "not a single contract call" };
+  // Pay set aside in a backed account is a loan of that day. The amount is in the event, not in the call.
+  if (d.kind === "other" && tx.held) return { ...base, ...d, kind: "borrow", amount: tx.held, borrowed: tx.held, counterparty: d.contract, verified: tx.successful };
   return { ...base, ...d, verified: tx.successful, problem: tx.successful ? undefined : "reverted on chain" };
 }
 
