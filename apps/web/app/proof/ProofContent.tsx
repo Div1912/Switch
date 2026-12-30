@@ -167,7 +167,7 @@ export function ProofContent({ loans }: { loans?: ReactNode }) {
       <Pills tabs={["Leave a pool", "Loan moves", "Borrow & pay", "Shared credit", "Private cards", "Pay & business", "Fund & bridge", "Live or simulated"]} tab={tab} onTab={setTab} />
       {tab === 0 && <div className="stack">
         <Table title="Leaving a pool that has no cash (SeatSwap)" rows={SEAT} ok />
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Run it yourself on the first page or with <span className="mono">npm run demo:seat</span>, and the vault with <span className="mono">npm run demo:vault</span>: each run makes its own transactions. <span className="mono">npm run verify:deployed</span> shows that <a href={`https://stellar.expert/explorer/testnet/contract/${deploy.seatSwap.contract}`} target="_blank" rel="noreferrer">the contract on Testnet</a> is the code in the repo. The other tabs prove the rest of SWITCH.</p>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Run it yourself on the Try page or with <span className="mono">npm run demo:seat</span>, and the vault with <span className="mono">npm run demo:vault</span>: each run makes its own transactions. <span className="mono">npm run verify:deployed</span> shows that <a href={`https://stellar.expert/explorer/testnet/contract/${deploy.seatSwap.contract}`} target="_blank" rel="noreferrer">the contract on Testnet</a> is the code in the repo. The other tabs prove the rest of SWITCH.</p>
       </div>}
       {tab === 5 && <div className="stack">
         <Table title="Streaming salary, fiat payouts and business treasury" rows={V5_OK} ok />

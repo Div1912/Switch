@@ -129,7 +129,7 @@ SWITCH compares two pools and moves your debt and collateral together, and back 
 
 #### 9. Leave a pool that has no cash
 
-**New.** Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. At a 1% discount, 9,900 USDC buys 10,000 USDC of savings. Try it on the [first page](https://swift-six-peach.vercel.app/#l-leave), no wallet needed.
+**New.** Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. At a 1% discount, 9,900 USDC buys 10,000 USDC of savings. Try it on the [Try page](https://swift-six-peach.vercel.app/try), no wallet needed.
 
 **Lost the link?** My offers lists what you signed, where each offer stands, and lets you cancel it.
 

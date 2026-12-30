@@ -35,31 +35,8 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
         id: "hero",
         selector: "#l-hero",
         focusSelector: ".l-hero-copy .l-btn.l-dark",
-        message: "Meow! Welcome to SWITCH! I'm Keto. This is a credit account on your crypto. I'll walk with you.",
+        message: "Meow! Welcome to SWITCH! I'm Keto. I'll walk with you and show how a loan moves in one transaction.",
         mood: "happy",
-        preferSide: "right",
-        pointAt: true,
-      },
-      {
-        id: "account",
-        selector: "#l-account",
-        message: "Lock XLM, get USDC, and pay a name, a bank QR or an address. Your XLM stays yours.",
-        mood: "happy",
-        preferSide: "right",
-      },
-      {
-        id: "shared",
-        selector: "#l-shared",
-        message: "Shared credit: give someone a USDC limit from your loan. You can take it back any time.",
-        mood: "happy",
-        preferSide: "right",
-      },
-      {
-        id: "leave",
-        selector: "#l-leave",
-        focusSelector: "#l-leave .sd-btn",
-        message: "This is new. Those 200 USDC are yours to play with. Press Withdraw and see what the pool says.",
-        mood: "curious",
         preferSide: "right",
         pointAt: true,
       },
@@ -69,6 +46,13 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
         message: "No cash needed first. Debt and collateral move together, and any failed check undoes it all.",
         mood: "curious",
         preferSide: "left",
+      },
+      {
+        id: "shared",
+        selector: "#l-shared",
+        message: "Shared credit: give someone a USDC limit from your loan. You can take it back any time.",
+        mood: "happy",
+        preferSide: "right",
       },
       {
         id: "migrate",
@@ -90,6 +74,13 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
         message: "Before you ever sign, SWITCH runs a live pre-flight check so you see your estimated health factor first.",
         mood: "happy",
         preferSide: "left",
+      },
+      {
+        id: "more",
+        selector: "#l-more",
+        message: "One wallet does a lot: pay a name, private cards, cash out to INR, bridge USDC and stream salaries.",
+        mood: "happy",
+        preferSide: "right",
       },
       {
         id: "cta",
@@ -272,13 +263,13 @@ export function answerQuestion(
     if (path === "/") {
       return avoidRepeat(
         {
-          text: "Start right here! Press Withdraw. No wallet needed.",
+          text: "Start right here! Click Launch app to make a wallet or connect Varial on Stellar Testnet.",
           mood: "happy",
           targetSelector: "#l-hero",
-          focusSelector: ".l-hero-copy .sd-btn",
+          focusSelector: ".l-hero-copy .l-btn.l-dark",
           pointAt: true,
         },
-        "Press Withdraw, and when the pool says no, press Leave anyway."
+        "When you're ready, tap Launch app right beside me and I'll walk over with you to Wallet connect."
       );
     }
     if (path.startsWith("/login")) {
@@ -320,9 +311,9 @@ export function answerQuestion(
   if (/feature|explain|this page|what is this|where am i/.test(q)) {
     if (path === "/") {
       return {
-        text: "SWITCH gets your savings out of a pool that has no cash. Someone who wants to save takes your place and pays you.",
+        text: "Let me walk over to the move diagram. SWITCH moves your Blend loan in a single transaction.",
         mood: "curious",
-        targetSelector: "#l-cash",
+        targetSelector: "#l-mig",
       };
     }
     return {
@@ -331,10 +322,11 @@ export function answerQuestion(
     };
   }
 
-  if (/move|flash|atomic|migrat/.test(q)) {
+  if (/move|flash|atomic|migrat/.test(q) || (path === "/" && /how|work|switch/.test(q))) {
     return {
       text: "To move a loan, SWITCH borrows a flash amount on Pool B, repays Pool A, moves your XLM collateral, and checks your minimum health, all inside one Stellar transaction. If any check fails, everything reverts.",
       mood: "proud",
+      targetSelector: path === "/" ? "#l-mig" : undefined,
     };
   }
 
@@ -342,7 +334,6 @@ export function answerQuestion(
     return {
       text: "You sign one offer: your savings, for a small discount that grows from zero. A buyer takes it. In one transaction their money goes to you and your savings go to them. The pool pays nothing.",
       mood: "proud",
-      targetSelector: path === "/" ? "#l-cash" : undefined,
     };
   }
 
