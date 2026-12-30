@@ -16,8 +16,12 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: npm ci
         working-directory: scripts/passkey
-      - run: node salary.mjs || echo "The walk stopped early, see its log." >> "$GITHUB_STEP_SUMMARY"
+      - run: git fetch -q --depth 1 origin a2d62bf2cc24420c2b464f2e62563872795c7f48 && git worktree add -q ../old FETCH_HEAD
+      - run: npm run web:build & (cd ../old && npm ci && npm run web:build); wait
+      - run: (npx next start apps/web -p 3000 > /dev/null 2>&1 &); (cd ../old && npx next start apps/web -p 3001 > /dev/null 2>&1 &); sleep 8
+      - run: node card.mjs || echo "The look stopped early, see its log." >> "$GITHUB_STEP_SUMMARY"
         working-directory: scripts/passkey
       - if: always()
         run: |
