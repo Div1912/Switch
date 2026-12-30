@@ -5,12 +5,14 @@
 import { Keypair, Operation, StrKey, TransactionBuilder, hash, nativeToScVal, xdr, Address } from "@stellar/stellar-sdk";
 import { NET, addr, fmt, read } from "./positions";
 import { BACKED_ERRORS, drawPayCall, lockCall, isDue, openNow, openPayCall, readBacked, readPay, stopPayCall, topUpCall, unlockCall, type BackedAccount, type BackedCall, type PayView } from "./backed";
-import { executeCall, executeOp, prepareCall, untilIncluded, type Receipt, type Signer } from "./tx";
+import { executeCall, executeOp, untilIncluded, type Receipt, type Signer } from "./tx";
 import type { DemoEvent } from "./demo";
 
 const UNIT = 10_000_000n;
 const PRICE = 1_000_000n, DIP = 860_000n, CRASH = 100_000n; // XLM at $0.10, $0.086 and $0.01
 const LOCKED = 7_000n * UNIT;
+/** What the boss tries to take back: Blend itself would let it go, the promise does not. */
+const TAKEN = 1_000n * UNIT, CRUMB = 12_347n;
 export const SALARY = 300n * UNIT;
 /** A "month" of the demo, in seconds, and how many there are. */
 export const MONTH = 40, MONTHS = 3;
@@ -101,8 +103,17 @@ export function bossDemo(deploy: BossDemoDeploy, emit: (e: DemoEvent) => void, o
       await tend().catch(() => false); // as the keeper would have done by now
       if (how === "take") {
         emit({ kind: "step", n: 4, title: "The boss takes the XLM back" });
-        const c = unlockCall(account, LOCKED);
-        try { await prepareCall(c.contract, c.fn, c.args, boss.publicKey(), BACKED_ERRORS); } catch (e) {
+        const refused = "Refused. The pool would have let 1,000 XLM go, but the account keeps it while it covers the promise.";
+        try {
+          // A refusal normally shows before anything is sent. To put it on chain, a crumb is simulated and the real
+          // amount is written into the transaction before the boss signs it.
+          const raw = (v: bigint) => i128(v).toXDR("hex");
+          const swap: Signer = (x, o) => signer(boss)(Buffer.from(Buffer.from(x, "base64").toString("hex").replaceAll(raw(CRUMB), raw(TAKEN)), "hex").toString("base64"), o);
+          const c = unlockCall(account, CRUMB);
+          const r = await untilIncluded(() => executeCall(c.contract, c.fn, c.args, boss.publicKey(), swap, undefined, undefined, undefined, BACKED_ERRORS));
+          emit({ kind: "tx", step: "take 1,000 XLM back", status: r.status, hash: r.hash, explorer: r.explorer, ...(r.error ? { error: r.error } : {}) });
+          if (r.status === "reverted") return refused;
+        } catch (e) { // after a crash not even a crumb may go
           const m = (e as Error).message;
           if (!/NotCovered|InvalidHf/.test(m)) throw e;
           info(`refused. ${m.replace("simulation failed: ", "")}`);
