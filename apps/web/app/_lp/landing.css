@@ -941,7 +941,7 @@ html.lp-on.dark .bt-name .got { background: rgba(48, 209, 88, 0.14); color: #30d
   #l-leave { scroll-margin-top: 40px; }
 }
 
-/* ---------- the three parts, and the account card where there is no WebGL ---------- */
+/* ---------- the three parts, and a picture of the card where there is no WebGL ---------- */
 .l-bento.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .l-bento.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .l-bento.three .l-bt.bt-name { grid-column: auto; } .l-bento.three .bt-name .bt-addr { font-size: 11px; }
 .l-parts-sec { padding: 72px 0 40px; } .l-part { padding: 110px 0; }

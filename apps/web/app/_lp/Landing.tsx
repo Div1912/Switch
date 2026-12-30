@@ -440,9 +440,9 @@ export default function Landing() {
               <a className="l-link" href="#l-leave">Try leaving a pool, no wallet</a>
             </div>
           </div>
-          {/* The 3D card shows the same account. This picture takes its place where the browser has no WebGL. */}
+          {/* A still picture of the 3D card, for browsers with no WebGL. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="l-acct" src="/account-card.svg" alt="Example credit account: 40 USDC ready to spend, 1,500 XLM locked" />
+          <img className="l-acct" loading="lazy" src="/card-3d.png" alt="The SWITCH card: Pool A to Pool B in one transaction" />
           <div className="l-hint l-mono">Scroll<i /></div>
         </div>
       </section>
