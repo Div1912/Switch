@@ -142,6 +142,21 @@ fn cancelled_closed_or_badly_priced_offers_are_refused() {
 }
 
 #[test]
+fn only_the_seller_can_cancel() {
+    let s = setup();
+    let offer = s.blend();
+    let cancel = |who: &Address| {
+        let args = (offer.clone(),).into_val(&s.env);
+        let invoke = &MockAuthInvoke { contract: &s.swap.address, fn_name: "cancel", args, sub_invokes: &[] };
+        s.swap.mock_auths(&[MockAuth { address: who, invoke }]).try_cancel(&offer).is_ok()
+    };
+    assert!(!cancel(&s.buyer));
+    assert_eq!(s.swap.quote(&offer).price, 300 * U, "the offer is still open");
+    assert!(cancel(&s.seller));
+    s.refused(&offer, 300 * U, Error::Used);
+}
+
+#[test]
 fn a_seller_with_too_little_saved_is_refused() {
     let s = setup();
     for door in [Door::Blend(s.pool.address.clone(), true), Door::FeeVault(s.accounts.address.clone())] {

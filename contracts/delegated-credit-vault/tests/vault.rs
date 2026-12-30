@@ -1,5 +1,6 @@
-//! DelegatedCreditVault integration tests (V3 cap: 6), against the real pinned Blend V2 pool WASM.
-//! 1 happy delegated spend + auth tree, 2 cap exceeded, 3 revoke + expiry, 4 stressed-HF guard, 5 privilege isolation, 6 repay + dust refund.
+//! DelegatedCreditVault integration tests, against the real pinned Blend V2 pool WASM.
+//! 1 happy delegated spend + auth tree, 2 cap exceeded, 3 revoke + expiry, 4 stressed-HF guard, 5 privilege isolation, 6 repay + dust refund,
+//! 7 the delegate's signed debt limit, 8 forbidden recipients, 9 old prices, 10 oracles that disagree.
 use blend_contract_sdk::{pool, testutils::{default_reserve_config, BlendFixture}};
 use delegated_credit_vault::{Asset, Config, DelegatedCreditVault, DelegatedCreditVaultClient, Error, PriceData};
 use soroban_sdk::{
@@ -180,4 +181,54 @@ fn test_6_delegate_and_sponsor_repay_with_dust_refund() {
     s.vault.repay(&s.sponsor, &(15 * U));
     assert!((5 * U - 1_000..=5 * U).contains(&bal(&s, &s.sponsor)) && s.pool.get_positions(&s.vault.address).liabilities.is_empty());
     assert_eq!(bal(&s, &s.vault.address), 0);
+}
+
+#[test]
+fn test_7_a_spend_respects_the_signed_debt_limit() {
+    let s = setup();
+    let spend = |max_final_debt: i128| s.vault.try_spend(&s.delegate, &s.merchant, &(20 * U), &max_final_debt, &200);
+    assert_eq!(spend(20 * U), Ok(Ok(()))); // exactly the debt
+    let before = snapshot(&s);
+    assert_eq!(spend(40 * U - 1), contract_err(Error::DebtTooHigh)); // the limit covers the vault's whole debt, not one spend
+    assert_eq!(snapshot(&s), before);
+    assert_eq!(spend(40 * U), Ok(Ok(())));
+}
+
+#[test]
+fn test_8_a_spend_cannot_pay_the_vault_or_the_pool() {
+    let s = setup();
+    for to in [&s.vault.address, &s.pool.address] {
+        assert_eq!(s.vault.try_spend(&s.delegate, to, &U, &(1_000 * U), &200), contract_err(Error::BadRecipient));
+    }
+}
+
+/// Sets every pair of oracle and asset in turn to `bad`, expects `error`, then puts the good price back.
+fn each_price_matters(s: &S, bad: (i128, u64), error: Error) {
+    let (c, before) = (s.vault.get_config(), snapshot(s));
+    for oracle in [&s.pool.get_config().oracle, &c.ref_oracle] {
+        let oracle = MockOracleClient::new(&s.env, oracle);
+        for asset in [&c.debt_asset, &c.coll_asset] {
+            oracle.set(asset, &bad.0, &bad.1);
+            assert_eq!(spend(s, U), contract_err(error));
+            oracle.set(asset, &U, &NOW);
+        }
+    }
+    assert_eq!(snapshot(s), before);
+}
+
+#[test]
+fn test_9_old_prices_stop_a_spend() {
+    let s = setup();
+    each_price_matters(&s, (U, NOW - 1_801), Error::BadOracle);
+    s.env.ledger().set_timestamp(NOW + 1_800); // the oldest age allowed
+    spend(&s, U).unwrap().unwrap();
+}
+
+#[test]
+fn test_10_oracles_that_disagree_stop_a_spend() {
+    let s = setup();
+    each_price_matters(&s, (U * 102 / 100, NOW), Error::OracleDeviation);
+    each_price_matters(&s, (U * 98 / 100, NOW), Error::OracleDeviation);
+    MockOracleClient::new(&s.env, &s.pool.get_config().oracle).set(&s.usdc, &(U * 101 / 100), &NOW); // 1% apart is allowed
+    spend(&s, U).unwrap().unwrap();
 }

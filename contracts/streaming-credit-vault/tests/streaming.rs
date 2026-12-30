@@ -1,11 +1,12 @@
 //! StreamingCreditVault invariants against the real pinned Blend V2 pool WASM.
-//! 1 vesting caps the draw and only the employee signs, 2 soft and hard termination, 3 no silent overwrite + roll_cycle, 4 stressed HF.
+//! 1 vesting caps the draw and only the employee signs, 2 soft and hard termination, 3 no silent overwrite + roll_cycle, 4 stressed HF,
+//! 5 sponsor only calls, 6 the employee's signed limits, 7 forbidden recipients, 8 old prices, 9 oracles that disagree.
 use blend_contract_sdk::{pool, testutils::{default_reserve_config, BlendFixture}};
 use soroban_sdk::{
     contract, contractimpl,
     testutils::{Address as _, BytesN as _, Ledger, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
-    vec, Address, BytesN, Env, IntoVal, String,
+    vec, Address, BytesN, Env, IntoVal, String, Symbol, Val, Vec,
 };
 use streaming_credit_vault::{Asset, Config, Error, PriceData, StreamingCreditVault, StreamingCreditVaultClient};
 
@@ -138,4 +139,89 @@ fn test_4_stressed_hf_holds_even_for_earned_money_and_capacity_says_so() {
     assert_eq!(draw(&s, q.vault_safe_capacity + 5 * U), err(Error::StressHf));
     assert_eq!((bal(&s, &s.shop), s.vault.get_stream(&s.employee).unwrap().drawn), (0, 0));
     draw(&s, q.vault_safe_capacity - U).unwrap().unwrap();
+}
+
+/// Calls the vault signed by the employee alone, which must not be enough.
+fn employee_cannot(s: &S, fn_name: &'static str, args: Vec<Val>) {
+    s.env.mock_auths(&[MockAuth { address: &s.employee, invoke: &MockAuthInvoke { contract: &s.vault.address, fn_name, args: args.clone(), sub_invokes: &[] } }]);
+    let got = s.env.try_invoke_contract::<Val, soroban_sdk::Error>(&s.vault.address, &Symbol::new(&s.env, fn_name), args);
+    assert!(got.is_err(), "the employee called {fn_name}");
+    s.env.mock_all_auths();
+}
+
+#[test]
+fn test_5_only_the_sponsor_can_withdraw_terminate_or_roll() {
+    let s = setup();
+    stream(&s);
+    let state = || (s.pool.get_positions(&s.vault.address).collateral, s.vault.get_stream(&s.employee));
+    let before = state();
+    let who = &s.employee;
+    employee_cannot(&s, "withdraw_collateral", (100 * U,).into_val(&s.env));
+    employee_cannot(&s, "terminate_stream", (who.clone(), true).into_val(&s.env));
+    employee_cannot(&s, "terminate_stream", (who.clone(), false).into_val(&s.env));
+    employee_cannot(&s, "roll_cycle", (who.clone(), 900 * U, 50u32, 50u32, 100u32).into_val(&s.env));
+    assert_eq!(state(), before);
+    // The same calls go through when the sponsor signs.
+    s.vault.withdraw_collateral(&(100 * U));
+    s.vault.terminate_stream(who, &true);
+    s.vault.terminate_stream(who, &false);
+    s.vault.roll_cycle(who, &(900 * U), &50, &50, &100);
+}
+
+#[test]
+fn test_6_a_draw_respects_the_signed_expiry_and_debt_limit() {
+    let s = setup();
+    stream(&s);
+    ledger(&s, 600);
+    let draw = |max_final_debt: i128, tx_expiry: u32| s.vault.try_draw(&s.employee, &s.shop, &(20 * U), &max_final_debt, &tx_expiry, &memo(&s));
+    assert_eq!(draw(1_000 * U, 599), err(Error::Expired));
+    assert_eq!(draw(20 * U, 600), Ok(Ok(()))); // the last valid ledger and the exact debt
+    assert_eq!(draw(40 * U - 1, 600), err(Error::Reconcile)); // the limit covers the vault's whole debt, not one draw
+    assert_eq!((bal(&s, &s.shop), s.vault.get_stream(&s.employee).unwrap().drawn), (20 * U, 20 * U));
+    assert_eq!(draw(40 * U, 600), Ok(Ok(())));
+}
+
+#[test]
+fn test_7_a_draw_cannot_pay_the_vault_or_the_pool() {
+    let s = setup();
+    stream(&s);
+    ledger(&s, 600);
+    for to in [&s.vault.address, &s.pool.address] {
+        assert_eq!(s.vault.try_draw(&s.employee, to, &U, &(1_000 * U), &10_000, &memo(&s)), err(Error::BadRecipient));
+    }
+}
+
+/// Sets every pair of oracle and asset in turn to `bad`, expects `error`, then puts the good price back.
+fn each_price_matters(s: &S, bad: (i128, u64), error: Error) {
+    let c = s.vault.get_config();
+    for oracle in [&s.pool.get_config().oracle, &c.ref_oracle] {
+        let oracle = MockOracleClient::new(&s.env, oracle);
+        for asset in [&c.debt_asset, &c.coll_asset] {
+            oracle.set(asset, &bad.0, &bad.1);
+            assert_eq!(draw(s, U), err(error));
+            oracle.set(asset, &U, &NOW);
+        }
+    }
+    assert_eq!(bal(s, &s.shop), 0);
+}
+
+#[test]
+fn test_8_old_prices_stop_a_draw() {
+    let s = setup();
+    stream(&s);
+    ledger(&s, 600);
+    each_price_matters(&s, (U, NOW - 1_801), Error::BadOracle);
+    s.env.ledger().set_timestamp(NOW + 1_800); // the oldest age allowed
+    draw(&s, U).unwrap().unwrap();
+}
+
+#[test]
+fn test_9_oracles_that_disagree_stop_a_draw() {
+    let s = setup();
+    stream(&s);
+    ledger(&s, 600);
+    each_price_matters(&s, (U * 102 / 100, NOW), Error::OracleDeviation);
+    each_price_matters(&s, (U * 98 / 100, NOW), Error::OracleDeviation);
+    MockOracleClient::new(&s.env, &s.pool.get_config().oracle).set(&s.usdc, &(U * 101 / 100), &NOW); // 1% apart is allowed
+    draw(&s, U).unwrap().unwrap();
 }
