@@ -39,20 +39,20 @@ const UsdcLogo = () => (
 const TOOLS = [
   ["Pay", "Pay a name, an address or a bank QR.", "/app/pay", "pay"], ["Family limits", "Let someone spend up to a limit you set.", "/app/cards", "credit"],
   ["Private cards", "Cards whose limit and balance stay hidden.", "/app/private", "privatecard"], ["Business", "Payroll, vendors and statements.", "/app/business", "business"],
-  ["Add money", "Swap, buy through an anchor, or bridge USDC.", "/app/fund", "swap"], ["Musical chairs", "The loan move as a game with friends.", "/chairs", "activity"],
+  ["Add money", "Receive, swap, buy or bridge.", "/app/fund", "swap"], ["Musical chairs", "The loan move as a game with friends.", "/chairs", "activity"],
 ] as const;
 
 /** What a new wallet does first, with a tick on what is already done. */
 function StartCard({ xlm, usdc }: { xlm: bigint | undefined; usdc: bigint | undefined }) {
   const funded = !!xlm && xlm > 0n;
   const steps: [string, string, boolean][] = [
-    ["Get test money", funded ? `Done. You hold ${amt(xlm, 7, 0)} XLM and ${amt(usdc ?? 0n, 7, 0)} USDC. It is Testnet money with no real value.` : "Free Testnet XLM, with no real value. Your wallet needs some before anything else.", funded],
+    ["Get test money", funded ? `Done. You hold ${amt(xlm, 7, 0)} XLM and ${amt(usdc ?? 0n, 7, 0)} USDC. It is Testnet money with no real value.` : "Free Testnet XLM, with no real value. Your wallet needs some before anything else. Get it under Add money.", funded],
     ["Put XLM in a pool", "It keeps earning there, and it backs what you borrow.", false],
     ["Borrow USDC and use it", "Pay with it, share it, or move the whole loan to another pool.", false],
   ];
   return (
     <section className="card start">
-      <div className="card-head"><h2>Start here</h2><Link href="/app/borrow" className="btn btn-primary btn-sm">Put XLM in a pool</Link></div>
+      <div className="card-head"><h2>Start here</h2>{funded ? <Link href="/app/borrow" className="btn btn-primary btn-sm">Put XLM in a pool</Link> : <Link href="/app/fund?tab=receive" className="btn btn-primary btn-sm">Get test money</Link>}</div>
       <ol>{steps.map(([t, d, done], i) => <li key={t}><b>{done ? "✓" : i + 1}</b><div><span>{t}</span><p>{d}</p></div></li>)}</ol>
     </section>
   );
@@ -163,7 +163,7 @@ export default function Overview() {
 
       <section>
         <div className="section-row"><h2>More you can do</h2></div>
-        <div className="tools">{TOOLS.filter(([, , href]) => href !== "/app/fund" || !address.startsWith("C")).map(([t, d, href, icon]) => <Link key={href} href={href} className="card tool"><Icon name={icon} /><b>{t}</b><small>{d}</small></Link>)}</div>
+        <div className="tools">{TOOLS.map(([t, d, href, icon]) => <Link key={href} href={href} className="card tool"><Icon name={icon} /><b>{t}</b><small>{d}</small></Link>)}</div>
       </section>
     </>
   );

@@ -67,6 +67,7 @@ Type `name@switch` or part of a name, paste an address, scan a QR, or cash out t
 
 One screen, on real Testnet services. Each step ends in a transaction you can open.
 
+- **Receive** with your name, address or QR. It works for every wallet, and test money is one tap away.
 - **Swap** XLM, both kinds of test USDC and SRT on Stellar's own exchange. A missing trustline is added in the same signature.
 - **Repay a loan with XLM or Circle USDC.** Type the debt to clear, and the app buys exactly that much. Two signatures.
 - **Buy** XLM, Circle USDC or SRT through a Stellar anchor: sign in with SEP-10, pay on its own page with SEP-24. The app follows the deposit until it lands.
@@ -156,6 +157,17 @@ A Blend loan or deposit sits in one pool. Doing anything with it takes spare cas
 | New to crypto | Install an extension, keep a seed phrase and copy 56 character addresses |
 
 **Pools can also be attacked.** In February 2026 a false price drained more than $10 million from one Blend V2 pool ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)). SWITCH cannot undo such a loss. It warns you, and lets you move while a safe way out still exists.
+
+## How it can earn
+
+**A plan. None of it is built, and SWITCH charges no fee today.**
+
+- **When someone sells their place:** a small part of the discount the buyer gets. No sale, no fee.
+- **When a loan moves:** a small fee, only when the move saves the borrower more than it costs.
+- **Businesses:** a monthly plan for payroll files, vendors, statements and auditor links.
+- **Always free:** locking, borrowing, paying, repaying and giving a limit to family.
+
+The contracts have no fee and no owner, so fees need new versions, and people would see the fee before they sign.
 
 ## How it works
 
@@ -829,7 +841,7 @@ Switch/
 - **Bridging** was run live from Stellar to Base. The other way needs test ETH and has not been run live.
 - **Prices:** PriceGuard checks loan moves only. The Testnet pools read Reflector alone, and the credit, card and salary contracts compare it with the same feed, so their price check is weak on Testnet.
 - **Private cards:** one person did the setup of the proofs. Whoever kept its secret could fake proofs, up to a vault's safety floor. Privacy is only as large as the number of cards in a vault.
-- **Passkey wallets are experimental.** A lost passkey means a lost wallet, and they cannot use the Add money screen (swap, buy, bridge) yet. Save your vault's view key: it is kept only in that browser.
+- **Passkey wallets are experimental.** A lost passkey means a lost wallet, and they can receive money but cannot swap, buy or bridge yet. Save your vault's view key: it is kept only in that browser.
 - **Automatic moves** were proven with a test signer, not with a real passkey. Our keeper runs only when somebody starts it.
 - **Bank payouts are simulated.** A real one needs a licensed partner.
 - **Credit and card vaults:** the owner carries the risk of liquidation.
