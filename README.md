@@ -8,7 +8,7 @@
 
 Lock XLM, spend USDC, sell nothing. And if your lending pool cannot pay you back, leave through someone who wants your place.
 
-[**Open the app**](https://switch-exit.vercel.app/) · [**Try it, no wallet**](https://switch-exit.vercel.app/try) · [**Demo video**](https://youtu.be/juvtsiMYCWI)
+[**Open the app**](https://swift-six-peach.vercel.app/) · [**Try it, no wallet**](https://swift-six-peach.vercel.app/try) · [**Demo video**](https://youtu.be/juvtsiMYCWI)
 
 [Your account](#your-account) · [Family and business](#family-and-business) · [Move or leave](#move-or-leave) · [How it works](#how-it-works) · [Stellar tools](#stellar-tools-used) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Project layout](#project-layout) · [Limits](#limits)
 
@@ -129,7 +129,7 @@ SWITCH compares two pools and moves your debt and collateral together, and back 
 
 #### 9. Leave a pool that has no cash
 
-**New.** Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. At a 1% discount, 9,900 USDC buys 10,000 USDC of savings. Try it on the [first page](https://switch-exit.vercel.app/#l-leave), no wallet needed.
+**New.** Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. At a 1% discount, 9,900 USDC buys 10,000 USDC of savings. Try it on the [first page](https://swift-six-peach.vercel.app/#l-leave), no wallet needed.
 
 **Lost the link?** My offers lists what you signed, where each offer stands, and lets you cancel it.
 
@@ -137,7 +137,7 @@ SWITCH compares two pools and moves your debt and collateral together, and back 
 
 Who needs it, what a buyer gains and how it compares with other projects: [Leave a pool](./docs/leave-a-pool.md).
 
-**Also in the app:** the [Exit desk](https://switch-exit.vercel.app/exit) reads any Blend loan on Mainnet and shows the way out, [Can you leave?](https://switch-exit.vercel.app/leave) reads what the big savings pools could pay today, and [Musical chairs](https://switch-exit.vercel.app/chairs) turns the loan move into a game with friends.
+**Also in the app:** the [Exit desk](https://swift-six-peach.vercel.app/exit) reads any Blend loan on Mainnet and shows the way out, [Can you leave?](https://swift-six-peach.vercel.app/leave) reads what the big savings pools could pay today, and [Musical chairs](https://swift-six-peach.vercel.app/chairs) turns the loan move into a game with friends.
 
 Every feature in detail: [docs/features.md](./docs/features.md).
 
@@ -688,7 +688,7 @@ Circle's CCTP V2 contracts, used by the bridge: [TokenMessengerMinter](https://s
 | A keeper moved a loan with no owner signature, inside the owner's rule | [`fd14fd8f…bdbc`](https://stellar.expert/explorer/testnet/tx/fd14fd8f37b60886d5e6f906582de25db5e28135f24a7d36bf01db0c7f57bdbc) |
 | An AI agent moved a loan with only a fee key | [`22843bf2…5fa3`](https://stellar.expert/explorer/testnet/tx/22843bf2f8e7e2f6a6991118982548beee625f0d67cee15936484989ba865fa3) |
 
-All of them, with the failures sent on purpose: [PROOFS.md](./PROOFS.md) and the app's [Proof page](https://switch-exit.vercel.app/proof).
+All of them, with the failures sent on purpose: [PROOFS.md](./PROOFS.md) and the app's [Proof page](https://swift-six-peach.vercel.app/proof).
 
 <details>
 <summary><b>Two of them on Stellar Expert, in pictures</b></summary>
@@ -701,12 +701,12 @@ All of them, with the failures sent on purpose: [PROOFS.md](./PROOFS.md) and the
 
 ## Run it
 
-**No install:** open the [app](https://switch-exit.vercel.app/), sign in with a passkey, then press **Get test XLM** and **Get test USDC**.
+**No install:** open the [app](https://swift-six-peach.vercel.app/), sign in with a passkey, then press **Get test XLM** and **Get test USDC**.
 
 **On your computer:** Node 22.12 or newer. No keys, no wallet.
 
 ```bash
-git clone -b full-orbit https://github.com/Div1912/Switch.git
+git clone https://github.com/Div1912/Switch.git
 cd Switch
 npm install
 npm run demo:seat          # a saver leaves a pool that cannot pay

@@ -126,7 +126,7 @@ export function ReceiveModal({ address, id, onClose }: { address: string; id?: s
       <label className="field"><span className="field-l">Label (optional)</span><span className="field-in"><input placeholder="Coffee, rent, invoice 12" value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} /></span></label>
       {!amountOk && <div className="alert alert-bad">Amount must be a number like 12.5</div>}
       <button className="btn wide" onClick={() => { navigator.clipboard?.writeText(payload); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied" : payload === address ? "Copy address" : "Copy pay link"}</button>
-      <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>The payer needs USDC from the same Testnet issuer, and you need a USDC trustline to receive it. Anyone can scan this with SWITCH Pay.</p>
+      <p className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>The payer needs USDC from the same Testnet issuer{StrKey.isValidContract(address) ? "" : ", and you need a USDC trustline to receive it"}. Anyone can scan this with SWITCH Pay.</p>
     </Modal>
   );
 }
