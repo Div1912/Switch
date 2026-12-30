@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair, StrKey, inspectAuthEntry } from "@stellar/stellar-sdk";
+import { steady } from "../sdk/positions";
 import { decodeOffer, encodeOffer, priceAt, sellerInvocation, signOffer, type Door, type Offer } from "../sdk/seat";
 
 const c = () => StrKey.encodeContract(Keypair.random().rawPublicKey());
@@ -33,4 +34,13 @@ test("an offer changed after signing is refused", async () => {
 test("the discount rises in a line from the first to the last ledger", () => {
   const o = { start: 1000, end: 1100, maxDiscountBps: 200 }, value = 200n * 10_000_000n;
   assert.deepEqual([900, 1000, 1050, 1100, 1200].map((l) => priceAt(o, value, l)), [200n, 200n, 198n, 196n, 196n].map((v) => v * 10_000_000n));
+});
+
+test("a busy RPC is asked again, and a real error is not", async () => {
+  let n = 0;
+  assert.equal(await steady(async () => { if (++n < 3) throw { code: -32603, message: "preflight queue full; retry later" }; return "ok"; }, 1), "ok");
+  assert.equal(n, 3);
+  n = 0;
+  await assert.rejects(steady(async () => { n++; throw new Error("HostError: Error(Contract, #3)"); }, 1), /#3/);
+  assert.equal(n, 1);
 });

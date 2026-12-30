@@ -7,7 +7,24 @@ export const NET = {
   passphrase: env.SWITCH_PASSPHRASE ?? Networks.TESTNET,
   explorer: "https://stellar.expert/explorer/testnet/tx/",
 };
-export const server = () => new rpc.Server(NET.rpcUrl);
+
+const BUSY = /queue full|retry later|too many requests|status code (429|502|503|504)|fetch failed|failed to fetch|network error/i;
+/** Asks again, up to five times in all, when a public RPC says it is busy. Any other error is passed on at once. */
+export async function steady<T>(ask: () => Promise<T>, wait = 600): Promise<T> {
+  for (let i = 0; ; i++) {
+    try { return await ask(); } catch (e) {
+      if (i === 4 || !BUSY.test((e as Error)?.message ?? String(e))) throw e;
+      await new Promise((r) => setTimeout(r, wait * 2 ** i));
+    }
+  }
+}
+/** An RPC client whose reads and simulations survive a busy public node. Sending has its own rule in tx.ts. */
+class SteadyServer extends rpc.Server {
+  override simulateTransaction(...a: Parameters<rpc.Server["simulateTransaction"]>) { return steady(() => super.simulateTransaction(...a)); }
+  override getAccount(...a: Parameters<rpc.Server["getAccount"]>) { return steady(() => super.getAccount(...a)); }
+  override getLatestLedger() { return steady(() => super.getLatestLedger()); }
+}
+export const server = (): rpc.Server => new SteadyServer(NET.rpcUrl);
 export type Net = { rpcUrl: string; passphrase: string; explorer: string };
 /** Stellar Mainnet, for read only views. Nothing in SWITCH sends a Mainnet transaction. */
 export const MAINNET: Net = {
@@ -31,7 +48,7 @@ export async function readOn<T>(net: Net, contractId: string, fn: string, ...arg
     .addOperation(new Contract(contractId).call(fn, ...args))
     .setTimeout(30)
     .build();
-  const sim = await new rpc.Server(net.rpcUrl).simulateTransaction(tx);
+  const sim = await new SteadyServer(net.rpcUrl).simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) throw new Error(`${contractId.slice(0, 6)}.${fn}: ${sim.error}`);
   return { value: scValToNative(sim.result!.retval) as T, ledger: sim.latestLedger };
 }
