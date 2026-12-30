@@ -5,10 +5,11 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import deploy from "../../../../cli/testnet.json";
 import {
-  STREAM_ERRORS, computeVested, createStreamCall, deployStreamVaultOp, readStream, readStreamConfig, rollCycleCall, streamDepositCall, streamRepayCall,
+  STREAM_ERRORS, computeVested, createStreamCall, deployStreamVaultOp, findEmployeesOf, readStream, readStreamConfig, rollCycleCall, streamDepositCall, streamRepayCall,
   streamWithdrawCall, terminateStreamCall, type StreamCall, type StreamingLine,
 } from "../../../../../sdk/streaming";
 import { addr, parseUnits, read, server } from "../../../../../sdk/positions";
+import { nameOf } from "../../../../../sdk/names";
 import { u256 } from "../../../../../sdk/private";
 import type { CardFile } from "../../../../../sdk/card";
 import { short, walletName } from "../../../lib/wallet";
@@ -39,14 +40,16 @@ export function Salaries({ address, biz, onChange }: { address: string; biz: Bus
     if (!vault) { setPeople([]); return; }
     let live = true;
     (async () => {
-      const [saved, latest] = await Promise.all([
+      const [saved, seen, latest] = await Promise.all([
         fetch(`/api/business/streams?vault=${vault}`).then((r) => (r.ok ? r.json() : null)).then((j) => (j?.items ?? []) as { employee: string; label: string | null }[], () => []),
+        findEmployeesOf(vault).catch(() => [] as string[]),
         server().getLatestLedger(),
       ]);
-      const known = [...saved.map((s) => ({ employee: s.employee, label: s.label ?? "" })), ...(vault === deploy.streaming.vault ? [{ employee: deploy.streaming.demoEmployee, label: "Demo employee" }] : [])];
+      const known = [...saved.map((s) => ({ employee: s.employee, label: s.label ?? "" })), ...(vault === deploy.streaming.vault ? [{ employee: deploy.streaming.demoEmployee, label: "Demo employee" }] : []), ...seen.map((employee) => ({ employee, label: "" }))];
       const rows = await Promise.all(known.filter((k, i) => known.findIndex((x) => x.employee === k.employee) === i).map(async (k) => {
         const line = await readStream(vault, k.employee).catch(() => null);
-        return line ? { ...k, line } : null;
+        const label = k.label || (await nameOf(deploy.names.contract, k.employee).then((n) => (n ? n.label || `${n.name}@switch` : ""), () => ""));
+        return line ? { ...k, label, line } : null;
       }));
       if (live) { setLedger(latest.sequence); setPeople(rows.filter((r): r is Person => !!r)); }
     })().catch((e) => live && setNote(why(e)));
@@ -180,8 +183,9 @@ function AddPerson({ vault, address, ledger, busy, run, onSaved, say, onClose }:
     const end = ledger + Math.round(n * LEDGERS_PER_DAY);
     const r = await run(createStreamCall(vault, employee, { allocation: usdc!, start: ledger, cliff: ledger + Math.round(c * LEDGERS_PER_DAY), end }), `Added ${short(employee)} to the payroll`);
     if (r?.status !== "confirmed") return;
-    try { await bizApi(address, "/api/business/streams", "POST", { wallet: address, vault, employee, label: label.trim() }); setWho(""); setLabel(""); setAmount(""); onSaved(); }
-    catch (e) { say(`The stream is on chain, but the name could not be saved: ${why(e)}`); }
+    try { await bizApi(address, "/api/business/streams", "POST", { wallet: address, vault, employee, label: label.trim() }); }
+    catch { if (label.trim()) say("The salary has started. Only the name you typed could not be saved, so the address is shown."); }
+    setWho(""); setLabel(""); setAmount(""); onSaved();
   }
   return (
     <div className="app-grid">
