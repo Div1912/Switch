@@ -1,16 +1,17 @@
 name: Demo from a fresh clone
 
 # The commands in the README, on a clean machine with no keys, against Stellar Testnet and Mainnet's public RPC.
-# Testnet can be busy, so each demo gets a second try.
+# Testnet can be busy, so each demo gets a second try. Runs by hand, and when code that the demos use changes.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-  pull_request:
+    branches: [main, full-orbit]
+    paths: ["scripts/**", "sdk/**", "contracts/**", "apps/cli/**", "package.json", "package-lock.json", ".github/workflows/demo.yml"]
 
+# The demos share two Testnet pools, so a run that has started always finishes, and pays the pools back.
 concurrency:
   group: demo-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   demo:
