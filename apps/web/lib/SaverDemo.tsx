@@ -41,6 +41,7 @@ export function SaverDemo({ log = false, own = "/offer" }: { log?: boolean; own?
   const [left, setLeft] = useState<SeatDemoLeft | null>(null);
   const [err, setErr] = useState("");
   const [events, setEvents] = useState<DemoEvent[]>([]);
+  const [cheat, setCheat] = useState<{ how: "again" | "change"; said?: string; failed?: boolean } | null>(null);
   const demo = useRef<SeatDemo | null>(null);
   const open = useRef<SeatDemo | null>(null); // a run whose pay back has not started
   const unpaid = useRef<SeatDemo | null>(null); // a run whose test money is not back yet
@@ -83,7 +84,7 @@ export function SaverDemo({ log = false, own = "/offer" }: { log?: boolean; own?
   };
 
   async function withdraw() {
-    setStage("setup"); setAt(0); setErr(""); setLeft(null); setEvents([]);
+    setStage("setup"); setAt(0); setErr(""); setLeft(null); setEvents([]); setCheat(null);
     demo.current = null;
     try {
       const d = (await load()).seatDemo(deploy, (e) => {
@@ -108,6 +109,13 @@ export function SaverDemo({ log = false, own = "/offer" }: { log?: boolean; own?
       setLeft(await d.leave()); setStage("left");
     } catch (e) { fail(e); return; }
     void payBack(d);
+  }
+
+  /** Only asks the network, so it cannot touch the pay back that runs at the same time. */
+  async function tryCheat(how: "again" | "change") {
+    setCheat({ how });
+    try { setCheat({ how, said: await demo.current!.cheat(how) }); }
+    catch { setCheat({ how, said: "Testnet did not answer. Try again.", failed: true }); }
   }
 
   return (
@@ -139,6 +147,19 @@ export function SaverDemo({ log = false, own = "/offer" }: { log?: boolean; own?
         {stage === "left" && own && <Link className="sd-link" href={own}>Do it with your own wallet</Link>}
         {stage === "failed" && <button className="sd-btn" onClick={withdraw}>Try again</button>}
       </div>
+      {log && stage === "left" && (
+        <div className="sd-log">
+          <p>Now play a buyer who cheats. This only asks the contract, it sends nothing.</p>
+          <div className="sd-act">
+            <button className="sd-link" disabled={!!cheat && !cheat.said} onClick={() => tryCheat("again")}>Use the same offer twice</button>
+            <button className="sd-link" disabled={!!cheat && !cheat.said} onClick={() => tryCheat("change")}>Change it to half price</button>
+          </div>
+          <div aria-live="polite">
+            {cheat && !cheat.said && <p>Asking the contract…</p>}
+            {cheat?.said && (cheat.failed ? <p>{cheat.said}</p> : <div className="sd-note bad"><b>Refused:</b> {cheat.said}.</div>)}
+          </div>
+        </div>
+      )}
       {log && events.length > 0 && (
         <details className="sd-log">
           <summary>Every step and transaction</summary>

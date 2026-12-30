@@ -23,6 +23,9 @@
 .sd .sd-btn.go { background: var(--sd-ok); }
 .sd .sd-btn:disabled { cursor: default; opacity: 0.65; }
 .sd .sd-link { font-size: 15px; font-weight: 500; color: var(--sd-ink); text-decoration: underline; text-underline-offset: 3px; }
+.sd button.sd-link { border: 0; padding: 0; background: none; font-family: inherit; cursor: pointer; }
+.sd button.sd-link:disabled { cursor: default; opacity: 0.5; }
+.sd-log .sd-act { margin: 10px 0 12px; }
 .sd-log { margin-top: 16px; border-top: 1px solid var(--sd-line); padding-top: 12px; font-size: 14px; }
 .sd-log summary { cursor: pointer; color: var(--sd-mute); }
 .sd-log h4 { margin: 12px 0 2px; font-size: 14px; font-weight: 600; }

@@ -10,7 +10,7 @@ import { Asset, Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { addr, fmt, getReserve, read } from "./positions";
 import { REQUEST, USDC_CLASSIC, submitArgs, tokenBalance, type BlendRequest } from "./credit";
 import { executeCall, executeClassic, prepareCall, trustlineOp, untilIncluded, type Receipt, type Signer } from "./tx";
-import { decodeOffer, depositsIn, encodeOffer, signOffer, takeOffer, type Offer } from "./seat";
+import { changedOfferRefused, decodeOffer, depositsIn, encodeOffer, readQuote, signOffer, takeOffer, type Offer, type SignedOffer } from "./seat";
 import type { DemoEvent } from "./demo";
 
 const UNIT = 10_000_000n;
@@ -28,6 +28,9 @@ export interface SeatDemo {
   /** The saver asks the pool for the money. Returns why the pool refused and the cash it has. */
   ask(): Promise<{ refused: string; cash: bigint }>;
   leave(): Promise<SeatDemoLeft>;
+  /** After `leave`: a buyer who tries to use the taken offer again, or to change it and keep the saver's signature. Sends
+   *  nothing. Returns the refusal, and throws when the answer was something else. */
+  cheat(how: "again" | "change"): Promise<string>;
   payBack(): Promise<void>;
 }
 
@@ -45,6 +48,7 @@ export function seatDemo(deploy: SeatDemoDeploy, emit: (e: DemoEvent) => void, o
   const submit = async (step: string, kp: Keypair, pool: string, reqs: BlendRequest[]) =>
     record(step, await untilIncluded(() => executeCall(pool, "submit", submitArgs(kp.publicKey(), reqs), kp.publicKey(), signer(kp))));
   const cash = () => tokenBalance(USDC, A);
+  let taken: SignedOffer | null = null;
 
   /** The big borrower takes all the cash Blend lets anyone borrow. */
   let backed = false;
@@ -127,10 +131,23 @@ export function seatDemo(deploy: SeatDemoDeploy, emit: (e: DemoEvent) => void, o
       info(`offer: leave with 200 USDC, for a discount that starts at 0 and reaches 2% in about ${Math.round(200 * 5 / 60)} minutes`);
       const before = await tokenBalance(USDC, seller.publicKey());
       const swap = record("buyer takes the offer", await untilIncluded(() => takeOffer(seat, decodeOffer(seat, link), buyer.publicKey(), SAVED, signer(buyer))));
+      taken = decodeOffer(seat, link);
       const received = (await tokenBalance(USDC, seller.publicKey())) - before, cashAfter = await cash();
       info(`the saver received ${usd(received)}, from the buyer`);
       info(`cash in Pool A: ${usd(cashAfter)}, ${cashAfter === cashBefore ? "the same as before" : "changed by someone else's transaction"}`);
       return { received, cashBefore, cashAfter, swap };
+    },
+
+    async cheat(how) {
+      if (!taken) throw new Error("nobody has taken the offer yet");
+      if (how === "change") {
+        const half: Offer = { ...taken.offer, maxDiscountBps: 5_000, minReceive: 0n, id: 2n };
+        if (await changedOfferRefused(seat, taken, half, buyer.publicKey())) return "the saver's signature is not for this offer";
+        throw new Error("Testnet did not answer. Try again.");
+      }
+      const said = await readQuote(seat, taken.offer).then(() => "", (e) => (e as Error).message);
+      if (/already taken|not open now/.test(said)) return said;
+      throw new Error("Testnet did not answer. Try again.");
     },
 
     // Works from any point, from what the accounts hold on chain: the big borrower repays Pool A, then whoever still has

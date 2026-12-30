@@ -1,8 +1,8 @@
 // SeatSwap (contracts/seat-swap): leave a lending pool or vault that has no cash by handing your savings to a buyer.
 // The seller signs one offer that names no buyer. The signature covers the offer and the exact calls on the seller's
 // savings, so it can be shared as a link: whoever opens it can take the offer as it is, and can change nothing in it.
-import { Address, Operation, authorizeEntry, nativeToScVal, xdr, type Keypair, type SigningCallback } from "@stellar/stellar-sdk";
-import { NET, addr, getReserve, read } from "./positions";
+import { Account, Address, BASE_FEE, Operation, TransactionBuilder, authorizeEntry, nativeToScVal, rpc, xdr, type Keypair, type SigningCallback } from "@stellar/stellar-sdk";
+import { NET, addr, getReserve, read, server } from "./positions";
 import { REQUEST, blendRequests } from "./credit";
 import { executeCall, executeOp, explainError, prepareOp, type Pending, type Receipt, type Signer, type Status } from "./tx";
 
@@ -147,6 +147,18 @@ export async function takeOffer(
   const { entries } = await prepareOp(Operation.invokeHostFunction({ func, auth: [] }), buyer, seat, SEAT_ERRORS);
   const mine = entries.filter((e) => e.credentials.type === "sorobanCredentialsSourceAccount");
   return executeOp(Operation.invokeHostFunction({ func, auth: [s.auth, ...mine] }), buyer, sign, onStatus, onSubmitted, undefined, SEAT_ERRORS, seat);
+}
+
+/** What the network says when a buyer changes an offer and still uses the seller's signature. Only asks, sends nothing.
+ *  True when the signature was refused; null when the network gave some other answer. */
+export async function changedOfferRefused(seat: string, s: SignedOffer, changed: Offer, buyer: string): Promise<true | null> {
+  const args = [offerToScVal(changed), addr(buyer), scValI128(changed.amount)];
+  const mine = new xdr.SorobanAuthorizationEntry({ credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(), rootInvocation: call(seat, "take", args) });
+  const func = xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({ contractAddress: new Address(seat).toScAddress(), functionName: "take", args }));
+  const tx = new TransactionBuilder(new Account(buyer, "0"), { fee: BASE_FEE, networkPassphrase: NET.passphrase })
+    .addOperation(Operation.invokeHostFunction({ func, auth: [s.auth, mine] })).setTimeout(30).build();
+  const sim = await server().simulateTransaction(tx);
+  return rpc.Api.isSimulationError(sim) && /Error\(Auth, /.test(sim.error) ? true : null;
 }
 
 /** The seller takes back an offer they shared. It can then never be taken. */
