@@ -38,7 +38,7 @@ function PayCard({ s, p, canHold, onChanged }: { s: Promised; p: PayView; canHol
   const [now, setNow] = useState(nowSec());
   useEffect(() => { const t = setInterval(() => setNow(nowSec()), 1000); return () => clearInterval(t); }, []);
   // The clock of the network can be a few seconds behind this one, so the button asks for what was open a moment ago.
-  const open = openNow(pay, BigInt(now - 15)), worked = earned(pay, BigInt(now));
+  const open = openNow(pay, BigInt(now - 15)), worked = earned(pay, BigInt(now)), safe = worked < pay.held ? worked : pay.held; // earned means worked and in cash, as in the contract
   const amount = text.trim() === "" ? open : parseUnits(text, 7), bad = amount === null || amount <= 0n || amount > open;
   const late = worked > pay.held, more = pay.held < pay.total;
   const pct = (v: bigint) => Number((v * 1000n) / pay.total) / 10;
@@ -50,13 +50,13 @@ function PayCard({ s, p, canHold, onChanged }: { s: Promised; p: PayView; canHol
   return (
     <section className="card salary">
       <div className="card-head"><h2>My pay</h2><span className="badge ok">From {from}</span></div>
-      <div className="salary-bar" role="img" aria-label={`${pct(worked)}% earned, ${pct(pay.drawn)}% taken`}><i style={{ width: `${pct(worked)}%` }} /><i className="taken" style={{ width: `${pct(pay.drawn)}%` }} /></div>
+      <div className="salary-bar" role="img" aria-label={`${pct(safe)}% earned, ${pct(pay.drawn)}% taken`}><i style={{ width: `${pct(safe)}%` }} /><i className="taken" style={{ width: `${pct(pay.drawn)}%` }} /></div>
       <div className="stats">
-        <Stat label="Earned so far" value={amt(worked, 7)} unit="USDC" sub={`of ${amt(pay.total, 7)}, ${pay.start === pay.end ? "due" : "ends"} ${dateText(pay.end)}`} />
+        <Stat label="Earned so far" value={amt(safe, 7)} unit="USDC" sub={`of ${amt(pay.total, 7)}, ${pay.start === pay.end ? "due" : "ends"} ${dateText(pay.end)}`} />
         <Stat label="Set aside for you" value={amt(pay.held - pay.drawn, 7)} unit="USDC" sub={!more ? "All of the promise" : pay.start === pay.end ? `Due ${dateText(pay.end)}` : `Safe up to ${dateText(p.paidUntil)}`} />
         <Stat label="Ready to take" value={amt(open, 7)} unit="USDC" />
       </div>
-      {late && <div className="alert alert-warn">You have earned more than is set aside. Press “Set more aside” to have it borrowed for you now.</div>}
+      {late && <div className="alert alert-warn">You have worked for {amt(worked - pay.held, 7)} USDC more than is set aside. Press “Set more aside” to have it borrowed for you now.</div>}
       <AmountField label="How much to take" unit="USDC" value={text} onChange={(v) => { setText(v); tx.reset(); }} max={`${amt(open, 7, 4)} USDC`} onMax={() => setText(fmt(open, 7))} disabled={tx.running} hint="Leave it empty to take all of it." />
       <div className="actions">
         <button className="btn btn-primary" disabled={tx.running || bad || !canHold} onClick={take}>{tx.running ? "Working…" : open === 0n ? (pay.drawn === pay.total ? "You took all of it" : "Nothing to take yet") : `Take ${amount !== null && !bad ? `${amt(amount, 7)} USDC` : "it"} with ${walletName(address)}`}</button>
