@@ -9,7 +9,7 @@ A credit account on your crypto, on Stellar: lock XLM, spend USDC, sell nothing.
 - Network: Stellar Testnet. Unaudited.
 - The contract for leaving a pool: SeatSwap, `CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ`
 - Code: `contracts/seat-swap/src/lib.rs`, 271 lines
-- Live, no wallet needed: https://switch-exit.vercel.app/
+- Live, no wallet needed: https://swift-six-peach.vercel.app/
 
 All contracts with their addresses: the table under Contracts in `README.md`.
 

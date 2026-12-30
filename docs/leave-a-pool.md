@@ -1,6 +1,6 @@
 # Leave a pool that has no cash
 
-A part of [SWITCH](../README.md). Try it with no wallet at [switch-exit.vercel.app/try](https://switch-exit.vercel.app/try), or run `npm run demo:seat`.
+A part of [SWITCH](../README.md). Try it with no wallet at [swift-six-peach.vercel.app/try](https://swift-six-peach.vercel.app/try), or run `npm run demo:seat`.
 
 ## What it does
 
@@ -21,7 +21,7 @@ With SWITCH you sign one offer: **take my savings, pay me now, for a small disco
 
 At least **3 accounts in that vault cannot take all their savings out today**. They hold $23.4M, and the vault has $2.2M to pay them. The vault says so itself, through `max_withdraw`. Its [docs](https://docs.upshift.finance/vault-architecture/stellar) say they must wait for the operator to return capital. We do not know who they are or whether they want to leave.
 
-Read it live with `npm run cash`, or on [/leave](https://switch-exit.vercel.app/leave).
+Read it live with `npm run cash`, or on [/leave](https://swift-six-peach.vercel.app/leave).
 
 **Real pools have run dry.** We read these from the ledgers:
 
