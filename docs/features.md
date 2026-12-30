@@ -68,7 +68,7 @@ The same names work in Credit lines, Add a person, Vendors and Private Pay. The 
 ### Give someone a spending limit
 Issue a capped, expiring USDC line to a family member, teammate or bot. They pay with one signature and own no collateral and no USDC. You see every spend and can cancel at any time.
 
-Working abroad? Instead of sending cash home every month, give your family a monthly limit. They spend from it directly, and you stay in control of how much.
+Working abroad? Instead of sending cash home, give your family a limit for the month. They spend from it directly, and you stay in control of how much. A line has one limit and one end date. It does not refill by itself: **Renew for 30 days** starts the used amount from zero again, with your signature.
 
 | <img alt="Issuer view of a credit line" src="../assets/screenshots/07-credit-lines-issuer.jpg" /> | <img alt="Spender view of a credit line" src="../assets/screenshots/09-credit-line-spender.jpg" /> |
 |---|---|
