@@ -1,6 +1,6 @@
 // The hero object: a lavender-metal SWITCH card, rendered with three.js. One coin travels from the hero to the pinned "engrave" section,
 // the brief types itself onto its face as you scroll, it flips to show the terms engraved on the back, then it leaves.
-// On load it drops in from above, tumbling and bouncing. It waits out the sections in between, then opens into its layers as it arrives.
+// On load it drops in from above, tumbling and bouncing. On the way down the page it opens into its layers.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
@@ -91,19 +91,11 @@ export function initScene(root: HTMLElement, canvas: HTMLCanvasElement): Scene |
   const front = face((g, txt: string) => {
     mark(g, 118, 120, 0.62, "#4e4968");
     g.fillStyle = "#4e4968"; g.textAlign = "left"; g.textBaseline = "middle"; g.font = `600 44px ${fam}`; g.fillText("SWITCH", 176, 120);
-    g.font = `500 24px ${monoFam}`; g.textAlign = "right"; g.fillText(txt ? "BLEND V2 · TESTNET" : "CREDIT ACCOUNT · EXAMPLE", W - 72, 120);
+    g.font = `500 24px ${monoFam}`; g.textAlign = "right"; g.fillText("BLEND V2 · TESTNET", W - 72, 120);
     g.fillStyle = "#3a3650"; g.textAlign = "left"; g.textBaseline = "alphabetic";
     if (txt) { g.font = `600 46px ${fam}`; wrap(g, txt, 236, 262, W - 236 - 72, 58); }
-    else {
-      g.font = `600 92px ${fam}`; g.fillText("40 USDC", 236, 296);
-      g.font = `500 34px ${fam}`; g.fillStyle = "#5a5676"; g.fillText("ready to spend", 240, 346);
-      // the logo as a bar: the filled part is used, the empty part is left
-      g.fillStyle = "#f4f2fb"; g.strokeStyle = "#4e4968"; g.lineWidth = 6; rr(g, 72, 400, W - 144, 56, 28); g.fill(); g.stroke();
-      g.fillStyle = "#6a5ce0"; rr(g, 80, 408, 190, 40, 20); g.fill();
-      g.fillStyle = "#3a3650"; g.beginPath(); g.arc(250, 428, 20, 0, Math.PI * 2); g.fill();
-      g.fillStyle = "#5a5676"; g.font = `500 24px ${monoFam}`; g.textAlign = "right"; g.fillText("10 USED · 40 LEFT", W - 72, 346); g.textAlign = "left";
-    }
-    g.font = `500 24px ${monoFam}`; g.fillStyle = "#5a5676"; g.fillText(txt ? "ONE TRANSACTION · ATOMIC MIGRATION" : "1,500 XLM LOCKED · STILL YOURS", 72, H - 92);
+    else { g.font = `600 78px ${fam}`; g.fillText("Pool A → Pool B", 236, 292); }
+    g.font = `500 24px ${monoFam}`; g.fillStyle = "#5a5676"; g.fillText("ONE TRANSACTION · ATOMIC MIGRATION", 72, H - 92);
     g.textAlign = "right"; g.fillText("UNAUDITED", W - 72, H - 92);
   });
   const back = face((g, lines: string[]) => {
@@ -236,7 +228,7 @@ export function initScene(root: HTMLElement, canvas: HTMLCanvasElement): Scene |
   scene.add(shadow);
 
   // ----- engrave: scroll writes the brief word by word, then the coin flips and the terms appear -----
-  const engraveEl = root.querySelector<HTMLElement>("#l-engrave")!;
+  const engraveEl = root.querySelector<HTMLElement>("#l-engrave")!, heroEl = root.querySelector<HTMLElement>(".l-hero")!;
   const q = root.querySelector<HTMLElement>("#l-q")!;
   const chips = [...root.querySelectorAll<HTMLElement>("#l-chips .l-chip")];
   const bar = root.querySelector<HTMLElement>("#l-progBar")!;
@@ -275,8 +267,8 @@ export function initScene(root: HTMLElement, canvas: HTMLCanvasElement): Scene |
     // the drop runs on its own clock that never jumps: a slow frame delays it, it does not skip it
     age += last < 0 ? 0 : Math.min(t - last, 0.05); last = t;
     const T = still ? 99 : Math.max(0, age - 0.25);
-    const from = engraveEl.offsetTop - innerHeight, travel = clamp((scrollY - from) / innerHeight);
-    const between = scrollY > innerHeight && scrollY < from - 80; // other sections are on screen
+    const travel = clamp(scrollY / heroEl.offsetHeight);
+    const between = scrollY > heroEl.offsetHeight && scrollY < engraveEl.offsetTop - innerHeight; // other sections fill the screen
     const leave = clamp((scrollY - (engraveEl.offsetTop + engraveEl.offsetHeight - innerHeight)) / (innerHeight * 0.7));
     updateEngrave(engraveProgress());
     const k = ease(travel), out = ease(leave), wide = innerWidth > 900;
