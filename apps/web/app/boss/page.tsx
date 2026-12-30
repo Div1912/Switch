@@ -10,7 +10,7 @@ export default function Boss() {
     <>
       <header className="wrap topbar">
         <Link href="/" className="brand"><span className="brand-mark" />SWITCH</Link>
-        <div className="row"><span className="badge">Stellar Testnet · no wallet needed</span><ThemeToggle /><Link href="/proof" className="btn btn-ghost btn-sm">Proof</Link></div>
+        <div className="row"><span className="badge" style={{ whiteSpace: "nowrap" }}>Testnet<span className="max-[560px]:hidden"> · no wallet needed</span></span><ThemeToggle /><Link href="/proof" className="btn btn-ghost btn-sm">Proof</Link></div>
       </header>
       <main className="wrap" style={{ display: "grid", gap: 20, padding: "24px 24px 48px" }}>
         <div>

@@ -136,8 +136,8 @@ export default function Overview() {
           <Link href={next.href} className="btn btn-primary btn-sm">{next.cta}</Link>
         </section>
       )}
-      {isNew && <StartCard xlm={balances?.xlm} usdc={balances?.usdc} />}
       <MyPromises />
+      {isNew && <StartCard xlm={balances?.xlm} usdc={balances?.usdc} />}
       <MySalary />
       <CreditAccount />
 

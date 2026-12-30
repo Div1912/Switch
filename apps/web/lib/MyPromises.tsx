@@ -59,7 +59,7 @@ function PayCard({ s, p, canHold, onChanged }: { s: Promised; p: PayView; canHol
       {late && <div className="alert alert-warn">You have worked for {amt(worked - pay.held, 7)} USDC more than is set aside. Press “Set more aside” to have it borrowed for you now.</div>}
       <AmountField label="How much to take" unit="USDC" value={text} onChange={(v) => { setText(v); tx.reset(); }} max={`${amt(open, 7, 4)} USDC`} onMax={() => setText(fmt(open, 7))} disabled={tx.running} hint="Leave it empty to take all of it." />
       <div className="actions">
-        <button className="btn btn-primary" disabled={tx.running || bad || !canHold} onClick={take}>{tx.running ? "Working…" : open === 0n ? (pay.drawn === pay.total ? "You took all of it" : "Nothing to take yet") : `Take ${amount !== null && !bad ? `${amt(amount, 7)} USDC` : "it"} with ${walletName(address)}`}</button>
+        <button className="btn btn-primary" disabled={tx.running || bad || !canHold} onClick={take}>{tx.running ? "Working…" : open === 0n ? (pay.drawn === pay.total ? "You took all of it" : "Nothing to take yet") : `Take ${amount !== null && !bad ? `${amt(amount, 7, amount < 100_000n ? 4 : 2)} USDC` : "it"} with ${walletName(address)}`}</button>
         {more && <button className="btn btn-ghost" disabled={tx.running} onClick={() => tx.run(s.account, "secure", securePayCall(s.account, address, p.id).args, "open", `Had more of my pay from ${from} set aside`, BACKED_ERRORS)}>Set more aside</button>}
       </div>
       <TxPanel tx={tx} done="Confirmed" />
