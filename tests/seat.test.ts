@@ -1,9 +1,9 @@
 // Shared offers for SeatSwap: the link carries exactly what the seller signed, and a changed link is refused.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Keypair, StrKey, inspectAuthEntry } from "@stellar/stellar-sdk";
+import { Address, Keypair, StrKey, inspectAuthEntry, xdr } from "@stellar/stellar-sdk";
 import { steady } from "../sdk/positions";
-import { decodeOffer, encodeOffer, priceAt, sellerInvocation, signOffer, type Door, type Offer } from "../sdk/seat";
+import { authSigner, decodeOffer, encodeOffer, priceAt, sellerInvocation, signOffer, unsignedOffer, type Door, type Offer } from "../sdk/seat";
 
 const c = () => StrKey.encodeContract(Keypair.random().rawPublicKey());
 const seat = c(), kp = Keypair.random();
@@ -21,6 +21,19 @@ test("a shared offer comes back as signed, for every kind of savings", async () 
     assert.equal(info.signatureExpirationLedger, 1101);
     assert.equal(sellerInvocation(seat, o).subInvocations.length, door.kind === "FeeVault" ? 2 : 1);
   }
+});
+
+test("an offer signed by a passkey wallet, in the address bound form, opens from its link too", () => {
+  const wallet = c(), o = { ...offer({ kind: "Blend", place: c(), collateral: false }), seller: wallet };
+  const plain = unsignedOffer(seat, o);
+  const auth = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddressV2(new xdr.SorobanAddressCredentials({ address: new Address(wallet).toScAddress(), nonce: 5n, signatureExpirationLedger: 1101, signature: xdr.ScVal.scvMap([]) })),
+    rootInvocation: plain.rootInvocation,
+  });
+  const back = decodeOffer(seat, encodeOffer({ offer: o, auth }));
+  assert.deepEqual(back.offer, o);
+  assert.equal(authSigner(back.auth), wallet);
+  assert.throws(() => decodeOffer(seat, encodeOffer({ offer: { ...o, seller: c() }, auth })), /broken or was changed/);
 });
 
 test("an offer changed after signing is refused", async () => {

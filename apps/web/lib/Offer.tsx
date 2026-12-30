@@ -107,15 +107,15 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
         {!wallet && deposits?.length === 0 && <p style={{ margin: 0 }}>This wallet has no deposit in Pool A or Pool B yet. Add one in <Link href="/app/save">the app</Link>, or <Link href="/try">see it work with no wallet</Link>.</p>}
         {!!deposits?.length && d && (
           <>
-            <label style={{ display: "grid", gap: 6 }}>Deposit
+            <label className="field"><span className="field-l">Deposit</span><span className="field-in">
               <select value={pick} onChange={(e) => { setPick(Number(e.target.value)); setAmount(""); }}>
                 {deposits.map((x, i) => <option key={`${x.pool}${x.asset}${x.collateral}`} value={i}>{num(x.amount)} {TOKENS[x.asset]} in {POOLS[x.pool]}{x.collateral ? "" : ", not used as collateral"}</option>)}
-              </select>
+              </select></span>
             </label>
-            <label style={{ display: "grid", gap: 6 }}>Amount to leave with
-              <span style={{ display: "flex", gap: 8 }}>
-                <input className="num" style={{ flex: 1 }} inputMode="decimal" placeholder={`up to ${num(d.amount)}`} value={amount} onChange={(e) => setAmount(e.target.value)} />
-                <button className="btn btn-ghost btn-sm" onClick={() => setAmount(fmt(d.amount, 7))}>All</button>
+            <label className="field"><span className="field-l">Amount to leave with</span>
+              <span className="field-in">
+                <input className="num" inputMode="decimal" placeholder={`up to ${num(d.amount)}`} value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <button type="button" className="chip" onClick={() => setAmount(fmt(d.amount, 7))}>All</button><span className="unit">{TOKENS[d.asset]}</span>
               </span>
             </label>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}><span>Most I would give up</span>

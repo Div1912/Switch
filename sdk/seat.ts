@@ -128,8 +128,7 @@ export function decodeOffer(seat: string, text: string): SignedOffer {
     const [o, auth] = JSON.parse(unb64url(text)) as [Record<"amount" | "minReceive" | "id", string> & Omit<Offer, "amount" | "minReceive" | "id">, string];
     const offer: Offer = { ...o, amount: BigInt(o.amount), minReceive: BigInt(o.minReceive), id: BigInt(o.id) };
     const entry = xdr.SorobanAuthorizationEntry.fromXdr(auth, "base64");
-    if (entry.credentials.type !== "sorobanCredentialsAddress") throw new Error();
-    if (Address.fromScAddress(entry.credentials.address.address).toString() !== offer.seller) throw new Error();
+    if (authSigner(entry) !== offer.seller) throw new Error(); // a passkey signs the newer, address bound form
     if (!entry.rootInvocation.equals(sellerInvocation(seat, offer))) throw new Error();
     return { offer, auth: entry };
   } catch { throw new Error("This offer link is broken or was changed."); }
