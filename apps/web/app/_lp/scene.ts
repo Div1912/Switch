@@ -228,7 +228,7 @@ export function initScene(root: HTMLElement, canvas: HTMLCanvasElement): Scene |
   scene.add(shadow);
 
   // ----- engrave: scroll writes the brief word by word, then the coin flips and the terms appear -----
-  const engraveEl = root.querySelector<HTMLElement>("#l-engrave")!, heroEl = root.querySelector<HTMLElement>(".l-hero")!;
+  const engraveEl = root.querySelector<HTMLElement>("#l-engrave")!;
   const q = root.querySelector<HTMLElement>("#l-q")!;
   const chips = [...root.querySelectorAll<HTMLElement>("#l-chips .l-chip")];
   const bar = root.querySelector<HTMLElement>("#l-progBar")!;
@@ -267,8 +267,7 @@ export function initScene(root: HTMLElement, canvas: HTMLCanvasElement): Scene |
     // the drop runs on its own clock that never jumps: a slow frame delays it, it does not skip it
     age += last < 0 ? 0 : Math.min(t - last, 0.05); last = t;
     const T = still ? 99 : Math.max(0, age - 0.25);
-    const travel = clamp(scrollY / heroEl.offsetHeight);
-    const between = scrollY > heroEl.offsetHeight && scrollY < engraveEl.offsetTop - innerHeight; // other sections fill the screen
+    const travel = clamp(scrollY / engraveEl.offsetTop);
     const leave = clamp((scrollY - (engraveEl.offsetTop + engraveEl.offsetHeight - innerHeight)) / (innerHeight * 0.7));
     updateEngrave(engraveProgress());
     const k = ease(travel), out = ease(leave), wide = innerWidth > 900;
@@ -308,7 +307,7 @@ export function initScene(root: HTMLElement, canvas: HTMLCanvasElement): Scene |
 
     const near = 1 - clamp(high / 8); // the shadow gathers as the card comes down
     shadow.position.set(x, y - s * 0.95, -1); (shadow.material as THREE.MeshBasicMaterial).opacity = (1 - out) * (wide ? 0.9 : 0.35) * near; shadow.scale.setScalar((1 - Math.sin(k * Math.PI) * 0.3) * (0.4 + near * 0.6));
-    canvas.style.opacity = leave >= 1 || between ? "0" : "1";
+    canvas.style.opacity = leave >= 1 ? "0" : "1";
     camera.position.x += (mx * 0.6 - camera.position.x) * 0.05; camera.position.y += (-my * 0.4 - camera.position.y) * 0.05; camera.lookAt(thud * 0.22, thud * 0.5, 0);
     renderer.render(scene, camera);
   });
