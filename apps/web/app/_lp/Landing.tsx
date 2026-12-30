@@ -734,7 +734,7 @@ export default function Landing() {
         <div className="l-foot">
           <div><Link className="l-logo" href="/"><Mark />SWITCH</Link><p className="tagl">{CATEGORY}. Stellar Testnet. Unaudited.</p></div>
           <div><h6>Product</h6><Link href="/login">Launch app</Link><Link href="/try">Try it, no wallet</Link><Link href="/offer">Make an offer</Link><a href="#l-how">How it works</a></div>
-          <div><h6>Trust</h6><Link href="/proof">Proof</Link><a href="https://github.com/Div1912/Switch/tree/full-orbit" target="_blank" rel="noreferrer">Source code</a></div>
+          <div><h6>Trust</h6><Link href="/proof">Proof</Link><a href="https://github.com/Div1912/Switch" target="_blank" rel="noreferrer">Source code</a></div>
           <div><h6>Network</h6><a href="https://stellar.expert/explorer/testnet" target="_blank" rel="noreferrer">Stellar Testnet</a><a href="https://varialwallet.com" target="_blank" rel="noreferrer">Varial (Freighter)</a></div>
         </div>
         <div className="l-giant" id="l-giant">SWITCH</div>

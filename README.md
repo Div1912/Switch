@@ -706,7 +706,7 @@ All of them, with the failures sent on purpose: [PROOFS.md](./PROOFS.md) and the
 **On your computer:** Node 22.12 or newer. No keys, no wallet.
 
 ```bash
-git clone -b full-orbit https://github.com/Div1912/Switch.git
+git clone https://github.com/Div1912/Switch.git
 cd Switch
 npm install
 npm run demo:seat          # a saver leaves a pool that cannot pay
