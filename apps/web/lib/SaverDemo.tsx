@@ -49,7 +49,7 @@ export function SaverDemo({ log = false, own = "/offer" }: { log?: boolean; own?
 
   // Keto follows the run, so the bubble never asks for a press that is already done.
   useEffect(() => {
-    const message = { setup: "Asking the pool for your money. Every step is a real Testnet transaction.", refused: "The pool said no. Press Leave anyway.", leaving: "Somebody's deposit is taking your offer.", left: "You left! Somebody's deposit paid you.", failed: "Testnet did not finish this one. You can try again." }[stage as Exclude<Stage, "idle">];
+    const message = { setup: "Asking the pool for your money. Every step is a real Testnet transaction.", refused: "The pool said no. Press Leave anyway.", leaving: "A buyer is taking your offer.", left: "You left! The buyer paid you.", failed: "Testnet did not finish this one. You can try again." }[stage as Exclude<Stage, "idle">];
     if (message) dispatchMascotEvent({ type: "info", message });
   }, [stage]);
 
@@ -134,7 +134,7 @@ export function SaverDemo({ log = false, own = "/offer" }: { log?: boolean; own?
         )}
         {stage === "left" && left && (
           <div className="sd-note ok">
-            <b>You left with {usdc(left.received)} USDC.</b> Somebody else was saving 200 USDC. Their deposit went to you, and your savings are theirs now.{" "}
+            <b>You left with {usdc(left.received)} USDC.</b> A buyer paid that for your 200 USDC of savings, which are now theirs.{" "}
             {left.cashAfter === left.cashBefore ? "The pool paid nothing." : ""}
           </div>
         )}
@@ -142,7 +142,7 @@ export function SaverDemo({ log = false, own = "/offer" }: { log?: boolean; own?
       </div>
       <div className="sd-act">
         {(stage === "idle" || stage === "setup") && <button className="sd-btn" disabled={stage === "setup"} onClick={withdraw}>{stage === "setup" ? "Withdrawing…" : "Withdraw 200 USDC"}</button>}
-        {(stage === "refused" || stage === "leaving") && <button className="sd-btn go" disabled={stage === "leaving"} onClick={leave}>{stage === "leaving" ? "Signing your offer, somebody's deposit takes it…" : "Leave anyway"}</button>}
+        {(stage === "refused" || stage === "leaving") && <button className="sd-btn go" disabled={stage === "leaving"} onClick={leave}>{stage === "leaving" ? "Signing your offer, a buyer takes it…" : "Leave anyway"}</button>}
         {stage === "left" && left && <a className="sd-btn go" href={left.swap.explorer} target="_blank" rel="noreferrer">See the transaction</a>}
         {stage === "left" && own && <Link className="sd-link" href={own}>Do it with your own wallet</Link>}
         {stage === "failed" && <button className="sd-btn" onClick={withdraw}>Try again</button>}

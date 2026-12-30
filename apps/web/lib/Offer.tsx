@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import deploy from "../../cli/testnet.json";
 import { fmt, parseUnits, server } from "../../../sdk/positions";
 import { cancelOffer, decodeOffer, depositsIn, encodeOffer, readQuote, signOffer, takeOffer, unsignedOffer, type Deposit, type Offer, type SeatQuote, type SignedOffer } from "../../../sdk/seat";
-import { postOffer } from "../../../sdk/save";
 import { connect, varialAuthSigner, varialSigner } from "./wallet";
 import { loadSession, signAuthWithPasskey } from "./passkey";
 
@@ -12,12 +11,12 @@ import { loadSession, signAuthWithPasskey } from "./passkey";
 // sign one offer, share the link. TakeOffer: see exactly what an offer gives and take it. Used by /offer, which every
 // shared link opens, and by /app/leave, which already knows the wallet.
 const SEAT = deploy.seatSwap.contract;
-export const POOLS: Record<string, string> = { [deploy.pools.A]: "Pool A", [deploy.pools.B]: "Pool B" };
-export const TOKENS: Record<string, string> = { [deploy.assets.XLM]: "XLM", [deploy.assets.USDC]: "USDC" };
+const POOLS: Record<string, string> = { [deploy.pools.A]: "Pool A", [deploy.pools.B]: "Pool B" };
+const TOKENS: Record<string, string> = { [deploy.assets.XLM]: "XLM", [deploy.assets.USDC]: "USDC" };
 const DISCOUNTS = [100, 200, 500], LENGTHS: [string, number][] = [["1 hour", 720], ["1 day", 17_280], ["1 week", 120_960]];
-export const num = (v: bigint) => Number(fmt(v, 7)).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const num = (v: bigint) => Number(fmt(v, 7)).toLocaleString("en-US", { maximumFractionDigits: 2 });
 const less = (q: SeatQuote) => (Number(((q.value - q.price) * 10_000n) / q.value) / 100).toFixed(2);
-export const say = (e: unknown) => ((e as Error)?.message ?? String(e)).replace("simulation failed: ", "").split("\n")[0].slice(0, 200);
+const say = (e: unknown) => ((e as Error)?.message ?? String(e)).replace("simulation failed: ", "").split("\n")[0].slice(0, 200);
 /** Only offers on the pools and tokens this app knows are shown. An offer on an unknown contract could be a trap. */
 const known = (o: Offer) => o.door.kind === "Blend" && !!POOLS[o.door.place] && !!TOKENS[o.asset];
 
@@ -32,7 +31,6 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [link, setLink] = useState("");
-  const [shown, setShown] = useState<"" | "busy" | "done">("");
   const [copied, setCopied] = useState(false);
 
   const start = useCallback(async () => {
@@ -53,7 +51,7 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
 
   const sign = async () => {
     if (!d || !units) return;
-    setErr(""); setBusy(true); setLink(""); setCopied(false); setShown("");
+    setErr(""); setBusy(true); setLink(""); setCopied(false);
     try {
       const { sequence } = await server().getLatestLedger();
       const offer: Offer = {
@@ -67,16 +65,6 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
       setLink(`${window.location.origin}/offer#${encodeOffer(signed)}`);
     } catch (e) { setErr(say(e)); }
     setBusy(false);
-  };
-
-  /** Puts the offer on the public list, so that people who save find it by themselves (/save). */
-  const show = async () => {
-    setErr(""); setShown("busy");
-    try {
-      const r = await postOffer(deploy, decodeOffer(SEAT, link.split("#")[1]), me, varialSigner);
-      if (r.status !== "confirmed") throw new Error(r.error ?? "It did not go through. Nothing changed.");
-      setShown("done");
-    } catch (e) { setErr(say(e)); setShown(""); }
   };
 
   return (
@@ -137,10 +125,9 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
         {err && <p style={{ margin: 0 }}>{err}</p>}
         {link && (
           <div style={{ display: "grid", gap: 8 }}>
-            <p style={{ margin: 0 }}><b>Your offer is ready.</b> {shown === "done" ? <>It is on the public list now. Anyone who <Link href="/save">saves</Link> can take it, as you signed it.</> : "Nobody can change it. Show it to everyone who saves, or send the link to somebody."}</p>
+            <p style={{ margin: 0 }}><b>Your offer is ready.</b> Anyone with this link can take it as you signed it, and nobody can change it.</p>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-              {me.startsWith("G") && shown !== "done" && <button className="btn btn-primary btn-sm" disabled={!!shown} onClick={show}>{shown ? "Waiting for your wallet…" : "Show it to savers"}</button>}
-              <button className="btn btn-ghost btn-sm" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true)).catch(() => {})}>{copied ? "Copied" : "Copy link"}</button>
+              <button className="btn btn-primary btn-sm" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true)).catch(() => {})}>{copied ? "Copied" : "Copy link"}</button>
               <a className="btn btn-ghost btn-sm" href={link} {...(wallet ? { target: "_blank", rel: "noreferrer" } : {})}>See what a buyer sees</a>
             </div>
           </div>

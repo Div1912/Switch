@@ -18,10 +18,9 @@ import { initials } from "../../lib/profile-shape";
 
 keepCardLink(); // a shared card link must be read before the login guard can redirect
 
-// Saving and leaving come first. Pay, credit lines, private cards, business and Fund & Swap still work: they are tiles on the Overview.
+// Leaving comes first. Pay, credit lines, private cards, business and Fund & Swap still work: they are tiles on the Overview.
 const NAV = [
   { href: "/app", label: "Overview", icon: "home" },
-  { href: "/app/save", label: "Save", icon: "buy" },
   { href: "/app/leave", label: "Leave a pool", icon: "logout" },
   { href: "/app/borrow", label: "Borrow", icon: "borrow" },
   { href: "/app/repay", label: "Repay", icon: "repay" },
