@@ -111,3 +111,15 @@ fn cash_shown_is_what_was_not_taken_yet() {
     let v = s.account.pay(&id);
     assert_eq!((v.cash, v.available, s.usdc(&s.account.address)), (70 * U, 70 * U, 70 * U));
 }
+
+#[test]
+fn locked_xlm_counts_with_what_it_has_earned() {
+    let s = setup(10_000, 1_000);
+    s.mint(&s.usdc, &s.shop, 2_000 * U);
+    s.pool.submit(&s.shop, &s.shop, &s.shop, &request(&s.env, &s.usdc, 2_000 * U, 2));
+    s.pool.submit(&s.shop, &s.shop, &s.shop, &request(&s.env, &s.xlm, 500 * U, 4));
+    assert_eq!(s.account.account().collateral, 1_000 * U);
+    s.at(NOW + 12 * MONTH, U);
+    let locked = s.account.account().collateral;
+    assert!(locked > 1_001 * U, "{locked}");
+}
