@@ -42,7 +42,7 @@ for (const [p, who] of [[a, "desktop"], [b, "phone"]]) await step(p, `new wallet
   await shot(p, `01-new-${who}`);
   const order = await p.page.evaluate(() => { const y = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1; return [y(".start"), y(".leave-card")]; });
   if (!(order[0] < order[1])) throw new Error(`start card is not first: ${order}`);
-  if (await p.page.getByText("Fund and swap").count()) throw new Error("a passkey wallet still sees Fund and swap");
+  if (await p.page.getByText("Add money").count()) throw new Error("a passkey wallet still sees Fund and swap");
   await p.page.getByRole("button", { name: "Get test XLM" }).click();
   await p.page.getByRole("button", { name: "Get test XLM" }).waitFor({ state: "detached" });
 });
@@ -58,12 +58,12 @@ await step(b, "overview with a loan, phone", async () => { await go(b, "/app"); 
 
 const part = (p, t) => p.page.locator(".part", { hasText: t });
 await step(a, "credit account: set up family lines, add XLM", async () => {
-  await go(a, "/app"); await part(a, "Family and team lines").getByRole("button", { name: "Set up" }).click();
+  await go(a, "/app"); await part(a, "Family limits").getByRole("button", { name: "Set up" }).click();
   await shot(a, "04-setup");
-  await part(a, "Family and team lines").getByRole("button", { name: "Create the vault" }).click();
+  await part(a, "Family limits").getByRole("button", { name: "Create the vault" }).click();
   await field(a, "Add XLM").waitFor({ timeout: 120_000 }); await field(a, "Add XLM").fill("500");
   await a.page.getByRole("button", { name: /Add with passkey/ }).click();
-  await part(a, "Family and team lines").getByText("500 XLM", { exact: true }).waitFor({ timeout: 120_000 });
+  await part(a, "Family limits").getByText("500 XLM", { exact: true }).waitFor({ timeout: 120_000 });
   await shot(a, "05-family-ready");
 });
 await step(a, "credit account: set up salaries, add XLM", async () => {
@@ -74,9 +74,9 @@ await step(a, "credit account: set up salaries, add XLM", async () => {
   await part(a, "Salaries").getByText("800 XLM", { exact: true }).waitFor({ timeout: 120_000 });
 });
 await step(a, "credit line for Bina, renew it", async () => {
-  await go(a, "/app/cards"); await a.page.getByRole("button", { name: "+ New credit line" }).click();
+  await go(a, "/app/cards"); await a.page.getByRole("button", { name: "+ New limit" }).click();
   await field(a, "Who can spend").fill(`${b.name}@switch`); await field(a, "Spending limit").fill("20");
-  await a.page.getByRole("button", { name: /Create line with/ }).click();
+  await a.page.getByRole("button", { name: /Give limit with/ }).click();
   await a.page.getByRole("button", { name: "Renew for 30 days" }).click({ timeout: 120_000 });
   await a.page.getByText("in 30 days").waitFor({ timeout: 120_000 });
   await shot(a, "06-line-renewed");
@@ -90,7 +90,7 @@ await step(a, "salary for Bina from Business", async () => {
   await a.page.getByText(/Confirmed ·|stream is on chain/).first().waitFor({ timeout: 120_000 });
   await shot(a, "08-person-added");
 });
-await step(a, "overview with every part", async () => { await go(a, "/app"); await part(a, "Salaries").getByText("800 XLM").waitFor(); await a.page.waitForTimeout(5000); await shot(a, "09-account"); await part(a, "Family").getByRole("button", { name: "Manage" }).click(); await shot(a, "10-account-open"); });
+await step(a, "overview with every part", async () => { await go(a, "/app"); await part(a, "Salaries").getByText("800 XLM").waitFor(); await a.page.waitForTimeout(5000); await shot(a, "09-account"); await part(a, "Family limits").getByRole("button", { name: "Manage" }).click(); await shot(a, "10-account-open"); });
 await step(a, "dark", async () => { await a.page.evaluate(() => document.documentElement.classList.add("dark")); await shot(a, "11-account-dark"); });
 await step(b, "phone overview", async () => { await go(b, "/app"); await b.page.locator(".pos").first().waitFor(); await b.page.waitForTimeout(6000); await shot(b, "12-account-phone"); });
 
