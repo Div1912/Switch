@@ -1,6 +1,6 @@
 # Leave a pool that has no cash
 
-The newest part of [SWITCH](../README.md), added on Dec 26, 2026. Try it with no wallet at [switch-exit.vercel.app/try](https://switch-exit.vercel.app/try), or run `npm run demo:seat`.
+A part of [SWITCH](../README.md). Try it with no wallet at [switch-exit.vercel.app/try](https://switch-exit.vercel.app/try), or run `npm run demo:seat`.
 
 ## What it does
 
