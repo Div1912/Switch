@@ -1,6 +1,6 @@
 # SWITCH: Testnet proofs
 
-Every row is a real Stellar Testnet transaction; open any hash on Stellar Expert. Failures were sent on purpose, so each guard has a real failed transaction you can inspect. The short list is in the [README](./README.md#proof-on-testnet).
+Every row is a real Stellar Testnet transaction; open any hash on Stellar Expert. Failures were sent on purpose, so each guard has a real failed transaction you can inspect. The short list is in the [README](./README.md#proof).
 
 ## Leaving a pool that has no cash (SeatSwap)
 
