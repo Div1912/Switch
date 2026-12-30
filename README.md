@@ -120,7 +120,7 @@ Each payment is a zero knowledge proof. The merchant and the amount are public. 
 
 #### 8. Move a loan in one signature
 
-SWITCH compares two pools and moves your debt and collateral together. The new pool lends the repayment as a flash loan, so you need no cash up front. If one check fails, nothing moves.
+SWITCH compares two pools and moves your debt and collateral together, and back again when that suits you. The new pool lends the repayment as a flash loan, so you need no cash up front. If one check fails, nothing moves.
 
 <img alt="Compare pools and move a loan" src="./assets/screenshots/06-switch-compare.jpg" />
 
@@ -395,6 +395,8 @@ Twelve Soroban contracts on Stellar Testnet. The tests run on the real Blend V2 
 | StreamingCreditVault (demo vault) | [`CAKXTF3PEVCCHAGBKRYBH2BPGL7GYTMWN5IS2CAIC3BUAMBLWALXGZ6X`](https://stellar.expert/explorer/testnet/contract/CAKXTF3PEVCCHAGBKRYBH2BPGL7GYTMWN5IS2CAIC3BUAMBLWALXGZ6X) |
 | SwitchNames | [`CALAIPPGZN6NIYVVUI564IEU56J2BDVMSHN3KGCGNQ6OOS2LENS5PYDQ`](https://stellar.expert/explorer/testnet/contract/CALAIPPGZN6NIYVVUI564IEU56J2BDVMSHN3KGCGNQ6OOS2LENS5PYDQ) |
 | ReflectorAdapter | [`CAX2QB43UZDQVNDLDGK4J2JR6X4FVNS4DZQOI5A2E5RK53DP3OLXQE4C`](https://stellar.expert/explorer/testnet/contract/CAX2QB43UZDQVNDLDGK4J2JR6X4FVNS4DZQOI5A2E5RK53DP3OLXQE4C) |
+| SwitchRouter, Pool B back to Pool A (same code) | [`CDLYZ5O5WZHJS237STKAWVYMZMMFHF345IGHO4KV25XLHCUSJVAR3W56`](https://stellar.expert/explorer/testnet/contract/CDLYZ5O5WZHJS237STKAWVYMZMMFHF345IGHO4KV25XLHCUSJVAR3W56) |
+| FlashReceiver for it (same code) | [`CAYIUKFJOUL344G645DOKWAQ3FD27UQBWUZKY26SDU6MKNQWZOMB36ZU`](https://stellar.expert/explorer/testnet/contract/CAYIUKFJOUL344G645DOKWAQ3FD27UQBWUZKY26SDU6MKNQWZOMB36ZU) |
 | MockOracle | [`CCKOV2W2MK7LTUHZXTIYKLN2V22C7V45YQ5HHBRJLGFAHHXVSRMUNEWC`](https://stellar.expert/explorer/testnet/contract/CCKOV2W2MK7LTUHZXTIYKLN2V22C7V45YQ5HHBRJLGFAHHXVSRMUNEWC) |
 
 **Pools and tokens they use**
@@ -659,6 +661,7 @@ Circle's CCTP V2 contracts, used by the bridge: [TokenMessengerMinter](https://s
 |---|---|
 | A saver left a pool that could not pay, with 199.98 of 200 USDC | [`22d614a0…1210`](https://stellar.expert/explorer/testnet/tx/22d614a0d403aac93d60c9e8261fdc73c371cdf686b638a9d02f32366fad1210) |
 | A loan moved from Pool A to Pool B, signed in the browser | [`bded7be0…35a9`](https://stellar.expert/explorer/testnet/tx/bded7be07ff5140a27ff6420bf5afca1e509e5108b8dfbada867f0946d9135a9) |
+| A loan moved back from Pool B to Pool A | [`fdedb360…cdef`](https://stellar.expert/explorer/testnet/tx/fdedb3604a896289738bb1fe26b1e07755e8a55f4590dd99282134d11ab7cdef) |
 | A move was rejected on chain: health below the user's limit | [`e095bd5a…3e4a`](https://stellar.expert/explorer/testnet/tx/e095bd5a54d4e6a255ebae6e2ce6d47178fb3c1c02b7364a0059a89557a43e4a) |
 | 7 USDC paid from cash and credit together | [`585d7d58…5859`](https://stellar.expert/explorer/testnet/tx/585d7d583895e6691f942b8de69df095e6b42516edff7593964335e3caf05859) |
 | Someone with no collateral paid from a shared line | [`a2063add…8560`](https://stellar.expert/explorer/testnet/tx/a2063adddc634cad64b3a6dfce499bdd509bf9869aa7be82b0aa9ead74638560) |
@@ -821,7 +824,7 @@ Switch/
 
 - **Testnet and unaudited.** Real money needs an independent audit first. Only the Mainnet pages read real pools, and they send nothing.
 - **Leaving a pool needs a buyer.** SWITCH cannot promise one. The buyer takes over the wait and the risk.
-- **Loan moves** cover one debt and one collateral, from Pool A to Pool B only. No partial moves. Only your own loan can move, not the loan behind a limit, a card or a salary.
+- **Loan moves** cover one debt and one collateral, between Pool A and Pool B, both ways. No partial moves. Automatic moves go from Pool A to Pool B only. Only your own loan can move, not the loan behind a limit, a card or a salary.
 - **Swaps** use the offers on Stellar's Testnet exchange. They are few and partly ours, so the rate is far from the real price. The app shows the real rate and says so.
 - **Bridging** was run live from Stellar to Base. The other way needs test ETH and has not been run live.
 - **Prices:** PriceGuard checks loan moves only. The Testnet pools read Reflector alone, and the credit, card and salary contracts compare it with the same feed, so their price check is weak on Testnet.
