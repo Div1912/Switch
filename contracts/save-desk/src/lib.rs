@@ -1,7 +1,7 @@
 #![no_std]
 //! SaveDesk: an ordinary deposit that pays the savers who want to leave.
 //!
-//! `post` puts a signed SeatSwap offer where everyone can read it: in the contract's events. No server keeps the list.
+//! `post` puts a signed SeatSwap offer where everyone can read it, and `posts` reads them back. No server keeps the list.
 //! `save` is a deposit. It takes the offers it is given first, each for less than it is worth, and puts the rest into
 //! the pool or vault. The buyer ends up with exactly `amount` saved and never pays more than that.
 //!
@@ -95,16 +95,10 @@ pub enum Error {
     WrongPlace = 22,
     /// The offers add up to more than the buyer wants to save.
     TooMuch = 23,
-    /// The text of an offer is empty or too long.
+    /// The text of an offer is empty or too long, or it ends in the past or too late.
     BadPost = 24,
 }
 
-#[contractevent]
-pub struct Posted {
-    #[topic]
-    pub place: Address,
-    pub offer: Bytes,
-}
 #[contractevent]
 pub struct Deposit {
     #[topic]
@@ -117,10 +111,14 @@ pub struct Deposit {
 }
 
 const MAX_POST: u32 = 4_096;
+const PAGE: u32 = 20;
 
 #[contracttype]
 enum Key {
     Seat,
+    /// How many offers were ever posted for a pool or vault.
+    Count(Address),
+    Post(Address, u32),
 }
 
 #[contract]
@@ -132,12 +130,34 @@ impl SaveDesk {
         env.storage().instance().set(&Key::Seat, &seat);
     }
 
-    /// Show a signed offer to everyone. `offer` is the text of its share link.
-    pub fn post(env: Env, place: Address, offer: Bytes) {
-        if offer.is_empty() || offer.len() > MAX_POST {
+    /// Show a signed offer to everyone until ledger `until`. `offer` is the text of its share link. Whoever posts pays
+    /// for the space.
+    pub fn post(env: Env, place: Address, offer: Bytes, until: u32) {
+        let left = until.saturating_sub(env.ledger().sequence());
+        if offer.is_empty() || offer.len() > MAX_POST || left == 0 || left >= env.storage().max_ttl() {
             panic_with_error!(&env, Error::BadPost)
         }
-        Posted { place, offer }.publish(&env);
+        let (count, store) = (Key::Count(place.clone()), env.storage().temporary());
+        let n: u32 = env.storage().persistent().get(&count).unwrap_or(0);
+        let key = Key::Post(place, n);
+        store.set(&key, &offer);
+        store.extend_ttl(&key, left, left);
+        env.storage().persistent().set(&count, &(n + 1));
+        env.storage().persistent().extend_ttl(&count, left, left);
+    }
+
+    /// One page of the posted offers, newest first, and where the next page starts. Start with `before` at the largest
+    /// number. The page can be empty when its offers have ended.
+    pub fn posts(env: Env, place: Address, before: u32) -> (Vec<Bytes>, u32) {
+        let end = env.storage().persistent().get(&Key::Count(place.clone())).unwrap_or(0u32).min(before);
+        let start = end.saturating_sub(PAGE);
+        let mut page = Vec::new(&env);
+        for n in (start..end).rev() {
+            if let Some(offer) = env.storage().temporary().get(&Key::Post(place.clone(), n)) {
+                page.push_back(offer);
+            }
+        }
+        (page, start)
     }
 
     /// Save `amount`: take the offers first, then deposit what is left.

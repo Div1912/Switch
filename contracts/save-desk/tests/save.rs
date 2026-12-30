@@ -2,7 +2,7 @@
 use common::{req, setup, S, U};
 use save_desk::{Door, Error, Offer, Place, SaveDesk, SaveDeskClient, Saved};
 use soroban_sdk::{
-    testutils::{Events, Ledger, MockAuth, MockAuthInvoke},
+    testutils::{Ledger, MockAuth, MockAuthInvoke},
     vec, Address, Bytes, IntoVal, Val, Vec,
 };
 
@@ -157,13 +157,22 @@ fn the_buyer_signs_once_before_the_price_is_known() {
 }
 
 #[test]
-fn an_offer_is_posted_in_an_event_and_a_huge_one_is_not() {
+fn posted_offers_can_be_read_until_they_end() {
     let t = desk();
     let e = &t.s.env;
-    let at = &t.s.pool.address;
-    t.desk.post(at, &Bytes::from_slice(e, b"offer text"));
-    assert_eq!(e.events().all().events().len(), 1);
-    for bad in [Bytes::new(e), Bytes::from_slice(e, &[1; 4_097])] {
-        assert_eq!(t.desk.try_post(at, &bad), Err(Ok(Error::BadPost.into())));
+    let (at, other) = (&t.s.pool.address, &t.s.accounts.address);
+    let text = |n: u32| Bytes::from_slice(e, &n.to_be_bytes());
+    for n in 0..23 {
+        t.desk.post(at, &text(n), &if n == 21 { 1060 } else { 1100 });
+    }
+    let (page, next) = t.desk.posts(at, &u32::MAX);
+    assert_eq!((page.len(), page.first(), next), (20, Some(text(22)), 3), "newest first");
+    let (page, next) = t.desk.posts(at, &next);
+    assert_eq!((page.len(), page.last(), next), (3, Some(text(0)), 0));
+    assert_eq!(t.desk.posts(other, &u32::MAX), (vec![e], 0));
+    e.ledger().set_sequence_number(1070); // an entry lives for at least 16 ledgers
+    assert_eq!(t.desk.posts(at, &u32::MAX).0.len(), 19, "the offer that ended is gone");
+    for (bad, until) in [(Bytes::new(e), 1100), (Bytes::from_slice(e, &[1; 4_097]), 1100), (text(1), 1070), (text(1), u32::MAX)] {
+        assert_eq!(t.desk.try_post(at, &bad, &until), Err(Ok(Error::BadPost.into())));
     }
 }
