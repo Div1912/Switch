@@ -4,13 +4,13 @@
 
 # SWITCH
 
-### Borrow once, then do everything with that credit: move it, pay with it, share it, run a business on it.
+### A credit account on your crypto.
 
-One app on Stellar for your money in Blend pools. And when a pool has no cash to pay you, you can still leave.
+Lock XLM, spend USDC, sell nothing. And if your lending pool cannot pay you back, leave through someone who wants your place.
 
 [**Open the app**](https://switch-exit.vercel.app/) · [**Try it, no wallet**](https://switch-exit.vercel.app/try) · [**Demo video**](https://youtu.be/juvtsiMYCWI)
 
-[Features](#what-you-can-do) · [How it works](#how-it-works) · [Stellar tools](#stellar-tools-used) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Project layout](#project-layout) · [Limits](#limits)
+[Your account](#your-account) · [Family and business](#family-and-business) · [Move or leave](#move-or-leave) · [How it works](#how-it-works) · [Stellar tools](#stellar-tools-used) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Project layout](#project-layout) · [Limits](#limits)
 
 [![CI](https://github.com/Div1912/Switch/actions/workflows/ci.yml/badge.svg)](https://github.com/Div1912/Switch/actions) ![Network](https://img.shields.io/badge/Stellar-Testnet-orange) ![Status](https://img.shields.io/badge/status-unaudited-red) ![Contract tests](https://img.shields.io/badge/contract_tests-80-brightgreen) ![Unit tests](https://img.shields.io/badge/unit_tests-64-brightgreen)
 
@@ -20,95 +20,50 @@ Built for **Stellar Hacks: Full Orbit**. Testnet only, do not use real funds.
 
 ## The problem
 
-A Blend loan or deposit sits in one pool. Doing anything with it takes spare cash, several transactions, or waiting.
+You need dollars, but you do not want to sell your XLM. You can borrow against it, but then your XLM and your loan sit in one lending pool. If that pool gets expensive or runs out of cash, you are stuck.
 
-| If you are | Today you have to |
-|---|---|
-| Saving in a pool that ran out of cash | Wait until borrowers pay back |
-| Paying more interest than another pool charges | Find cash for the whole debt, then repay, withdraw, deposit and borrow again |
-| Holding XLM but paying in USDC | Sell your XLM, or borrow first and send later |
-| Owing USDC but holding XLM, or USDC on another chain | Find an exchange or a bridge, then come back to repay |
-| Letting family, a team or a bot spend | Send money up front, or share a key with no limit and no way to take it back |
-| A company that wants cards | Show every limit and balance on chain |
-| Running payroll | Type each wallet and amount, one by one |
-| New to crypto | Install an extension, keep a seed phrase and copy 56 character addresses |
+SWITCH is for people who hold XLM and pay in dollars. It has three parts:
 
-**Pools can also be attacked.** In February 2026 a false price drained more than $10 million from one Blend V2 pool ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)). SWITCH cannot undo such a loss. It warns you, and lets you move while a safe way out still exists.
+1. **[Your account](#your-account).** Lock XLM, borrow USDC, and pay a name, an address or a bank QR. Repay in USDC or XLM. Bring money in, save it, and sign in with your face.
+2. **[Family and business](#family-and-business).** Give others credit that you back: a limit for family, a private card for a teammate or an AI agent, or a salary people take as they earn it.
+3. **[Move or leave](#move-or-leave).** Move the whole loan to another pool in one signature. [**New:**](#9-leave-a-pool-that-has-no-cash) when the pool has no cash, sell your place in it. The buyer pays a little under full value, and you get your money now.
+
+<img width="400" alt="Example credit account: 40 USDC ready to spend, 1,500 XLM locked, and the three parts" src="./apps/web/public/account-card.svg" />
+
+**Know before you start**
+
+- You pay the pool's interest. If XLM falls a lot, the pool can sell part of what you locked. SWITCH leaves room for a 20% drop and always shows how safe you are.
+- Limits, cards and salaries each keep their own locked XLM, so trouble in one does not touch the others. The Overview shows them all together.
+- Leaving a pool without cash needs a buyer. While you still owe, only what your loan does not need can come out.
+- Testnet only. The bank side of a QR payment is simulated.
 
 ## What you can do
 
-### 1. Leave a pool that has no cash
+### Your account
 
-Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. Try it on the [first page](https://switch-exit.vercel.app/#l-leave), no wallet needed.
-
-**Lost the link?** My offers lists what you signed, where each offer stands, and lets you cancel it.
-
-<img alt="The pool refuses 200 USDC, then the saver leaves with 199.98 USDC" src="./assets/screenshots/22-leave-demo.png" />
-
-Who needs it, what a buyer gains and how it compares with other projects: [Leave a pool](./docs/leave-a-pool.md).
-
-### 2. Move a loan in one signature
-
-SWITCH compares two pools and moves your debt and collateral together. The new pool lends the repayment as a flash loan, so you need no cash up front. If one check fails, nothing moves.
-
-<img alt="Compare pools and move a loan" src="./assets/screenshots/06-switch-compare.jpg" />
-
-**It can also move by itself.** With a passkey wallet you set a rule once. A keeper or an AI agent can then move the loan, but only when the MoveGuard contract agrees that your rule holds.
-
-### 3. Borrow, pay and repay without selling your XLM
+#### 1. Borrow, pay and repay without selling your XLM
 
 Lock XLM and borrow USDC, with room for a 20% price drop. A payment uses your own cash first and borrows only what is missing, in the same transaction.
 
-- **Credit account:** the Overview adds up your loans, family lines, cards and salaries: locked, owed and safe to use. Each part keeps its own XLM and its own loan. A missing part is set up right there.
-- **Save** puts USDC in a pool and takes it out again. If the pool is short of cash, it points you to the way out above.
+- **Credit account:** the Overview adds up your loans, limits, cards and salaries: locked, owed and safe to use. A missing part is set up right there.
+- **Save** puts USDC in a pool and takes it out again. If the pool is short of cash, it points you to [Leave a pool](#9-leave-a-pool-that-has-no-cash).
 - **Repay** shows how much brings you back to the health you want.
 - **A risk monitor** watches both pools while the app is open.
 
 | <img alt="Overview" src="./assets/screenshots/02-overview.jpg" /> | <img alt="Repay" src="./assets/screenshots/04-repay.jpg" /> |
 |---|---|
 
-### 4. Pay a name, an address or a bank QR
+#### 2. Pay a name, an address or a bank QR
 
 Type `name@switch` or part of a name, paste an address, scan a QR, or cash out to INR.
 
 - **Pay from** your wallet and credit, a shared card, a private card or your salary.
-- **The same names** work for credit lines, salaries, vendors and private payments. The full address is always shown before you sign.
+- **The same names** work for limits, salaries, vendors and private payments. The full address is always shown before you sign.
 - The blockchain part is real. **The bank part is simulated** on Testnet.
 
 <img alt="Pay" src="./assets/screenshots/05-pay.jpg" />
 
-### 5. Give someone a spending limit
-
-A capped USDC line that ends on a date, for family, a teammate or a bot. They pay with one signature and lock nothing.
-
-- **You stay in control:** you see every spend and can cancel any time.
-- **Working abroad?** Give your family a limit for the month instead of sending cash home. It ends by itself, and one signature renews it for 30 more days.
-
-| <img alt="The lines you gave" src="./assets/screenshots/07-credit-lines-issuer.jpg" /> | <img alt="What the spender sees" src="./assets/screenshots/09-credit-line-spender.jpg" /> |
-|---|---|
-
-### 6. Private cards, for your team or an AI agent
-
-Each payment is a zero knowledge proof. The merchant and the amount are public. The card, its limit and its balance stay hidden.
-
-- **Anyone can open a card vault** in the app, lock XLM and issue cards. The holder needs no XLM.
-- **AI agents** hold one card through the MCP server and buy data over x402, after a policy check.
-- **Accounting:** each payment can carry an encrypted invoice note. Share a read only auditor link, or export CSV and PDF.
-
-<img alt="Private cards" src="./assets/screenshots/13-private-cards.jpg" />
-
-### 7. Run a business
-
-- **Payroll from a file:** upload CSV or Excel and pay up to 100 `G…` wallets in one signature.
-- **Salary streams:** pay that builds up ledger by ledger from company credit. Nothing is borrowed until the employee draws. You can freeze or revoke a stream.
-- **My salary:** the employee sees what is earned and taken on their Overview, and takes it with one tap.
-- **Vendors and invoices:** pay approved vendors only, after a rule check.
-- **One statement:** payments, borrowing, interest, repayments and proof on chain, as PDF, QuickBooks CSV, Tally CSV or an auditor link.
-
-| <img alt="Business" src="./assets/screenshots/14-business.jpg" /> | <img alt="Payroll from a file" src="./assets/screenshots/15-payroll.jpg" /> |
-|---|---|
-
-### 8. Swap, buy or bridge
+#### 3. Swap, buy or bridge
 
 One screen, on real Testnet services. Each step ends in a transaction you can open.
 
@@ -124,13 +79,83 @@ One screen, on real Testnet services. Each step ends in a transaction you can op
 
 <img alt="Buy through a Stellar anchor" src="./assets/screenshots/19-fund-buy.jpg" />
 
-### 9. Start without a wallet
+#### 4. Start without a wallet
 
 Sign in with Face ID, a fingerprint or Windows Hello. No seed phrase, the app pays the network fee, and you get a `name@switch` ID. [Varial](https://varialwallet.com) (formerly Freighter) works too.
+
+### Family and business
+
+#### 5. Give someone a spending limit
+
+A capped USDC line that ends on a date, for family, a teammate or a bot. They pay with one signature and lock nothing.
+
+- **You stay in control:** you see every spend and can cancel any time.
+- **Working abroad?** Give your family a limit for the month instead of sending cash home. It ends by itself, and one signature renews it for 30 more days.
+
+| <img alt="The lines you gave" src="./assets/screenshots/07-credit-lines-issuer.jpg" /> | <img alt="What the spender sees" src="./assets/screenshots/09-credit-line-spender.jpg" /> |
+|---|---|
+
+#### 6. Private cards, for your team or an AI agent
+
+Each payment is a zero knowledge proof. The merchant and the amount are public. The card, its limit and its balance stay hidden.
+
+- **Anyone can open a card vault** in the app, lock XLM and issue cards. The holder needs no XLM.
+- **AI agents** hold one card through the MCP server and buy data over x402, after a policy check.
+- **Accounting:** each payment can carry an encrypted invoice note. Share a read only auditor link, or export CSV and PDF.
+
+<img alt="Private cards" src="./assets/screenshots/13-private-cards.jpg" />
+
+#### 7. Run a business
+
+- **Payroll from a file:** upload CSV or Excel and pay up to 100 `G…` wallets in one signature.
+- **Salary streams:** pay that builds up ledger by ledger from company credit. Nothing is borrowed until the employee draws. You can freeze or revoke a stream.
+- **My salary:** the employee sees what is earned and taken on their Overview, and takes it with one tap.
+- **Vendors and invoices:** pay approved vendors only, after a rule check.
+- **One statement:** payments, borrowing, interest, repayments and proof on chain, as PDF, QuickBooks CSV, Tally CSV or an auditor link.
+
+| <img alt="Business" src="./assets/screenshots/14-business.jpg" /> | <img alt="Payroll from a file" src="./assets/screenshots/15-payroll.jpg" /> |
+|---|---|
+
+### Move or leave
+
+#### 8. Move a loan in one signature
+
+SWITCH compares two pools and moves your debt and collateral together. The new pool lends the repayment as a flash loan, so you need no cash up front. If one check fails, nothing moves.
+
+<img alt="Compare pools and move a loan" src="./assets/screenshots/06-switch-compare.jpg" />
+
+**It can also move by itself.** With a passkey wallet you set a rule once. A keeper or an AI agent can then move the loan, but only when the MoveGuard contract agrees that your rule holds.
+
+#### 9. Leave a pool that has no cash
+
+**New.** Sign one offer: take my savings, pay me now, for a small discount. A buyer takes it. Their money reaches you, your savings become theirs, and the pool pays nothing. At a 1% discount, 9,900 USDC buys 10,000 USDC of savings. Try it on the [first page](https://switch-exit.vercel.app/#l-leave), no wallet needed.
+
+**Lost the link?** My offers lists what you signed, where each offer stands, and lets you cancel it.
+
+<img alt="The pool refuses 200 USDC, then the saver leaves with 199.98 USDC" src="./assets/screenshots/22-leave-demo.png" />
+
+Who needs it, what a buyer gains and how it compares with other projects: [Leave a pool](./docs/leave-a-pool.md).
 
 **Also in the app:** the [Exit desk](https://switch-exit.vercel.app/exit) reads any Blend loan on Mainnet and shows the way out, [Can you leave?](https://switch-exit.vercel.app/leave) reads what the big savings pools could pay today, and [Musical chairs](https://switch-exit.vercel.app/chairs) turns the loan move into a game with friends.
 
 Every feature in detail: [docs/features.md](./docs/features.md).
+
+## What people have to do today
+
+A Blend loan or deposit sits in one pool. Doing anything with it takes spare cash, several transactions, or waiting.
+
+| If you are | Today you have to |
+|---|---|
+| Saving in a pool that ran out of cash | Wait until borrowers pay back |
+| Paying more interest than another pool charges | Find cash for the whole debt, then repay, withdraw, deposit and borrow again |
+| Holding XLM but paying in USDC | Sell your XLM, or borrow first and send later |
+| Owing USDC but holding XLM, or USDC on another chain | Find an exchange or a bridge, then come back to repay |
+| Letting family, a team or a bot spend | Send money up front, or share a key with no limit and no way to take it back |
+| A company that wants cards | Show every limit and balance on chain |
+| Running payroll | Type each wallet and amount, one by one |
+| New to crypto | Install an extension, keep a seed phrase and copy 56 character addresses |
+
+**Pools can also be attacked.** In February 2026 a false price drained more than $10 million from one Blend V2 pool ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)). SWITCH cannot undo such a loss. It warns you, and lets you move while a safe way out still exists.
 
 ## How it works
 
@@ -688,7 +713,7 @@ cp apps/web/.env.example apps/web/.env.local
 npm run web                # http://localhost:3000
 ```
 
-With no keys you can already connect Varial, borrow, repay, pay, move a loan and use credit lines. For judges and coding agents: [AGENTS.md](./AGENTS.md).
+With no keys you can already connect Varial, borrow, repay, pay, move a loan and give limits. For judges and coding agents: [AGENTS.md](./AGENTS.md).
 
 <details>
 <summary><b>Optional server keys</b></summary>
@@ -712,7 +737,7 @@ All of them are optional, for Testnet only, and go in `apps/web/.env.local`. Nev
 <summary><b>Tests and builds, one by one</b></summary>
 
 ```bash
-cargo test --workspace     # 72 contract tests on the real Blend V2 pool code, 3 of them over 348 random cases
+cargo test --workspace     # 80 contract tests on the real Blend V2 pool code, 3 of them over 348 random cases
 npm test                   # 50 SDK and server tests
 npm run test:v4            # 11 private card, relayer and x402 tests
 npm run test:zk            # 7 circuit and prover tests
@@ -756,10 +781,10 @@ Switch/
 │   ├── delegated-credit-vault/   # capped credit lines (218 lines, 6 tests)
 │   ├── private-credit-vault/     # zero-knowledge card spends (332 lines, 10 tests)
 │   ├── streaming-credit-vault/   # salary that vests (289 lines, 4 tests)
-│   ├── switch-names/             # name@switch IDs
+│   ├── switch-names/             # name@switch IDs (112 lines, 5 tests)
 │   ├── price-guard/              # median of Reflector, RedStone and Chainlink, no admin (238 lines, 9 tests)
 │   ├── move-guard/               # policy signer: a keeper may move the loan when the owner's rule holds (339 lines, 11 tests)
-│   ├── reflector-adapter/        # SEP-40 adapter over the Reflector feed
+│   ├── reflector-adapter/        # SEP-40 adapter over the Reflector feed (67 lines, 3 tests)
 │   ├── mock-oracle/              # controllable prices for tests
 │   └── blend-wasm/               # pinned Blend V2 pool WASM (contractimport!)
 ├── sdk/                          # @switch/sdk, shared by the web app and CLI
@@ -767,7 +792,7 @@ Switch/
 │   ├── seat  seat-demo  cash     # leaving a pool: offers, the demo, Mainnet cash
 │   ├── keeper  price-guard  exit  scan  stats  chairs
 │   ├── credit  delegate  private  private-vault  streaming  names  statements
-│   ├── swap  sep24  cctp         # Fund & Swap: exchange, anchor, bridge
+│   ├── swap  sep24  cctp         # Add money: exchange, anchor, bridge
 │   └── zk  poseidon  memo  card  agent  critic  x402
 ├── apps/
 │   ├── cli/                      # switch.ts and testnet.json (every Testnet ID)
@@ -796,12 +821,12 @@ Switch/
 
 - **Testnet and unaudited.** Real money needs an independent audit first. Only the Mainnet pages read real pools, and they send nothing.
 - **Leaving a pool needs a buyer.** SWITCH cannot promise one. The buyer takes over the wait and the risk.
-- **Loan moves** cover one debt and one collateral, from Pool A to Pool B only. No partial moves.
+- **Loan moves** cover one debt and one collateral, from Pool A to Pool B only. No partial moves. Only your own loan can move, not the loan behind a limit, a card or a salary.
 - **Swaps** use the offers on Stellar's Testnet exchange. They are few and partly ours, so the rate is far from the real price. The app shows the real rate and says so.
 - **Bridging** was run live from Stellar to Base. The other way needs test ETH and has not been run live.
 - **Prices:** PriceGuard checks loan moves only. The Testnet pools read Reflector alone, and the credit, card and salary contracts compare it with the same feed, so their price check is weak on Testnet.
 - **Private cards:** one person did the setup of the proofs. Whoever kept its secret could fake proofs, up to a vault's safety floor. Privacy is only as large as the number of cards in a vault.
-- **Passkey wallets are experimental.** A lost passkey means a lost wallet, and they cannot use the swap and bridge screen yet. Save your vault's view key: it is kept only in that browser.
+- **Passkey wallets are experimental.** A lost passkey means a lost wallet, and they cannot use the Add money screen (swap, buy, bridge) yet. Save your vault's view key: it is kept only in that browser.
 - **Automatic moves** were proven with a test signer, not with a real passkey. Our keeper runs only when somebody starts it.
 - **Bank payouts are simulated.** A real one needs a licensed partner.
 - **Credit and card vaults:** the owner carries the risk of liquidation.

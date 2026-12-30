@@ -4,7 +4,7 @@ How to build, run and check SWITCH. For hackathon judges and AI coding agents.
 
 ## What this is
 
-One app for money in Blend pools on Stellar: borrow, move a loan, pay, share credit, private cards, payroll, swap and bridge, and leave a pool that has no cash to pay you. Every feature is listed in `README.md`, with details in `docs/features.md`. The first command shows leaving a pool.
+A credit account on your crypto, on Stellar: lock XLM, spend USDC, sell nothing. Three parts: your account (borrow, pay, repay, save, swap, buy, bridge), family and business (limits, private cards, payroll), and move or leave (move a loan, leave a pool that has no cash). Every feature is listed in `README.md`, with details in `docs/features.md`. The first command shows leaving a pool.
 
 - Network: Stellar Testnet. Unaudited.
 - The contract for leaving a pool: SeatSwap, `CATBMQ7H4PUOT6AYHQ674ZT7OFNP35JTIYPO7ZBULQN6KYZK67DB2DUZ`

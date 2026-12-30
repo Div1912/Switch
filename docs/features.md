@@ -61,16 +61,16 @@ Supply XLM and borrow USDC within a limit that still holds after a 20% price dro
 ### Pay anyone: an ID, an address or a bank QR
 Type `name@switch` or part of a name, scan a QR, or cash out to INR. Fund it from your wallet and credit, a shared card, a private card or your salary. The blockchain part is real; **the bank leg is simulated** on Testnet.
 
-The same names work in Credit lines, Add a person, Vendors and Private Pay. The full address is shown before you sign, and an ID that looks almost like another one is pointed out.
+The same names work in Family limits, Add a person, Vendors and Private Pay. The full address is shown before you sign, and an ID that looks almost like another one is pointed out.
 
 <img width="820" alt="Pay hub" src="../assets/screenshots/05-pay.jpg" />
 
 ### Give someone a spending limit
-Issue a capped, expiring USDC line to a family member, teammate or bot. They pay with one signature and own no collateral and no USDC. You see every spend and can cancel at any time.
+Give a capped USDC limit that ends on a date to a family member, teammate or bot. They pay with one signature and own no collateral and no USDC. You see every spend and can cancel at any time.
 
-Working abroad? Instead of sending cash home, give your family a limit for the month. They spend from it directly, and you stay in control of how much. A line has one limit and one end date. It does not refill by itself: **Renew for 30 days** starts the used amount from zero again, with your signature.
+Working abroad? Instead of sending cash home, give your family a limit for the month. They spend from it directly, and you stay in control of how much. A limit has one amount and one end date. It does not refill by itself: **Renew for 30 days** starts the used amount from zero again, with your signature.
 
-| <img alt="Issuer view of a credit line" src="../assets/screenshots/07-credit-lines-issuer.jpg" /> | <img alt="Spender view of a credit line" src="../assets/screenshots/09-credit-line-spender.jpg" /> |
+| <img alt="The limits you gave" src="../assets/screenshots/07-credit-lines-issuer.jpg" /> | <img alt="What the spender sees" src="../assets/screenshots/09-credit-line-spender.jpg" /> |
 |---|---|
 
 ### Private cards for your team or your AI agent
@@ -91,7 +91,7 @@ Working abroad? Instead of sending cash home, give your family a limit for the m
 |---|---|
 
 ### Get the asset you need: swap, buy or bridge
-Everything is on one screen, **Fund & Swap**, linked from Overview, Borrow and Business. It runs on real Testnet services, and each step ends in a transaction you can open.
+Everything is on one screen, **Add money**, linked from Overview, Borrow and Business. It runs on real Testnet services, and each step ends in a transaction you can open.
 
 **Swap, and repay with what you hold**
 - Swap XLM, the loan's USDC, Circle USDC and SRT on **Stellar's own exchange**. A missing trustline is added in the same signature.
