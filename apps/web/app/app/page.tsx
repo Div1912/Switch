@@ -1,17 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { poolRates } from "../../../../sdk/discover";
-import { pctText } from "../../../../sdk/rates";
-import { stressedHfOf, tokenBalance, DEFAULT_STRESS } from "../../../../sdk/credit";
+import { oraclePrices, tokenBalance } from "../../../../sdk/credit";
 import { worst } from "../../../../sdk/guard";
-import type { Position } from "../../../../sdk/positions";
 import { depositsIn, type Deposit } from "../../../../sdk/seat";
-import { oraclePrices, type Risk } from "../../../../sdk/credit";
 import deploy from "../../../cli/testnet.json";
 import { POOL_A, POOL_B, USDC, XLM, poolLabel, tokenName, useApp } from "../../lib/app-context";
+import { CreditAccount } from "../../lib/CreditAccount";
 import { Icon } from "../../lib/icons";
-import { Beads, Odo, Skel, Stat, TokenLogo, amt, hfText, hfTier, type Tier } from "../../lib/ui";
+import { Odo, Skel, TokenLogo, amt } from "../../lib/ui";
 import { PROFILE_EVENT, cachedProfile } from "../../lib/profile";
 
 /** The first name to greet: the saved profile's, then the ID's display name. */
@@ -38,64 +35,6 @@ const UsdcLogo = () => (
     <path d="M23.6 22.1c0-2.4-1.5-3.2-4.5-3.6-2.1-.3-2.5-.8-2.5-1.7 0-.9.7-1.4 2-1.4 1.2 0 1.9.4 2.2 1.4.1.2.3.3.5.3h1.1c.3 0 .5-.2.5-.5v-.1c-.3-1.4-1.4-2.4-2.9-2.6v-1.5c0-.3-.2-.5-.5-.6h-1c-.3 0-.5.2-.6.6v1.4c-1.9.3-3.1 1.5-3.1 3.1 0 2.3 1.4 3.1 4.4 3.5 2 .4 2.7.9 2.7 1.8s-.9 1.6-2.1 1.6c-1.7 0-2.3-.7-2.5-1.7-.1-.3-.3-.4-.5-.4H15c-.3 0-.5.2-.5.5v.1c.3 1.6 1.3 2.7 3.4 3v1.5c0 .3.2.5.6.6h1c.3 0 .5-.2.6-.6v-1.5c1.9-.3 3.1-1.6 3.1-3.3z" fill="#fff" /></svg>
 );
 
-const SAFETY: Record<Tier, string> = { none: "No debt", ok: "Safe", warn: "Watch", bad: "At risk" };
-
-/** Plain-English health factor: same numbers, borrower-first words. */
-function LoanSafety({ hf }: { hf: bigint | null }) {
-  const tier = hfTier(hf);
-  const pos = hf === null ? 100 : Math.max(2, Math.min(100, Number(((hf - 1_0000000n) * 100n) / 1_0000000n)));
-  return (
-    <div className={`hf ${tier} big`}>
-      <div className="hf-cap">Loan safety</div>
-      <div className="hf-top"><span className="hf-num num">{hfText(hf)}</span><span className="hf-tag">{SAFETY[tier]}</span></div>
-      <Beads on={Math.round((pos / 100) * 24)} cells={24} />
-    </div>
-  );
-}
-
-function PoolCard({ id, pos, risk, apy }: { id: string; pos: Position | null; risk: Risk | null; apy: bigint | null | undefined }) {
-  const debt = pos?.lines.filter((l) => l.debt > 0n) ?? [];
-  const coll = pos?.lines.filter((l) => l.collateral > 0n) ?? [];
-  const empty = pos && debt.length === 0 && coll.length === 0;
-  const hf = risk?.health.hf ?? null;
-  const dpx = debt[0] ? risk?.lines.find((l) => l.asset === debt[0].asset)?.price ?? 0n : 0n;
-  const debtUsd = debt[0] && dpx > 0n && debt[0].decimals === 7 ? (debt[0].debt * dpx) / 10_000_000n : null;
-  const stressed = risk ? stressedHfOf(risk.lines, DEFAULT_STRESS.shockBps) : null;
-  return (
-    <section className="card pos">
-      <div className="card-head">
-        <h2><span className="pool-av">{poolLabel(id).slice(-1)}</span>{poolLabel(id)}</h2>
-        {risk && risk.unpriced.length > 0 ? <span className="badge">Price missing</span> : pos && !empty ? <span className="badge ok">Open</span> : null}
-      </div>
-      {!pos ? (
-        <div className="skel-box"><Skel h={14} w="40%" /><Skel h={40} w="55%" r={12} /><Skel h={14} /><div className="grid2s"><Skel h={64} r={16} /><Skel h={64} r={16} /></div></div>
-      ) : empty ? (
-        <div className="empty-state">
-          <span className="empty-ico"><Icon name="borrow" /></span>
-          <b>No open position</b>
-          <p>You have no collateral or debt on {poolLabel(id)}.{apy ? ` Borrowing here costs ${pctText(apy)} APY.` : ""}</p>
-          <Link href="/app/borrow" className="btn btn-primary btn-sm">Open a position</Link>
-        </div>
-      ) : (
-        <>
-          <LoanSafety hf={hf} />
-          <div className="stats two">
-            <Stat label="Collateral" value={coll.length ? amt(coll[0].collateral, coll[0].decimals) : "0.00"} unit={coll[0] ? tokenName(coll[0].asset) : ""} />
-            <Stat label="Debt" value={debtUsd !== null ? `$${amt(debtUsd, 7, 2)}` : debt.length ? amt(debt[0].debt, debt[0].decimals, 4) : "0.00"} unit={debtUsd !== null ? "" : debt[0] ? tokenName(debt[0].asset) : ""} sub={debt.length ? `${amt(debt[0].debt, debt[0].decimals, 4)} ${tokenName(debt[0].asset)}` : undefined} />
-          </div>
-          <div className="kvrow"><span>If XLM drops {Number(DEFAULT_STRESS.shockBps) / 100}%</span><b className="num">{stressed === null ? "–" : stressed >= 1_0000000n ? `Still safe (${hfText(stressed)})` : "At risk (< 1.0)"}</b></div>
-          <div className="kvrow"><span>Borrow rate on this pool</span><b className="num">{apy === undefined ? <Skel w={70} h={14} /> : apy === null ? "–" : `${pctText(apy)} APY`}</b></div>
-          <div className="actions">
-            <Link href="/app/repay" className="btn btn-ghost btn-sm">Repay</Link>
-            <Link href="/app/borrow" className="btn btn-ghost btn-sm">Add or borrow</Link>
-            {id === POOL_A && debt.length > 0 && <Link href="/app/switch" className="btn btn-primary btn-sm">Switch pool</Link>}
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
-
 const TOOLS = [
   ["Pay", "Pay a name, an address or a bank QR.", "/app/pay", "pay"], ["Credit lines", "Let someone spend up to a limit you set.", "/app/cards", "credit"],
   ["Private cards", "Cards whose limit and balance stay hidden.", "/app/private", "privatecard"], ["Business", "Payroll, vendors and statements.", "/app/business", "business"],
@@ -118,7 +57,7 @@ function StartCard({ xlm, usdc }: { xlm: bigint | undefined; usdc: bigint | unde
   );
 }
 
-/** The main thing SWITCH does, first on the screen: what you have in the pools, what the pools could pay, and the way out. */
+/** Savings: what you have in the pools, what the pools could pay now, and the way out when they cannot. */
 function LeaveCard({ mine }: { mine: Deposit[] | null }) {
   const [cash, setCash] = useState<Record<string, bigint>>({});
   useEffect(() => {
@@ -145,14 +84,6 @@ function LeaveCard({ mine }: { mine: Deposit[] | null }) {
 export default function Overview() {
   const { address, me, snap, risk, balances, radar, loadErr, load } = useApp();
   const first = useFirstName(address, me?.label);
-  // Borrow rate per pool (undefined = still loading, null = unavailable). Loaded on the side, never blocks the page.
-  const [apy, setApy] = useState<{ a?: bigint | null; b?: bigint | null }>({});
-  useEffect(() => {
-    let live = true;
-    ([[POOL_A, "a"], [POOL_B, "b"]] as const).forEach(([pool, k]) =>
-      poolRates(pool, USDC, XLM).then((r) => live && setApy((s) => ({ ...s, [k]: r.borrowApy }))).catch(() => live && setApy((s) => ({ ...s, [k]: null }))));
-    return () => { live = false; };
-  }, []);
   // Everything this wallet has in the pools, as collateral or as plain savings.
   const [mine, setMine] = useState<Deposit[] | null>(null);
   useEffect(() => {
@@ -160,7 +91,6 @@ export default function Overview() {
     Promise.all([POOL_A, POOL_B].map((p) => depositsIn(p, address))).then((d) => live && setMine(d.flat())).catch(() => {});
     return () => { live = false; };
   }, [address, snap]);
-  const radarLevel = radar ? worst([...radar.a, ...radar.b]) : "ok";
   // Wallet prices come straight from the oracle, so they show even without a loan. Test USDC falls back to $1.00.
   const [px, setPx] = useState<{ xlm: bigint | null; usdc: bigint } | null>(null);
   useEffect(() => {
@@ -175,15 +105,6 @@ export default function Overview() {
   const usdText = (v: bigint) => amt(v, 7, 2);
   const [copied, setCopied] = useState(false);
   const copyAddr = () => { navigator.clipboard?.writeText(address).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); };
-  const lines = snap ? [snap.a, snap.b].flatMap((p) => p.lines) : [];
-  const borrowed = lines.reduce((s, l) => s + l.debt, 0n);
-  const locked = lines.reduce((s, l) => s + l.collateral, 0n);
-  const lockedPools = snap ? [snap.a, snap.b].filter((p) => p.lines.some((l) => l.collateral > 0n)).length : 0;
-  const unit = lines.find((l) => l.debt > 0n) ? tokenName(lines.find((l) => l.debt > 0n)!.asset) : "USDC";
-  const collUnit = lines.find((l) => l.collateral > 0n) ? tokenName(lines.find((l) => l.collateral > 0n)!.asset) : "XLM";
-  const collDec = lines.find((l) => l.collateral > 0n)?.decimals ?? 7;
-  const debtDec = lines.find((l) => l.debt > 0n)?.decimals ?? 7;
-  const borrowedUsd = debtDec === 7 && unit === "USDC" ? usdOf(borrowed, usdcPx) : null;
   const alertA = radar && worst(radar.a) === "alert";
   const hfA = risk.a?.health.hf ?? null;
   const hfB = risk.b?.health.hf ?? null;
@@ -214,7 +135,7 @@ export default function Overview() {
         </section>
       )}
       {isNew && <StartCard xlm={balances?.xlm} usdc={balances?.usdc} />}
-      <LeaveCard mine={mine} />
+      <CreditAccount />
 
       <div className="grid2" style={{ marginTop: 4 }}>
         <section className="card">
@@ -235,25 +156,8 @@ export default function Overview() {
           ))}
         </section>
 
-        <section className="card">
-          <div className="card-head"><h2>Your loans</h2></div>
-          <span className="muted" style={{ fontSize: 14 }}>Total borrowed</span>
-          <div className="num" style={{ fontSize: 46, fontWeight: 300, letterSpacing: "-0.05em", lineHeight: 1.1, margin: "6px 0 4px" }}>
-            {snap ? <Odo text={borrowedUsd !== null ? `$${usdText(borrowedUsd)}` : `${amt(borrowed, debtDec)} ${unit}`} /> : <Skel w="60%" h={48} r={12} />}
-          </div>
-          <small className="muted" style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}>
-            {snap ? <>{unit === "USDC" && <span style={{ display: "inline-flex", zoom: 0.42 }}><TokenLogo sym="USDC" fallback={<UsdcLogo />} /></span>}{amt(borrowed, debtDec)} {unit}{locked > 0n ? ` · ${amt(locked, collDec, 0)} ${collUnit} locked across ${lockedPools} ${lockedPools === 1 ? "pool" : "pools"}` : " · No collateral locked yet"}</> : "Reading the network…"}
-          </small>
-          <div className="kvrow" style={{ marginTop: 14 }}><span>Risk monitor, checks every 30 seconds</span><b>{radar ? (radarLevel === "ok" ? "All clear" : radarLevel === "warn" ? "Watch" : "See below") : "Checking…"}</b></div>
-          {radar && ([[POOL_A, radar.a], [POOL_B, radar.b]] as const).flatMap(([id, sig]) => sig.filter((x) => x.level !== "ok").map((x) => <div key={id + x.label} className={`radar-sig ${x.level}`}>{poolLabel(id)}, {x.label}: {x.detail}</div>))}
-        </section>
+        <LeaveCard mine={mine} />
       </div>
-
-      {!!open && (
-        <div className="grid2">
-          {([[POOL_A, snap?.a, risk.a, apy.a], [POOL_B, snap?.b, risk.b, apy.b]] as const).map(([id, pos, rk, rate]) => <PoolCard key={id} id={id} pos={pos ?? null} risk={rk} apy={rate} />)}
-        </div>
-      )}
 
       <section>
         <div className="section-row"><h2>More you can do</h2></div>
