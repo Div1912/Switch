@@ -1,0 +1,30 @@
+name: Demo from a fresh clone
+
+# The commands in the README, on a clean machine with no keys, against Stellar Testnet and Mainnet's public RPC.
+# Testnet can be busy, so each demo gets a second try.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12
+      - run: npm install
+      - run: npm run demo:seat || (sleep 30; npm run demo:seat)
+      - run: npm run demo:save || (sleep 30; npm run demo:save)
+      - run: npm run demo:vault || (sleep 30; npm run demo:vault)
+      - run: npm run cash || (sleep 30; npm run cash)
+      - run: npm run verify:deployed || (sleep 30; npm run verify:deployed)
+      - run: npm run check:proofs || (sleep 30; npm run check:proofs)
