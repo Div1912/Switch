@@ -27,14 +27,15 @@ async function person(name, label, viewport) {
   await page.getByText("You are set").waitFor({ timeout: 120_000 });
   return { ctx, page, name, label };
 }
-const shot = async (p, file, full = true) => { await p.page.addStyleTag({ content: ".cm-layer{display:none!important}" }).catch(() => {}); await p.page.waitForTimeout(1500); await p.page.screenshot({ path: `${OUT}/${file}.png`, fullPage: full }).catch((e) => console.log(e.message)); };
+const shot = async (p, file, full = true) => { await p.page.bringToFront().catch(() => {}); await p.page.addStyleTag({ content: ".cm-layer{display:none!important}" }).catch(() => {}); await p.page.waitForTimeout(1500); await p.page.screenshot({ path: `${OUT}/${file}.png`, fullPage: full }).catch((e) => console.log(e.message)); };
 const step = async (p, what, fn) => { try { await fn(); note(true, what); } catch (e) { note(false, what, e.message.split("\n")[0]); if (p) { await shot(p, `fail-${results.length}`); console.log((await p.page.locator("main, body").first().innerText().catch(() => "")).slice(0, 1500)); } } };
-const go = (p, path) => p.page.goto(BASE + path, { waitUntil: "domcontentloaded" });
+const go = async (p, path) => { await p.page.bringToFront(); return p.page.goto(BASE + path, { waitUntil: "domcontentloaded" }); };
 const field = (p, label) => p.page.locator("label.field", { hasText: label }).locator("input").first();
 
 // 1. the bad boss, no wallet
 const pc = { page: await (await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" })).newPage() };
-const ph = { page: await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage() };
+const phoneBrowser = await chromium.launch({ channel: "chrome", headless: true });
+const ph = { page: await (await phoneBrowser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage() };
 for (const p of [pc, ph]) { p.page.setDefaultTimeout(90_000); p.page.on("pageerror", (e) => console.log("page error", e.message)); }
 await step(pc, "bad boss: every way out, then the worker is paid", async () => {
   await go(pc, "/boss"); await shot(pc, "b1-start"); await pc.page.getByRole("button", { name: "Be the boss" }).click(); await shot(pc, "b2-setup");
@@ -43,11 +44,13 @@ await step(pc, "bad boss: every way out, then the worker is paid", async () => {
   }
   await pc.page.getByRole("button", { name: /Asha takes/ }).click(); await pc.page.getByText("See the payment").waitFor(); await shot(pc, "b4-paid");
 });
+await pc.page.goto("about:blank");
 await step(ph, "bad boss on a phone: freeze first, then the crash", async () => {
   await go(ph, "/boss"); await shot(ph, "b0-phone"); await ph.page.getByRole("button", { name: "Be the boss" }).click();
   for (const [label, n] of [["Stop the salary", 3], ["Freeze the lending pool", 2], ["Crash the price of XLM", 1], ["Take my XLM back", 0]]) { await ph.page.getByRole("button", { name: label }).click(); await ph.page.locator(".bd-list li").nth(n).locator("p").waitFor(); }
   await ph.page.getByRole("button", { name: /Asha takes/ }).click(); await ph.page.getByText("See the payment").waitFor(); await shot(ph, "b5-phone");
 });
+await pc.page.close(); await phoneBrowser.close();
 // 2. the signed in app
 const a = await person(`ck${tag}l`, "Asha Check", { width: 1440, height: 900 });
 note(true, "Asha made a passkey wallet and an ID");
