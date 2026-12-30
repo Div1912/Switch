@@ -22,6 +22,7 @@ keepCardLink(); // a shared card link must be read before the login guard can re
 const GROUPS = [
   [
     { href: "/app", label: "Overview", icon: "home" },
+    { href: "/app/save", label: "Save", icon: "save" },
     { href: "/app/leave", label: "Leave a pool", icon: "logout" },
     { href: "/app/borrow", label: "Borrow", icon: "borrow" },
     { href: "/app/repay", label: "Repay", icon: "repay" },

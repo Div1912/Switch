@@ -7,7 +7,7 @@ import { mergeHistory, migrationHistory, verifySaved, type HistoryItem } from ".
 import { loadActivity, tokenName, USDC, XLM, useApp, type ActivityItem } from "../../../lib/app-context";
 import { PageHead } from "../../../lib/ui";
 
-const KIND: Record<ActivityItem["kind"], string> = { open: "Borrow", repay: "Repay", switch: "Switch", pay: "Pay" };
+const KIND: Record<ActivityItem["kind"], string> = { open: "Pools", repay: "Repay", switch: "Switch", pay: "Pay" };
 const tx = (h: string) => `https://stellar.expert/explorer/testnet/tx/${h}`;
 
 export default function Activity() {
@@ -58,8 +58,8 @@ export default function Activity() {
           <p className="muted" style={{ fontSize: 12, margin: "10px 0 0" }}>Only pool moves confirmed on chain: SWITCH router events, and your saved transactions that the RPC reports as successful. The RPC keeps about 7 days.</p>
         </section>
         <section className="card">
-          <div className="card-head"><h2>Pay, borrow and repay</h2></div>
-          {local.filter((a) => a.kind !== "switch" || !switchHashes.has(a.hash)).length === 0 ? <div className="empty">Payments, borrows and repayments you confirm in SWITCH appear here.</div> : (
+          <div className="card-head"><h2>Save, borrow, repay and pay</h2></div>
+          {local.filter((a) => a.kind !== "switch" || !switchHashes.has(a.hash)).length === 0 ? <div className="empty">Savings, borrows, repayments and payments you confirm in SWITCH appear here.</div> : (
             <ul className="hist">
               {local.filter((a) => a.kind !== "switch" || !switchHashes.has(a.hash)).map((a) => (
                 <li key={a.hash}>

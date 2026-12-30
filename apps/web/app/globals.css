@@ -310,8 +310,8 @@
 .page { animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 
 /* Eleven tools must fit a short laptop screen */
-@media (max-height: 850px) { .rail nav { gap: 2px; } .rail nav hr { margin: 4px 10px; } .rail a.ri, .rail a.ri .ri-ic { height: 40px; } .rail a.ri .alert-dot { top: 6px; } }
-@media (max-height: 700px) { .rail nav { gap: 0; min-height: 0; overflow: hidden auto; scrollbar-width: none; } .rail a.ri, .rail a.ri .ri-ic { height: 35px; } }
+@media (max-height: 910px) { .rail nav { gap: 2px; } .rail nav hr { margin: 4px 10px; } .rail a.ri, .rail a.ri .ri-ic { height: 40px; } .rail a.ri .alert-dot { top: 6px; } }
+@media (max-height: 745px) { .rail nav { gap: 0; min-height: 0; overflow: hidden auto; scrollbar-width: none; } .rail a.ri, .rail a.ri .ri-ic { height: 35px; } }
 
 .phonenav { display: contents; } .tabbar, .moresheet { display: none; }
 @media (max-width: 860px) {
