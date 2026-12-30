@@ -1,0 +1,10 @@
+PASS Asha made a passkey wallet and an ID
+PASS Bina made one too, on a phone size
+PASS test XLM, then Business before anything is set up
+PASS open the backed account and lock XLM
+PASS promise Bina a salary, two paydays ahead
+PASS a limit on the same lock
+PASS overview and treasury with the backed account
+PASS Bina sees the pay, takes it, and has more set aside
+PASS Bina pays from the limit
+PASS stop the salary
