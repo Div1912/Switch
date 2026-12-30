@@ -21,8 +21,8 @@ export function routeLabel(path: string): string {
   if (path.startsWith("/app/borrow")) return "Borrow";
   if (path.startsWith("/app/repay")) return "Repay";
   if (path.startsWith("/app/pay")) return "Pay";
-  if (path.startsWith("/app/switch")) return "Switch pool";
-  if (path.startsWith("/app/cards")) return "Credit lines";
+  if (path.startsWith("/app/switch")) return "Move a loan";
+  if (path.startsWith("/app/cards")) return "Family limits";
   if (path.startsWith("/app/activity")) return "Activity";
   return "SWITCH";
 }
@@ -35,10 +35,24 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
         id: "hero",
         selector: "#l-hero",
         focusSelector: ".l-hero-copy .l-btn.l-dark",
-        message: "Meow! Welcome to SWITCH! I'm Keto. Borrow once, then move it, pay with it, share it or leave. I'll walk with you.",
+        message: "Meow! Welcome to SWITCH! I'm Keto. This is a credit account on your crypto. I'll walk with you.",
         mood: "happy",
         preferSide: "right",
         pointAt: true,
+      },
+      {
+        id: "account",
+        selector: "#l-account",
+        message: "Lock XLM, get USDC, and pay a name, a bank QR or an address. Your XLM stays yours.",
+        mood: "happy",
+        preferSide: "right",
+      },
+      {
+        id: "shared",
+        selector: "#l-shared",
+        message: "Shared credit: give someone a USDC limit from your loan. You can take it back any time.",
+        mood: "happy",
+        preferSide: "right",
       },
       {
         id: "leave",
@@ -55,13 +69,6 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
         message: "No cash needed first. Debt and collateral move together, and any failed check undoes it all.",
         mood: "curious",
         preferSide: "left",
-      },
-      {
-        id: "shared",
-        selector: "#l-shared",
-        message: "Shared credit: give someone a USDC limit from your loan. You can take it back any time.",
-        mood: "happy",
-        preferSide: "right",
       },
       {
         id: "migrate",
@@ -83,13 +90,6 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
         message: "Before you ever sign, SWITCH runs a live pre-flight check so you see your estimated health factor first.",
         mood: "happy",
         preferSide: "left",
-      },
-      {
-        id: "more",
-        selector: "#l-more",
-        message: "One wallet does a lot: pay a name, private cards, swap, bridge USDC and run payroll.",
-        mood: "happy",
-        preferSide: "right",
       },
       {
         id: "cta",
@@ -147,7 +147,7 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
         selector: ".banner",
         focusSelector: ".banner .btn",
         message: hasRisk
-          ? "Heads up! Pool risk is rising. Let's check Switch pool or add safety room right here."
+          ? "Heads up! Pool risk is rising. Let's check Move a loan or add safety room right here."
           : "This one is quick to do, and it gets your wallet ready.",
         mood: hasRisk ? "warning" : "happy",
         preferSide: "right",
@@ -226,7 +226,7 @@ export function getRouteStops(path: string, snap: MascotAppSnapshot): SectionSto
       {
         id: "cards-main",
         selector: ".content .card",
-        message: "Credit lines let people you trust spend capped USDC against your loan. Revoke any time on chain.",
+        message: "Family limits let people you trust spend capped USDC against your loan. Revoke any time on chain.",
         mood: "neutral",
         preferSide: "right",
       },
@@ -292,7 +292,7 @@ export function answerQuestion(
     }
     if (snap.radarAlert) {
       return {
-        text: "Pool A raised a risk alert. Let's check Switch pool next to move to a safer pool.",
+        text: "Pool A raised a risk alert. Let's check Move a loan next to move to a safer pool.",
         mood: "warning",
         targetSelector: ".banner",
         focusSelector: ".banner .btn",
@@ -309,7 +309,7 @@ export function answerQuestion(
       };
     }
     return {
-      text: "Check your loan health factor here, or open Switch pool if Pool B offers a better rate.",
+      text: "Check your loan health factor here, or open Move a loan if Pool B offers a better rate.",
       mood: "happy",
       targetSelector: ".pos",
       focusSelector: ".pos .btn",
@@ -369,7 +369,7 @@ export function answerQuestion(
 
   if (/credit|card|delegate|sponsor|share/.test(q)) {
     return {
-      text: "Delegated credit lines let a trusted wallet spend USDC against your vault collateral up to a cap you set. You can revoke anytime on chain.",
+      text: "Family limits let a trusted wallet spend USDC against your vault collateral up to a cap you set. You can revoke anytime on chain.",
       mood: "happy",
     };
   }

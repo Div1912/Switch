@@ -1,5 +1,5 @@
 "use client";
-// Fund & Swap hub. Swap: change one asset for another, or repay a debt with an asset you already have.
+// Add money. Swap: change one asset for another, or repay a debt with an asset you already have.
 // Buy: through a Stellar anchor (SEP-24). Bridge: USDC from or to an EVM testnet with Circle CCTP V2. The tab, and what it starts with, can be set by the link that brought you here.
 import Link from "next/link";
 import { useState } from "react";
@@ -26,7 +26,7 @@ export default function Fund() {
 
   return (
     <>
-      <PageHead title="Fund & Swap" sub="Buy or bridge assets, change XLM and USDC on Stellar's exchange, or repay a loan with the asset you already have." />
+      <PageHead title="Add money" sub="Buy or bridge assets, change XLM and USDC on Stellar's exchange, or repay a loan with the asset you already have." />
       <Pills tabs={TABS.map((t) => t.label)} tab={TABS.findIndex((t) => t.id === tab)} onTab={(i) => setTab(TABS[i].id)} />
       {passkey ? (
         <div className="gate">

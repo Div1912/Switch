@@ -18,29 +18,32 @@ import { initials } from "../../lib/profile-shape";
 
 keepCardLink(); // a shared card link must be read before the login guard can redirect
 
-// Every tool is in the menu, in three groups. A phone shows PHONE in the bottom bar and the rest behind More.
-const GROUPS = [
-  [
+// Every tool is in the menu, under the three parts of the product. A phone shows PHONE in the bottom bar and the rest behind More.
+interface Tool { href: string; label: string; icon: string; varialOnly?: boolean }
+const GROUPS: { title: string; items: Tool[] }[] = [
+  { title: "Your account", items: [
     { href: "/app", label: "Overview", icon: "home" },
-    { href: "/app/save", label: "Save", icon: "save" },
-    { href: "/app/leave", label: "Leave a pool", icon: "logout" },
     { href: "/app/borrow", label: "Borrow", icon: "borrow" },
-    { href: "/app/repay", label: "Repay", icon: "repay" },
     { href: "/app/pay", label: "Pay", icon: "pay" },
-  ],
-  [
-    { href: "/app/switch", label: "Switch pool", icon: "switch" },
-    { href: "/app/cards", label: "Credit lines", icon: "credit" },
+    { href: "/app/repay", label: "Repay", icon: "repay" },
+    { href: "/app/fund", label: "Add money", icon: "swap", varialOnly: true }, // swap, buy and bridge need a classic wallet
+    { href: "/app/save", label: "Save", icon: "save" },
+  ] },
+  { title: "Family and business", items: [
+    { href: "/app/cards", label: "Family limits", icon: "credit" },
     { href: "/app/private", label: "Private cards", icon: "privatecard" },
     { href: "/app/business", label: "Business", icon: "business" },
-  ],
-  [
+  ] },
+  { title: "Move or leave", items: [
+    { href: "/app/switch", label: "Move a loan", icon: "switch" },
+    { href: "/app/leave", label: "Leave a pool", icon: "logout" },
+  ] },
+  { title: "", items: [
     { href: "/app/activity", label: "Activity", icon: "activity" },
     { href: "/app/proof", label: "Proof", icon: "proof" },
-  ],
+  ] },
 ];
-const NAV = GROUPS.flat();
-const PHONE = ["/app", "/app/leave", "/app/borrow", "/app/pay"];
+const PHONE = ["/app", "/app/borrow", "/app/pay", "/app/leave"];
 const isOn = (path: string, href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
 
 /** A new passkey wallet is empty. Lending needs XLM as collateral, so offer the Testnet faucet. */
@@ -83,7 +86,7 @@ function UsdcBanner() {
   if (has === true && faucet && (got || (balances && balances.usdc < 500_000_000n))) return (
     <div className="banner" style={{ marginBottom: 20 }}>
       <span className="banner-ico">$</span>
-      <div><b>{got ? "Test USDC received" : "Need test USDC?"}</b><p>{err ?? got ?? "Get 500 free test USDC in your wallet to try borrowing, paying and credit lines."}</p></div>
+      <div><b>{got ? "Test USDC received" : "Need test USDC?"}</b><p>{err ?? got ?? "Get 500 free test USDC in your wallet to try borrowing, paying and giving limits."}</p></div>
       {!got && <button className="btn btn-primary btn-sm" disabled={busy} onClick={drip}>{busy ? "Sending…" : "Get test USDC"}</button>}
     </div>
   );
@@ -218,12 +221,14 @@ function Shell({ children }: { children: ReactNode }) {
   const [railOpen, setRailOpen] = useState(false);
   const railRef = useRef<HTMLElement>(null);
   const risky = radar && [...radar.a, ...radar.b].some((s) => s.level === "alert");
-  const here = [...NAV, { href: "/app/fund", label: "Fund & Swap", icon: "switch" }, { href: "/app/profile", label: "Profile", icon: "user" }].find((n) => isOn(path, n.href));
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => !n.varialOnly || !address.startsWith("C")) }));
+  const nav = groups.flatMap((g) => g.items);
+  const here = [...nav, { href: "/app/fund", label: "Add money", icon: "swap" }, { href: "/app/profile", label: "Profile", icon: "user" }].find((n) => isOn(path, n.href));
   const hue = address ? (address.charCodeAt(1) * 7 + address.charCodeAt(5) * 13) % 360 : 250;
 
   const [more, setMore] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
-  const rest = NAV.filter((n) => !PHONE.includes(n.href));
+  const rest = nav.filter((n) => !PHONE.includes(n.href));
 
   useEffect(() => {
     setRailOpen(false);
@@ -264,7 +269,7 @@ function Shell({ children }: { children: ReactNode }) {
           <span className="ri-txt"><span>SWITCH</span></span>
         </Link>
         <nav aria-label="Main">
-          {GROUPS.map((group, g) => <Fragment key={g}>{g > 0 && <hr />}{group.map((n) => (
+          {groups.map((group, g) => <Fragment key={g}>{group.title ? <div className="ri-h"><span>{group.title}</span></div> : <hr />}{group.items.map((n) => (
             <Link key={n.href} href={n.href} className="ri" aria-label={n.label} aria-current={isOn(path, n.href) ? "page" : undefined}>
               <span className="ri-ic"><Icon name={n.icon} />{n.href === "/app/switch" && risky && <span className="alert-dot" />}</span>
               <span className="ri-txt"><span>{n.label}</span></span>
@@ -292,13 +297,13 @@ function Shell({ children }: { children: ReactNode }) {
       <div ref={moreRef} className="phonenav">
         {more && (
           <nav className="moresheet" id="more-tools" aria-label="More tools">
-            {rest.map((n) => (
+            {groups.map((g) => <Fragment key={g.title}>{g.title && <h3>{g.title}</h3>}{g.items.filter((n) => rest.includes(n)).map((n) => (
               <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={isOn(path, n.href) ? "page" : undefined}><Icon name={n.icon} />{n.label}</Link>
-            ))}
+            ))}</Fragment>)}
           </nav>
         )}
         <nav className="tabbar" aria-label="Main">
-          {NAV.filter((n) => PHONE.includes(n.href)).map((n) => (
+          {nav.filter((n) => PHONE.includes(n.href)).map((n) => (
             <Link key={n.href} href={n.href} aria-current={isOn(path, n.href) ? "page" : undefined}><Icon name={n.icon} />{n.label.split(" ")[0]}</Link>
           ))}
           <button type="button" className={rest.some((n) => isOn(path, n.href)) ? "on" : undefined} aria-expanded={more} aria-controls="more-tools" onClick={() => setMore((m) => !m)}>

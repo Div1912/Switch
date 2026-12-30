@@ -186,7 +186,7 @@ export function ProofContent({ loans }: { loans?: ReactNode }) {
         </p>
       </div>}
       {tab === 3 && <div className="stack">
-        <Table title="Shared cards: delegated credit lines that succeeded" rows={DELEGATE_OK} ok />
+        <Table title="Shared cards: spending limits that worked" rows={DELEGATE_OK} ok />
         <Table title="Shared cards: spends that reverted on chain" rows={DELEGATE_FAILED} />
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           Shared card vault <span className="mono">{DELEGATE_VAULT}</span>. The live demo line is revoked after the last revert and 20 of 50 USDC is used. The vault is one shared position: the sponsor carries the liquidation risk, the delegate pays the XLM network fee, and the Testnet reference oracle is the same Reflector adapter the pool uses.

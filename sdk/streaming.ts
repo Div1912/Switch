@@ -2,6 +2,7 @@
 // Reads, the same vesting formula as contracts/streaming-credit-vault (bigint, rounds down), a draw quote and the calls.
 import { Address, Operation, StrKey, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { readRisk } from "./credit";
+import { vaultIsPinned } from "./delegate";
 import { NET, addr, read, server } from "./positions";
 
 /** What the vault pins at deploy (get_config). */
@@ -122,6 +123,18 @@ export function streamVaultAddress(sponsor: string, deployer?: string): string {
 /** Deploy the pinned streaming WASM with the same pool and limits as `template`, `sponsor` as owner. */
 export const deployStreamVaultOp = (sponsor: string, wasmHash: string, template: StreamConfig, deployer?: string): xdr.Operation =>
   Operation.createCustomContract({ address: new Address(deployer ?? sponsor), salt: streamVaultSalt(sponsor, deployer), wasmHash: Buffer.from(wasmHash, "hex"), constructorArgs: [streamConfigScVal({ ...template, sponsor })] });
+
+/** Vaults that started a salary for this employee, newest first, from the StreamCreated events the RPC still has (about 7 days). */
+export async function findStreamsFor(employee: string, wasmHash: string, lookbackLedgers = 120_000): Promise<string[]> {
+  const s = server(), latest = (await s.getLatestLedger()).sequence, window = 9_000;
+  const filters = [{ type: "contract" as const, topics: [[xdr.ScVal.scvSymbol("stream_created").toXDR("base64"), addr(employee).toXDR("base64")]] }];
+  const starts: number[] = [];
+  for (let start = Math.max(1, latest - lookbackLedgers); start <= latest; start += window) starts.push(start);
+  const pages = await Promise.all(starts.map((start) => s.getEvents({ startLedger: start, endLedger: Math.min(start + window, latest + 1), filters, limit: 100 }).catch(() => null)));
+  const seen = [...new Set(pages.flatMap((p) => p?.events ?? []).sort((a, b) => b.ledger - a.ledger).map((e) => String(e.contractId)))];
+  const ok = await Promise.all(seen.map((v) => vaultIsPinned(v, wasmHash)));
+  return seen.filter((_, i) => ok[i]);
+}
 
 /** Transactions that emitted an event from any of these vaults, within the RPC's recent window (about 7 days). One read, no watcher. */
 export async function vaultTxHashes(vaults: string[], lookbackLedgers = 120_000): Promise<string[]> {
