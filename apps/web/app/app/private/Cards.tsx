@@ -14,7 +14,7 @@ import { vaultViewPublicKey, type CardVaults } from "../../../lib/card-vaults";
 import { vaultDeployer } from "../../../lib/passkey";
 import { spentOfCard, type CardState, type CardWallet, type Kept, type Leaves, type VaultSet } from "../../../lib/card-wallet";
 import { Icon } from "../../../lib/icons";
-import { AmountField, Stat, TxPanel, amt, hfText, parseUnits, useTx } from "../../../lib/ui";
+import { AmountField, Details, Stat, TxPanel, amt, hfText, parseUnits, useTx } from "../../../lib/ui";
 import { short } from "../../../lib/wallet";
 import { Upload } from "./Upload";
 
@@ -37,9 +37,9 @@ function ShareButtons({ card }: { card: Kept }) {
   const copy = async (what: string, text: string) => { try { await navigator.clipboard.writeText(text); setDone(what); } catch { setDone("copy failed"); } setTimeout(() => setDone(""), 1800); };
   return (
     <>
-      <button className="btn btn-ghost btn-sm" onClick={() => copy("link", cardShareLink(forShare(card)))}>{done === "link" ? "Link copied" : "Copy Share Link"}</button>
-      <button className="btn btn-ghost btn-sm" onClick={() => download(card)}>Download .json</button>
-      <button className="btn btn-ghost btn-sm" onClick={() => copy("mcp", mcpConfig(card))}>{done === "mcp" ? "Config copied" : "Copy MCP Config"}</button>
+      <button className="btn btn-ghost btn-sm" onClick={() => copy("link", cardShareLink(forShare(card)))}>{done === "link" ? "Link copied" : "Copy link"}</button>
+      <button className="btn btn-ghost btn-sm" onClick={() => download(card)}>Save as a file</button>
+      <button className="btn btn-ghost btn-sm" onClick={() => copy("mcp", mcpConfig(card))}>{done === "mcp" ? "Settings copied" : "Settings for an AI agent"}</button>
       {done === "copy failed" && <span className="muted">The browser blocked copying.</span>}
     </>
   );
@@ -89,50 +89,59 @@ export function Cards({ vaults, sponsor, wallet, set, tick, onChanged, onSpend }
   }
 
   const count = set?.leaves ? String(Object.keys(set.leaves).length) : "—";
+  const vaultCard = (
+    <section className="card">
+      <div className="card-head">
+        <h2>{owner ? "Your card vault" : vault === v4.vault ? "The demo card vault" : "The vault behind your card"}</h2>
+        <div className="vault-pick">
+          <select aria-label="Card vault" value={vault} onChange={(e) => vaults.choose(e.target.value)}>
+            {vaults.options.map((o) => <option key={o.id} value={o.id}>{o.label} · {short(o.id)}</option>)}
+          </select>
+          {vault && <a className="muted" href={`https://stellar.expert/explorer/testnet/contract/${vault}`} target="_blank" rel="noreferrer" aria-label="Open the vault on Stellar Expert">↗</a>}
+        </div>
+      </div>
+      <div className="stats four">
+        <Stat label="XLM locked" value={stats ? amt(stats.collateral, 7) : "…"} unit="XLM" />
+        <Stat label="Safe to borrow" value={stats ? amt(stats.headroom, 7) : "…"} unit="USDC" sub="Safe after a 20% price fall" />
+        <Stat label="Health after a 20% price fall" value={stats ? hfText(stats.stressed) : "…"} sub="Payments stop below 1.3" />
+        <Stat label="Active cards" value={count} sub={set?.leaves ? "Working now" : "Open a current card file to see"} />
+      </div>
+      {owner && (
+        <div className="actions" style={{ alignItems: "center" }}>
+          <button className={`btn ${stats && stats.collateral === 0n ? "btn-primary" : "btn-ghost"}`} aria-expanded={funding} onClick={() => setFunding(!funding)}>Lock XLM</button>
+          {stats && stats.collateral === 0n && <span className="muted">Cards can pay only after the vault holds XLM.</span>}
+        </div>
+      )}
+      {!owner && sponsor && <p className="muted" style={{ margin: "12px 0 0", fontSize: 13 }}>It belongs to <span className="mono">{short(sponsor)}</span>, not to you. You can pay with a card from it{vaults.hasOwn ? ". Choose My vault to give out your own cards." : "."}</p>}
+    </section>
+  );
   return (
     <div className="stack">
       {vaults.ready && !vaults.hasOwn && !demoSponsor && (
-        <div className="gate">
-          <span className="lock-ico"><Icon name="privatecard" /></span>
-          <h2>Get your own card vault</h2>
-          <p>Deploys your own isolated BLS12-381 vault on Blend Pool B, using the card contract already on Testnet. You become its sponsor.</p>
-          <button className="btn btn-primary" disabled={creating || create.running} onClick={createVault}>{creating || create.running ? "Creating your vault…" : "Create My Private Vault"}</button>
+        <section className="card">
+          <div className="card-head"><h2>Give out your own cards</h2></div>
+          <div className="how3">
+            <div><b>1</b><span>Create your card vault</span><p>Only your wallet controls it.</p></div>
+            <div><b>2</b><span>Lock XLM in it</span><p>You keep it. It backs what the cards spend.</p></div>
+            <div><b>3</b><span>Give someone a card</span><p>Set a limit and an end date, then send a link or a file.</p></div>
+          </div>
+          <div className="actions"><button className="btn btn-primary" disabled={creating || create.running} onClick={createVault}>{creating || create.running ? "Creating your vault…" : "Create my card vault"}</button></div>
           {createErr && <div className="alert alert-bad">{createErr}</div>}
-        </div>
+          <Details title="How a card stays private">
+            <p className="muted" style={{ fontSize: 13 }}>A card pays with a zero knowledge proof made in the browser. It shows that some card of this vault has enough left, and not which one. Your vault is a new instance of the card contract already on Testnet (BLS12-381, Blend Pool B). The payee, the amount and the total the vault owes can be seen by anyone.</p>
+          </Details>
+        </section>
       )}
-      <TxPanel tx={create} done="Your vault is ready. Deposit XLM, then issue a card" />
+      <TxPanel tx={create} done="Your vault is ready. Lock XLM in it, then give out a card" />
 
-      <section className="card">
-        <div className="card-head">
-          <h2>Card vault</h2>
-          <div className="vault-pick">
-            <select aria-label="Card vault" value={vault} onChange={(e) => vaults.choose(e.target.value)}>
-              {vaults.options.map((o) => <option key={o.id} value={o.id}>{o.label} · {short(o.id)}</option>)}
-            </select>
-            {vault && <a className="muted" href={`https://stellar.expert/explorer/testnet/contract/${vault}`} target="_blank" rel="noreferrer" aria-label="Open the vault on Stellar Expert">↗</a>}
-          </div>
-        </div>
-        <div className="stats four">
-          <Stat label="XLM collateral" value={stats ? amt(stats.collateral, 7) : "…"} unit="XLM" />
-          <Stat label="Safe to borrow" value={stats ? amt(stats.headroom, 7) : "…"} unit="USDC" sub="Survives a 20% price drop" />
-          <Stat label="Stressed health factor" value={stats ? hfText(stats.stressed) : "…"} sub="The vault refuses spends under 1.3" />
-          <Stat label="Active cards" value={count} sub={set?.leaves ? "Committed on chain" : "Upload a current card file to see"} />
-        </div>
-        {owner && (
-          <div className="actions" style={{ alignItems: "center" }}>
-            <button className={`btn ${stats && stats.collateral === 0n ? "btn-primary" : "btn-ghost"}`} aria-expanded={funding} onClick={() => setFunding(!funding)}>Deposit XLM</button>
-            {stats && stats.collateral === 0n && <span className="muted">Cards can spend only after the vault holds XLM.</span>}
-          </div>
-        )}
-        {!owner && sponsor && <p className="muted" style={{ margin: "12px 0 0", fontSize: 13 }}>Sponsored by <span className="mono">{short(sponsor)}</span>. You can hold and spend its cards{vaults.hasOwn ? "; switch to My vault to issue your own." : "."}</p>}
-      </section>
+      {owner && vaultCard}
       {owner && funding && <Funding vault={vault} address={address} debt={stats?.debt ?? 0n} busy={tx.running} run={tx.run} />}
       {!issuing && <TxPanel tx={tx} done="Confirmed. After a card change, other holders need a new share link" />}
 
       <div className="lines-head">
-        <div><h2>Your cards</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>The card holder needs no XLM and no USDC. The relayer pays the fee.</p></div>
+        <div><h2>Your cards</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>Whoever holds a card needs no money of their own, and pays no network fee.</p></div>
         <div className="actions" style={{ margin: 0 }}>
-          {owner && <button className="btn btn-primary" onClick={() => setIssuing(true)}>+ Issue Private Card</button>}
+          {owner && <button className="btn btn-primary" onClick={() => setIssuing(true)}>+ Give a card</button>}
           <Upload wallet={wallet} className="btn btn-ghost" />
         </div>
       </div>
@@ -149,8 +158,8 @@ export function Cards({ vaults, sponsor, wallet, set, tick, onChanged, onSpend }
       {wallet.ready && !wallet.locked && wallet.cards.length === 0 && (
         <div className="gate">
           <span className="lock-ico"><Icon name="credit" /></span>
-          <h2>No cards for this vault yet</h2>
-          <p>{owner ? "Issue a card for a teammate or an AI agent, or upload a card file you already have." : "Upload the card file you were given, or open the share link."}</p>
+          <h2>No cards yet</h2>
+          <p>{owner ? "Give a card to a teammate or an AI agent, or open a card file you already have." : "Were you given a card? Open its link, or its file here."}</p>
         </div>
       )}
       <div className="pcards">
@@ -165,17 +174,18 @@ export function Cards({ vaults, sponsor, wallet, set, tick, onChanged, onSpend }
               </div>
               <div className="pcard-amt"><b className="num">{amt(limit > spent ? limit - spent : 0n, 7)}</b><span>USDC left of {amt(limit, 7)}</span></div>
               <div className="meter" role="img" aria-label={`${amt(spent, 7)} of ${amt(limit, 7)} USDC spent`}><i style={{ width: `${limit > 0n ? Math.min(100, Number((spent * 100n) / limit)) : 0}%` }} /></div>
-              <div className="pcard-foot"><span className="muted">{days === null ? " " : state === "expired" ? "Expired" : `Expires in about ${days} day${days === 1 ? "" : "s"}`}</span><span className="chip">0 XLM Gasless</span></div>
+              <div className="pcard-foot"><span className="muted">{days === null ? " " : state === "expired" ? "Expired" : `Expires in about ${days} day${days === 1 ? "" : "s"}`}</span><span className="chip">No network fee</span></div>
               <div className="pcard-actions">
-                <button className="btn btn-primary btn-sm" disabled={state !== "active"} onClick={() => { void wallet.select(c.secret); onSpend(); }}>Spend with it</button>
-                <ShareButtons card={fresh(c, set)} />
+                <button className="btn btn-primary btn-sm" disabled={state !== "active"} onClick={() => { void wallet.select(c.secret); onSpend(); }}>Pay with it</button>
                 {owner && state === "active" && <button className="btn btn-sm btn-danger" disabled={tx.running} onClick={() => revoke(c)}>Revoke</button>}
-                <button className="btn btn-ghost btn-sm" onClick={() => confirm("Remove this card from this browser? Without its file or link it cannot be restored.") && wallet.remove(c.secret)}>Remove</button>
+                <details className="more"><summary className="btn btn-ghost btn-sm">Share or remove</summary><div className="chips"><ShareButtons card={fresh(c, set)} />
+                <button className="btn btn-ghost btn-sm" onClick={() => confirm("Remove this card from this browser? Without its file or link it cannot be restored.") && wallet.remove(c.secret)}>Remove</button></div></details>
               </div>
             </article>
           );
         })}
       </div>
+      {!owner && vaultCard}
       {issuing && <Issue vault={vault} wallet={wallet} set={set} onChanged={onChanged} onClose={() => setIssuing(false)} />}
     </div>
   );
@@ -190,13 +200,13 @@ function Funding({ vault, address, debt, busy, run }: { vault: string; address: 
   const x = parseUnits(xlm, 7), u = parseUnits(usdc, 7);
   return (
     <section className="card">
-      <div className="card-head"><h2>Deposit XLM</h2>{balances && <span className="muted">Wallet: {amt(balances.xlm, 7)} XLM</span>}</div>
+      <div className="card-head"><h2>XLM and debt</h2>{balances && <span className="muted">Wallet: {amt(balances.xlm, 7)} XLM</span>}</div>
       <div className="grid2s">
         <div>
-          <AmountField label="XLM collateral" unit="XLM" value={xlm} onChange={setXlm} disabled={busy} />
+          <AmountField label="XLM" unit="XLM" value={xlm} onChange={setXlm} disabled={busy} />
           <div className="chips">
-            <button className="btn btn-primary btn-sm" disabled={busy || !x} onClick={() => run(vault, "deposit_collateral", [i128(x!)], "open", `Deposited ${amt(x!, 7)} XLM into my card vault`)}>Deposit</button>
-            <button className="btn btn-ghost btn-sm" disabled={busy || !x} onClick={() => run(vault, "withdraw_collateral", [i128(x!)], "open", `Withdrew ${amt(x!, 7)} XLM from my card vault`)}>Withdraw</button>
+            <button className="btn btn-primary btn-sm" disabled={busy || !x} onClick={() => run(vault, "deposit_collateral", [i128(x!)], "open", `Deposited ${amt(x!, 7)} XLM into my card vault`)}>Lock</button>
+            <button className="btn btn-ghost btn-sm" disabled={busy || !x} onClick={() => run(vault, "withdraw_collateral", [i128(x!)], "open", `Withdrew ${amt(x!, 7)} XLM from my card vault`)}>Take back</button>
           </div>
         </div>
         <div>
@@ -246,7 +256,7 @@ function Issue({ vault, wallet, set, onChanged, onClose }: { vault: string; wall
   return (
     <div className="modal-back" onClick={(e) => e.target === e.currentTarget && !busy && onClose()}>
       <div className="modal card" role="dialog" aria-modal="true" aria-label="Issue a private card">
-        <div className="card-head"><h2>{made ? "Card issued" : "Issue a private card"}</h2><button className="btn btn-ghost btn-sm" disabled={busy} onClick={onClose}>Close</button></div>
+        <div className="card-head"><h2>{made ? "The card is ready" : "Give a card"}</h2><button className="btn btn-ghost btn-sm" disabled={busy} onClick={onClose}>Close</button></div>
         {made ? (
           <>
             <p className="muted">“{made.nickname}” can spend up to {amt(BigInt(made.limit), 7)} USDC. Give it to its holder now.</p>
@@ -263,12 +273,12 @@ function Issue({ vault, wallet, set, onChanged, onClose }: { vault: string; wall
             {unknown && (
               <label className="alert alert-warn" style={{ display: "flex", gap: 10 }}>
                 <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
-                <span>This browser does not know the vault's current cards. Upload any current card file to keep them, or tick this to revoke them all and start a new set.</span>
+                <span>This browser does not know the vault's current cards. Open any current card file to keep them, or tick this to stop them all and start again.</span>
               </label>
             )}
             {err && <div className="alert alert-bad">{err}</div>}
-            <TxPanel tx={tx} done="Card committed on chain" />
-            <button className="btn btn-accent wide" disabled={!ready} onClick={issue}>{busy ? "Waiting for your wallet…" : "Sign and issue"}</button>
+            <TxPanel tx={tx} done="The card is on chain" />
+            <button className="btn btn-accent wide" disabled={!ready} onClick={issue}>{busy ? "Waiting for your wallet…" : "Sign and make the card"}</button>
           </>
         )}
       </div>

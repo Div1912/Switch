@@ -13,7 +13,7 @@ export function Upload({ wallet, className }: { wallet: CardWallet; className: s
   }
   return (
     <>
-      <button className={className} onClick={() => input.current?.click()}>Upload Card File</button>
+      <button className={className} onClick={() => input.current?.click()}>Open a card file</button>
       <input ref={input} type="file" accept=".json,application/json" hidden aria-label="Card file" onChange={(e) => pick(e.target.files?.[0])} />
     </>
   );

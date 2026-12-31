@@ -1,5 +1,5 @@
 "use client";
-// Spend & Agent tab: pay an address privately, or run one x402 agent cycle (402, critic, proof, gasless pay, data).
+// Pay with a card tab: pay an address privately, or run one x402 agent cycle (402, critic, proof, gasless pay, data).
 // The proof is built in this browser; the card secret never leaves it.
 import { useEffect, useState } from "react";
 import deploy from "../../../../cli/testnet.json";
@@ -67,7 +67,7 @@ export function Spend({ owner, wallet, set, onChanged, onIssue }: { owner: boole
             <span className="muted num">{amt(left(card), 7)} USDC left of {amt(BigInt(card.limit), 7)}</span>
           </div>
           <span className={`badge ${state === "active" ? "ok" : ""}`}>{STATE_LABEL[state!]}</span>
-          <span className="chip">0 XLM Gasless</span>
+          <span className="chip">No network fee</span>
           <Upload wallet={wallet} className="btn btn-ghost btn-sm" />
         </div>
       ) : (

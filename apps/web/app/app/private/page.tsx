@@ -10,7 +10,7 @@ import { Cards } from "./Cards";
 import { Spend } from "./Spend";
 import { Statements } from "./Statements";
 
-const TABS = ["Cards", "Spend & Agent", "Statements"];
+const TABS = ["Cards", "Pay with a card", "Statements"];
 
 export default function Private() {
   const { address } = useApp();
@@ -30,7 +30,7 @@ export default function Private() {
 
   return (
     <div className="private-page">
-      <PageHead title="Private cards" sub="Cards that spend company credit with a zero-knowledge proof, so limits and balances stay private. Testnet, unaudited." right={<span className="badge ok">0 XLM Gasless</span>} />
+      <PageHead title="Private cards" sub="Give a teammate or an AI agent a card with a limit. On chain, nobody can see which card paid, its limit or its balance. Testnet, unaudited." right={<span className="badge ok">No network fee</span>} />
       <div className="fit-tabs"><Pills tabs={TABS} tab={tab} onTab={go} /></div>
       {wallet.note && <div className="alert alert-warn" role="alert">{wallet.note}</div>}
       {vault.err && <div className="alert alert-bad">Could not read the vault: {vault.err}</div>}
