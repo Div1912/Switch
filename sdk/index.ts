@@ -29,3 +29,4 @@ export * from "./exit";
 export * from "./seat";
 export * from "./cash";
 export * from "./backed";
+export * from "./way-out";

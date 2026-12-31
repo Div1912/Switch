@@ -11,6 +11,8 @@ import { server } from "../sdk/positions";
 const hashes = JSON.parse(readFileSync("contracts/wasm-hashes.json", "utf8")).wasm as Record<string, string>;
 const DEPLOYED: [string, string, string][] = [
   ["SeatSwap", deploy.seatSwap.contract, "seat_swap"],
+  ["WayOut", deploy.wayOut.contract, "way_out"],
+  ["WayOut till", deploy.wayOut.till, "way_out_till"],
   ["Backed account (demo)", deploy.backed.demo, "backed_account"],
   ["Promise book", deploy.backed.book, "promise_book"],
   // Some of these were deployed from earlier builds of the same contracts and are listed as DIFFERENT.
@@ -29,8 +31,8 @@ const DEPLOYED: [string, string, string][] = [
   ["StreamingCreditVault (demo)", deploy.streaming.vault, "streaming_credit_vault"],
 ];
 
-// These two were deployed from this source, so a difference is a failure.
-const MUST = ["seat_swap", "backed_account", "promise_book"];
+// These were deployed from this source, so a difference is a failure.
+const MUST = ["seat_swap", "way_out", "way_out_till", "backed_account", "promise_book"];
 let same = 0, wrong = 0;
 const rows: string[] = [];
 for (const [name, id, wasm] of DEPLOYED) {
@@ -42,4 +44,4 @@ for (const [name, id, wasm] of DEPLOYED) {
 }
 console.log(rows.join("\n"));
 console.log(`\n${same} of ${DEPLOYED.length} deployed contracts run exactly this commit's source.`);
-if (wrong) { console.error("SeatSwap or the backed account could not be matched."); process.exit(1); }
+if (wrong) { console.error("A contract that must match this source does not."); process.exit(1); }

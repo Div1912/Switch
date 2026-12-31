@@ -115,8 +115,8 @@ export async function depositsIn(pool: string, owner: string): Promise<Deposit[]
   return out.filter((d) => d.amount > 0n);
 }
 
-const b64url = (s: string) => btoa(s).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-const unb64url = (s: string) => atob(s.replaceAll("-", "+").replaceAll("_", "/"));
+export const b64url = (s: string) => btoa(s).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+export const unb64url = (s: string) => atob(s.replaceAll("-", "+").replaceAll("_", "/"));
 
 /** The signed offer as text for a link. */
 export function encodeOffer(s: SignedOffer): string {
