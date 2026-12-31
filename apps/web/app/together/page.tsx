@@ -1,0 +1,32 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { TogetherDemo } from "../../lib/TogetherDemo";
+import { ThemeToggle } from "../../lib/ThemeToggle";
+
+export const metadata: Metadata = { title: "Leave together | SWITCH", description: "A lending pool is frozen and has no cash. One borrower changes pools and takes three stuck savers out in the same transaction. On Stellar Testnet, with no wallet." };
+
+export default function TogetherPage() {
+  return (
+    <>
+      <header className="wrap topbar">
+        <Link href="/" className="brand"><span className="brand-mark" />SWITCH</Link>
+        <div className="row"><span className="badge" style={{ whiteSpace: "nowrap" }}>Testnet<span className="max-[560px]:hidden"> · no wallet needed</span></span><ThemeToggle /><Link href="/proof" className="btn btn-ghost btn-sm">Proof</Link></div>
+      </header>
+      <main className="wrap" style={{ display: "grid", gap: 20, padding: "24px 24px 48px" }}>
+        <div>
+          <h1 style={{ margin: "0 0 6px" }}>Nobody can leave alone. So they leave together.</h1>
+          <p className="muted" style={{ margin: 0, maxWidth: 660 }}>A lending pool with no cash cannot pay its savers. But when a borrower moves a loan to another pool, the new pool pays off the old loan, and that money goes to the savers.</p>
+        </div>
+          <div style={{ display: "grid", gap: 14 }}>
+            <TogetherDemo />
+            <p className="muted" style={{ margin: 0, maxWidth: 560, fontSize: 14 }}>
+              The two pools are made for this run only and run Blend&apos;s own code. We play all the people, each with its own test account
+              made in your browser. In a terminal: <span className="mono" style={{ whiteSpace: "nowrap" }}>npm run demo:together</span>.
+              No borrower around? <Link href="/try">Sell your place to a new saver</Link>.
+            </p>
+          </div>
+      </main>
+      <footer className="wrap footer">SWITCH is experimental software on Stellar Testnet. It is unaudited.</footer>
+    </>
+  );
+}

@@ -1,0 +1,9 @@
+/* The "leave together" card on /together. It adds to saver-demo.css and uses its colours. */
+.tg { max-width: 560px; }
+.tg-list { list-style: none; margin: 12px 0 14px; padding: 0; display: grid; gap: 8px; }
+.tg-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border: 1px solid var(--sd-line); border-radius: 14px; padding: 11px 14px; font-size: 16px; transition: background 0.4s ease; }
+.tg-list b { font-weight: 500; }
+.tg-list span { color: var(--sd-mute); text-align: right; font-variant-numeric: tabular-nums; }
+.tg-list li.bad { background: var(--sd-badbg); } .tg-list li.bad span { color: var(--sd-bad); }
+.tg-list li.ok { background: var(--sd-okbg); } .tg-list li.ok span { color: var(--sd-ok); }
+@media (prefers-reduced-motion: reduce) { .tg-list li { transition: none; } }
