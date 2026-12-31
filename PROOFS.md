@@ -11,6 +11,20 @@ Every row is a real Stellar Testnet transaction; open any hash on Stellar Expert
 | A buyer takes the saver's signed offer: 199.98 USDC to the saver, the pool's cash does not move | [`22d614a0…1210`](https://stellar.expert/explorer/testnet/tx/22d614a0d403aac93d60c9e8261fdc73c371cdf686b638a9d02f32366fad1210) |
 | A saver leaves a vault that has 8 USDC of cash and 200 USDC of savings: a buyer takes the signed offer, 199.96 USDC to the saver, the shares to the buyer. The [test vault](https://stellar.expert/explorer/testnet/contract/CAZRLLHGXIKELXRHJXVHWQZYGWACSNNQ53EAPUEIWKDNHJROLSNOZ7QD) runs the same code as the Mainnet earnUSDC vault, with test money (`npm run demo:vault`) | [`f3765e67…6e33`](https://stellar.expert/explorer/testnet/tx/f3765e675dacd31f7334a8c8f41afffb81c26b8ea0c5dfe1cc37422cc6706e33) |
 
+## Leave together (WayOut)
+
+`npm run demo:together` runs all of it again with fresh accounts.
+
+| What | Transaction |
+|---|---|
+| WayOut deployed (no admin, no upgrade) | [`27e12c45…1eda`](https://stellar.expert/explorer/testnet/tx/27e12c454d0777b82c0adc7ac8a2a71992a8a7d2e155c1a034d9f28a175c1eda) |
+| Its till deployed, bound to WayOut | [`57125f50…0841`](https://stellar.expert/explorer/testnet/tx/57125f509410a6e57b916cf65b3e0b3168a16e1eec791287a59bfa93ee890841) |
+| Two demo pools with Blend's own code | [`2e7ef236…047a`](https://stellar.expert/explorer/testnet/tx/2e7ef236fe67d5316f7eb195c9c32a9fc25f79c9e8562e4b3381579648bb047a) |
+| The fastest saver takes the cash and Pool A is frozen, with 1 dollar left | [`0a6d789e…0e8c`](https://stellar.expert/explorer/testnet/tx/0a6d789e0d0a384cc57dc92b1f6f1e65aa39633b166b4b2f1c40bda35d5c0e8c) |
+| One loan moves to Pool B and three savers leave Pool A, in one transaction | [`bbb068a4…c527`](https://stellar.expert/explorer/testnet/tx/bbb068a4a2147afd0918f437254538f2d16f8e2f4aa349ed7fe8fbd860c0c527) |
+| The same with fifteen savers of 30 dollars each: 29.70 to every one of them | [`1f6c5417…fcf0`](https://stellar.expert/explorer/testnet/tx/1f6c5417fc1ebd6b186e82f7d736e0eb9ec528e5c4e6e1d146d9cb8002e1fcf0) |
+| A second taker comes too late: rejected, Error #3, already taken | [`ab3e2f0d…025a`](https://stellar.expert/explorer/testnet/tx/ab3e2f0dea29e1f698a57bfcf2b8a2cd6eb418fe915dc0e7cf6575d691d6025a) |
+
 ## Backed pay (BackedAccount)
 
 Demo account [`CDXUFX6F…R6CV`](https://stellar.expert/explorer/testnet/contract/CDXUFX6FER3EDR6Q6LSAUATSEA7F7XZOR2C6VT45WIAJTMJ53FX2R6CV), on Pool B with PriceGuard as second price. Break one yourself with `npm run demo:pay`.
