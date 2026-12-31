@@ -1,4 +1,4 @@
-// npm run judge: every check that needs no key, one after another, with one summary at the end. Takes about five minutes.
+// npm run judge: every check that needs no key, one after another, with one summary at the end. Takes about seven minutes.
 // Testnet can be busy, so a step that fails gets a second try.
 import { spawnSync } from "node:child_process";
 
@@ -6,6 +6,7 @@ const STEPS = [
   ["test", "The SDK's own tests"],
   ["demo", "A loan moves between two pools in one transaction"],
   ["demo:seat", "A saver leaves a pool that has no cash"],
+  ["demo:together", "One borrower changes pools and three stuck savers leave too"],
   ["demo:pay", "A boss tries every way out of a salary, and the worker is paid"],
   ["demo:vault", "A saver leaves a full vault"],
   ["cash", "How much cash is ready on Mainnet, read only"],

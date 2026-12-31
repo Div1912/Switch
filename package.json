@@ -8,6 +8,7 @@
     "demo": "tsx scripts/demo.ts",
     "demo:seat": "tsx scripts/demo-seat.ts",
     "demo:pay": "tsx scripts/demo-pay.ts",
+    "demo:together": "tsx scripts/demo-together.ts",
     "keeper:pay": "tsx scripts/backed-keeper.ts",
     "demo:vault": "tsx scripts/demo-vault.ts",
     "cash": "tsx scripts/cash.ts",
