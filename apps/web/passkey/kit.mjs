@@ -1,7 +1,7 @@
 // Testnet Experimental (Unaudited Passkey Kit). Browser side of the passkey smart wallet: create it, find it again,
 // and sign its authorization entries. Only base64 XDR crosses the boundary, so the app keeps its own SDK version.
 // No secrets: the private key never leaves the device's passkey.
-import { PasskeyKit } from "passkey-kit";
+import { PasskeyKit, SignerKey, SignerStore } from "passkey-kit";
 import { LocalStorageAdapter } from "passkey-kit/storage";
 import { Client as PasskeyClient } from "passkey-kit-sdk";
 import { xdr } from "@stellar/stellar-sdk";
@@ -40,4 +40,13 @@ export async function signEntry(session, entry, expiration) {
   use(session.contractId, session.keyId);
   const signed = await kit.signAuthEntry(xdr.SorobanAuthorizationEntry.fromXDR(entry, "base64"), undefined, { expiration });
   return signed.toXDR("base64");
+}
+/** Add `guard` as a signer that may touch only `contracts`, or with none, remove it. Changes to a wallet's own signers go
+ *  through Passkey Kit's builders and its admin signature, which covers exactly that one call. Returns what to submit. */
+export async function signGuard(session, guard, contracts, expiration) {
+  use(session.contractId, session.keyId);
+  const tx = await (contracts ? kit.addPolicy(guard, new Map(contracts.map((c) => [c, undefined])), SignerStore.Persistent) : kit.remove(SignerKey.Policy(guard)));
+  await kit.signAdmin(tx, undefined, { expiration });
+  const op = tx.built.operations[0];
+  return { func: op.func.toXDR("base64"), auth: op.auth.map((a) => a.toXDR("base64")) };
 }

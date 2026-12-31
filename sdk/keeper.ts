@@ -18,9 +18,11 @@ export interface GuardRoute { guard: string; router: string; poolA: string; pool
 
 /** Passkey Kit `SignerKey::Policy(guard)`. */
 export const policyKey = (guard: string) => vec(sym("Policy"), addr(guard));
+/** Each contract once, in the order Soroban wants the keys of a map: by the bytes of the address, not by its letters. */
+export const mapOrder = (contracts: string[]) => [...new Set(contracts)].sort((a, b) => Buffer.compare(contractBytes(a), contractBytes(b)));
 /** Passkey Kit `Signer::Policy(guard, no expiry, limited to these contracts, persistent)`. */
 export function policySigner(guard: string, contracts: string[]): xdr.ScVal {
-  const limits = vec(xdr.ScVal.scvMap([...new Set(contracts)].sort((a, b) => Buffer.compare(contractBytes(a), contractBytes(b)))
+  const limits = vec(xdr.ScVal.scvMap(mapOrder(contracts)
     .map((c) => new xdr.ScMapEntry({ key: addr(c), val: xdr.ScVal.scvVoid() }))));
   return vec(sym("Policy"), addr(guard), vec(xdr.ScVal.scvVoid()), limits, vec(sym("Persistent")));
 }

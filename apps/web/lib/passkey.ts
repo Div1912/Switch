@@ -1,7 +1,9 @@
 "use client";
 // Testnet Experimental (Unaudited Passkey Kit). Drives the passkey smart wallet from the app: the bundle in
 // /passkey/kit.js asks the device to sign, /api/passkey pays the fee. Nothing secret is stored in the browser.
-import { Networks, TransactionBuilder, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Address, Networks, TransactionBuilder, scValToNative, xdr } from "@stellar/stellar-sdk";
+import deploy from "../../cli/testnet.json";
+import { mapOrder, moveContracts } from "../../../sdk/keeper";
 import { authSigner } from "../../../sdk/seat";
 import type { ContractWallet } from "../../../sdk/tx";
 
@@ -79,6 +81,15 @@ const isSigned = (e: xdr.SorobanAuthorizationEntry) => {
   return !!sig && scValToNative(sig) !== null; // an unsigned entry carries an empty value
 };
 
+/** Turning automatic moves on or off changes the wallet's own signers. The passkey signs that only for the app's MoveGuard. */
+const guardRoute = { guard: deploy.moveGuard.contract, router: deploy.router, poolA: deploy.pools.A, poolB: deploy.pools.B, debt: deploy.assets.USDC, collateral: deploy.assets.XLM };
+function guardChange(func: xdr.HostFunction, wallet: string): "on" | "off" | null {
+  if (func.type !== "hostFunctionTypeInvokeContract") return null;
+  const call = (func as unknown as { invokeContract: { contractAddress: Parameters<typeof Address.fromScAddress>[0]; functionName: string | Uint8Array } }).invokeContract;
+  if (Address.fromScAddress(call.contractAddress).toString() !== wallet) return null;
+  return ({ add_signer: "on", remove_signer: "off" } as Record<string, "on" | "off">)[String(call.functionName)] ?? null;
+}
+
 /** The signed-in passkey as the app's wallet: it signs the one authorization a call needs, the server pays the fee. */
 export const passkeyWallet = (session: PasskeySession): ContractWallet => ({
   source: relayer,
@@ -87,7 +98,11 @@ export const passkeyWallet = (session: PasskeySession): ContractWallet => ({
     // Anything besides this wallet's own entry has to be signed already, such as the seller's half of an offer.
     const mine = auth.filter((e) => authSigner(e) === session.contractId), others = auth.filter((e) => !mine.includes(e));
     if (mine.length !== 1 || !others.every(isSigned)) throw new Error("This action needs a signature this wallet cannot give.");
-    const k = await kit();
+    const k = await kit(), change = guardChange(func, session.contractId);
+    if (change) {
+      const s: { func: string; auth: string[] } = await k.signGuard(session, guardRoute.guard, change === "on" ? mapOrder(moveContracts(guardRoute)) : null, ledger + 60);
+      return submit(xdr.HostFunction.fromXDR(s.func, "base64"), s.auth);
+    }
     const signed: string = await k.signEntry(session, mine[0].toXDR("base64"), ledger + 60);
     return submit(func, [...others, signed]);
   },
