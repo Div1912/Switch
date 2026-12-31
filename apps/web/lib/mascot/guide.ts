@@ -15,11 +15,11 @@ export function routeLabel(path: string): string {
   if (path === "/") return "Landing page";
   if (path.startsWith("/login")) return "Wallet connect";
   if (path === "/proof" || path.startsWith("/app/proof")) return "On-chain proof";
-  if (path === "/app") return "Dashboard";
+  if (path === "/app") return "Home";
   if (path.startsWith("/app/save")) return "Save";
-  if (path.startsWith("/app/leave")) return "Leave a pool";
+  if (path.startsWith("/app/leave")) return "Way out";
   if (path.startsWith("/app/borrow")) return "Borrow";
-  if (path.startsWith("/app/repay")) return "Repay";
+  if (path.startsWith("/app/repay")) return "Pay back";
   if (path.startsWith("/app/pay")) return "Pay";
   if (path.startsWith("/app/switch")) return "Move a loan";
   if (path.startsWith("/app/cards")) return "Family limits";

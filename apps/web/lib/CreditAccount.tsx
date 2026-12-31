@@ -129,7 +129,7 @@ function PartRow({ p, open, onToggle, onChanged }: { p: Part; open: boolean; onT
           {p.kind === "loan" ? (
             <div className="actions">
               <Link href={`/app/borrow?pool=${p.pool === POOL_A ? "A" : "B"}`} className="btn btn-primary btn-sm">Add XLM or borrow</Link>
-              {p.owed > 0n && <Link href="/app/repay" className="btn btn-ghost btn-sm">Repay</Link>}
+              {p.owed > 0n && <Link href="/app/repay" className="btn btn-ghost btn-sm">Pay back</Link>}
               <Link href="/app/pay" className="btn btn-ghost btn-sm">Pay with it</Link>
               {p.owed > 0n && <Link href={`/app/switch?from=${p.pool === POOL_A ? "A" : "B"}`} className="btn btn-ghost btn-sm">Move to Pool {p.pool === POOL_A ? "B" : "A"}</Link>}
             </div>

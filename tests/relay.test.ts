@@ -56,7 +56,7 @@ test("taking an offer is paid for with the seller's own signature beside the wal
   assert.ok("why" in judge(take.func, [unsignedOffer(c(), offer), ...take.auth], withSeat)); // the seller signed for another contract
   assert.ok("why" in judge(take.func, [unsignedOffer(seat, { ...offer, seller: deps.relayer }), ...take.auth], withSeat)); // never the relayer's own money
   // WayOut takes a list, with one signature for each saver.
-  const open = (who: string): OpenOffer => ({ seller: who, door: { kind: "Blend", place: c(), collateral: false }, asset: c(), amount: 10n, start: 1, end: 9, maxDiscountBps: 100, id: 1n });
+  const open = (who: string): OpenOffer => ({ seller: who, door: { kind: "Blend", place: c(), collateral: false }, asset: c(), amount: 10n, start: 1, end: 9, rise: 5, maxDiscountBps: 100, id: 1n });
   const list = [open(seller), open(Keypair.random().publicKey())], at = { contract: seat, till: c() }, signed = list.map((o) => unsignedOpenOffer(at, o));
   const both = signedCall(seat, "take", [xdr.ScVal.scvVec(list.map(openOfferToScVal)), new Address(wallet).toScVal(), howToScVal({ kind: "Save" }), max]);
   assert.deepEqual(judge(both.func, [...signed, ...both.auth], withSeat), { wallet, vault: undefined });

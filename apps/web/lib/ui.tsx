@@ -126,7 +126,7 @@ export function useTx(address: string, onConfirmed: () => void | Promise<void>) 
   const run = (contract: string, fn: string, args: xdr.ScVal[], kind: ActivityItem["kind"], note: string, table?: Record<number, string>) =>
     go((on) => executeCall(contract, fn, args, address, varialSigner, on, undefined, undefined, table), kind, note);
   const runOp = (op: xdr.Operation, kind: ActivityItem["kind"], note: string) => go((on) => executeOp(op, address, varialSigner, on), kind, note);
-  return { ...s, running, run, runOp, reset: () => setS({ status: null, failAt: null, err: null, receipt: null }) };
+  return { ...s, running, run, runOp, runWith: go, reset: () => setS({ status: null, failAt: null, err: null, receipt: null }) };
 }
 
 export function TxPanel({ tx, done }: { tx: TxState; done: string }) {

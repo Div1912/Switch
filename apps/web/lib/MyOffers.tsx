@@ -1,5 +1,5 @@
 "use client";
-// My offers, on Leave a pool: every offer this wallet signed that can still be found, where it stands, its link, and
+// My offers, on Way out: every seat offer this wallet signed that can still be found, where it stands, its link, and
 // cancelling. Works for a Varial and a passkey wallet, whose signer the app shell has already set.
 import { useCallback, useEffect, useState } from "react";
 import deploy from "../../cli/testnet.json";

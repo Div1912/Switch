@@ -1,16 +1,17 @@
 "use client";
 // The other half of an open offer (contracts/way-out, Stellar Testnet): a borrower opens the link, sees what each way of
-// taking the savers out costs and gives, and signs once. Several links can be taken together. MakeOffer signs the offers.
+// taking the savers out costs, gives and does to their loan, and signs once. Several links can be taken together.
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import deploy from "../../cli/testnet.json";
-import { addr, fmt, getPosition, getReserve, read } from "../../../sdk/positions";
-import { tokenBalance } from "../../../sdk/credit";
+import { fmt, getPosition, getReserve, read } from "../../../sdk/positions";
+import { readMarket, readRisk, tokenBalance } from "../../../sdk/credit";
 import { setContractWallet } from "../../../sdk/tx";
-import { cancelOpenOffer, decodeOpenOffers, readOpenPrice, takeOpenOffers, waysToTake, type How, type SignedOpenOffer, type Ways } from "../../../sdk/way-out";
+import { cancelOpenOffer, decodeOpenOffers, healthAfter, readOpenPrice, takeOpenOffers, waysToTake, type How, type SignedOpenOffer, type Ways } from "../../../sdk/way-out";
 import { poolLabel, POOL_A, POOL_B, tokenName, USDC, XLM } from "./app-context";
 import { connect, varialSigner } from "./wallet";
 import { loadSession, passkeyWallet } from "./passkey";
+import { hfText } from "./ui";
 
 const W = deploy.wayOut;
 const num = (v: bigint) => Number(fmt(v, 7)).toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -25,10 +26,30 @@ function readLink(text: string): SignedOpenOffer[] {
   return list;
 }
 
+type Health = Partial<Record<"Repay" | "Move", string>>;
+/** The loan's safety before and after paying back or moving, in words. Left out when a price is missing. */
+async function healthOfWays(address: string, from: string, to: string, asset: string, ways: Ways): Promise<Health> {
+  const here = await readRisk(from, address);
+  if (here.unpriced.length) return {};
+  const out: Health = {};
+  if (ways.repay) {
+    const h = healthAfter({ lines: here.lines, asset, how: { kind: "Repay", pool: from, amount: ways.repay } });
+    out.Repay = `Loan safety: ${hfText(h.before.hf)} now, ${hfText(h.after.hf)} after.`;
+  }
+  if (ways.move) {
+    const [there, market] = await Promise.all([readRisk(to, address), readMarket(to, ways.move.collateral, asset)]);
+    if (!there.unpriced.length && market.usable) {
+      const h = healthAfter({ lines: here.lines, asset, how: { kind: "Move", move: ways.move }, there: { lines: there.lines, market } });
+      out.Move = `Loan safety: ${hfText(h.before.hf)} now, ${hfText(h.there!.hf)} in ${poolLabel(to)} after.`;
+    }
+  }
+  return out;
+}
+
 export function TakeTogether({ text }: { text: string }) {
   const [offers, setOffers] = useState<SignedOpenOffer[]>([]);
   const [prices, setPrices] = useState<bigint[] | null>(null);
-  const [me, setMe] = useState<{ address: string; ways: Ways } | null>(null);
+  const [me, setMe] = useState<{ address: string; ways: Ways; health: Health } | null>(null);
   const [more, setMore] = useState("");
   const [state, setState] = useState("");
   const [err, setErr] = useState("");
@@ -66,7 +87,12 @@ export function TakeTogether({ text }: { text: string }) {
     return waysToTake({ exits, asset: first.asset, from, to, reserve, loan, balance, frozen: Number(config.value.status) > 3 });
   };
   const act = async (label: string, fn: () => Promise<void>) => { setErr(""); setState(label); try { await fn(); } catch (e) { setErr(say(e)); } setState(""); };
-  const look = () => act("Reading your loan…", async () => { const address = await wallet(); setMe({ address, ways: await waysOf(address) }); });
+  const look = () => act("Reading your loan…", async () => {
+    const address = await wallet();
+    if (offers.some((s) => s.offer.seller === address)) throw new Error("You signed this way out yourself. Somebody else has to take it. You can cancel it.");
+    const ways = await waysOf(address);
+    setMe({ address, ways, health: await healthOfWays(address, from, to, first.asset, ways).catch(() => ({})) });
+  });
   const take = (kind: How["kind"]) => act("Waiting for your signature…", async () => {
     const ways = await waysOf(me!.address); // interest and cash move, so read once more
     const how: How | null = kind === "Move" ? ways.move ? { kind, move: ways.move } : null : kind === "Repay" ? ways.repay ? { kind, pool: from, amount: ways.repay } : null : ways.save ? { kind } : null;
@@ -87,9 +113,9 @@ export function TakeTogether({ text }: { text: string }) {
   });
 
   const choices: { kind: How["kind"]; title: string; sub: string; why?: string }[] = me ? [
-    { kind: "Move", title: `Move my loan to ${poolLabel(to)}`, why: me.ways.why.move, sub: `${poolLabel(to)} lends you what you owe in ${poolLabel(from)}. You bring no ${token}, and you owe the same there.` },
-    { kind: "Repay", title: "Pay back part of my loan", why: me.ways.why.repay, sub: me.ways.repay ? `You pay ${num(me.ways.repay)} ${token}${gain > 0n ? ` and get ${num(gain)} back at once` : ""}. You owe ${num(me.ways.repay)} less.` : "" },
-    { kind: "Save", title: "Take their place as a saver", why: me.ways.why.save, sub: `You pay ${num(exits - gain)} ${token}, and ${num(exits)} of savings here are yours. You may have to wait before you can withdraw.` },
+    { kind: "Repay", title: "Pay back part of my loan", why: me.ways.why.repay, sub: me.ways.repay ? `You pay ${num(me.ways.repay)} ${token}${gain > 0n ? ` and get ${num(gain)} back at once` : ""}. You owe ${num(me.ways.repay)} less. ${me.health.Repay ?? ""}` : "" },
+    { kind: "Move", title: `Move my loan to ${poolLabel(to)}`, why: me.ways.why.move, sub: `${poolLabel(to)} lends you what you owe in ${poolLabel(from)}. You bring no ${token}, and you owe the same there.${gain > 0n ? ` You get ${num(gain)} at once.` : ""} ${me.health.Move ?? ""}` },
+    { kind: "Save", title: "Take their place as a saver", why: me.ways.why.save, sub: `You pay ${num(exits - gain)} ${token}, and ${num(exits)} of savings here are yours. You may have to wait before you can withdraw. No loan is needed, and none changes.` },
   ] : [];
 
   return (
@@ -105,7 +131,7 @@ export function TakeTogether({ text }: { text: string }) {
             {offers.map(({ offer: o }, i) => (
               <tr key={`${o.seller}${o.id}`}><td className="mono">{o.seller.slice(0, 6)}…{o.seller.slice(-4)}</td><td>{num(o.amount)} {token}{prices ? `, takes ${num(prices[i])} now` : ""}. Gives up {o.maxDiscountBps / 100}% at most</td></tr>
             ))}
-            <tr><td>You gain</td><td>{!prices ? "not open now" : gain > 0n ? `${num(gain)} ${token}, and more the longer nobody takes it` : "nothing right now. The pool has the cash to pay them, or the offer is new"}</td></tr>
+            <tr><td>You gain</td><td>{!prices ? "not open now" : gain > 0n ? `${num(gain)} ${token} now. It grows up to what each saver signed, and ends when the pool has cash again` : "nothing right now. Either the pool can pay them, or the contract has not been told that it is dry"}</td></tr>
           </tbody></table>
           {!me && <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
             <button className="btn btn-primary" disabled={!!state || !prices} onClick={look}>{state || "See what I can do"}</button>
@@ -113,7 +139,7 @@ export function TakeTogether({ text }: { text: string }) {
           </div>}
           {choices.map((c) => (
             <div key={c.kind} className="kvrow" style={{ alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              <span style={{ flex: "1 1 260px" }}><b>{c.title}</b><br /><span className="muted" style={{ fontSize: 13 }}>{c.why ?? c.sub}</span></span>
+              <span style={{ flex: "1 1 260px" }}><b>{c.title}</b>{c.kind === "Repay" && !c.why && <span className="badge ok" style={{ marginLeft: 8 }}>Simplest</span>}<br /><span className="muted" style={{ fontSize: 13 }}>{c.why ?? c.sub}</span></span>
               <button className="btn btn-primary btn-sm" aria-label={c.title} disabled={!!c.why || !!state || !prices} onClick={() => take(c.kind)}>{c.kind === "Move" ? "Move" : c.kind === "Repay" ? "Pay back" : "Take it"}</button>
             </div>
           ))}
@@ -123,7 +149,7 @@ export function TakeTogether({ text }: { text: string }) {
           </label>
         </>
       )}
-      <p className="muted" style={{ margin: 0, fontSize: 13 }}>All of it happens in one transaction, or none of it. <Link href="/together">Leave a pool yourself</Link></p>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>All of it happens in one transaction, or none of it. Only want to pay back? <Link href="/app/repay">Pay back in the app</Link> takes waiting savers along. <a href="/together">Sign your own way out</a></p>
     </section>
   );
 }

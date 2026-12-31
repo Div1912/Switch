@@ -11,6 +11,15 @@ const SEAT: [string, string, string][] = [
   ["Leaving a vault that has 8 USDC of cash: a buyer takes the signed offer for the shares", "f3765e675dacd31f7334a8c8f41afffb81c26b8ea0c5dfe1cc37422cc6706e33", "199.96 USDC to the saver, the shares to the buyer; a Testnet vault with the same code as the Mainnet earnUSDC vault, and test money"],
   ["SeatSwap deployed", "0e937656c96e73585fe124e4f916a9e54cda4932238b2dff9def5a0bbdebbb02", "no admin, holds nothing between calls"],
 ];
+// The way out of a dry pool (WayOut and OfferBoard, sdk/together-demo.ts).
+const out = deploy.wayOut.proofs;
+const WAY_OUT: [string, string, string][] = [
+  ["A saver puts a signed way out on the public list", out.post, "200 dollars in Pool A, at most 1% less; the list checked that the savings are there"],
+  ["The pool runs dry, and a saver shows it to the contract", out.mark, "from this ledger on the discount grows from zero"],
+  ["A borrower pays back 300, and two savers leave in the same transaction", out.repay, "297 to the savers, 3 back to the borrower, the pool's cash did not move"],
+  ["A borrower with no dollars moves a loan of 200 to another pool, and a saver leaves", out.move, "198 to the saver, 2 to the borrower"],
+  ["Fifteen savers leave with one loan", out.fifteen, "15 signatures and a loan of 450 in one transaction"],
+];
 // Every row is a real Stellar Testnet transaction. Failures were sent on purpose with one intent field changed,
 // so the router's own check reverts on chain (scripts/proof-failures.ts). Nothing moves in a reverted tx.
 const SUCCESS: [string, string, string][] = [
@@ -166,7 +175,10 @@ export function ProofContent({ loans }: { loans?: ReactNode }) {
     <>
       <Pills tabs={["Leave a pool", "Loan moves", "Borrow & pay", "Shared credit", "Private cards", "Pay & business", "Fund & bridge", "Live or simulated"]} tab={tab} onTab={setTab} />
       {tab === 0 && <div className="stack">
-        <Table title="Leaving a pool that has no cash (SeatSwap)" rows={SEAT} ok />
+        <Table title="A signed way out, taken by a borrower (WayOut)" rows={WAY_OUT} ok />
+        <Table title="A second taker for the same offer" rows={[["A second borrower comes too late", out.late, "Error #3, already taken"]]} />
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Run it yourself on the <a href="/together">Way out page</a> or with <span className="mono">npm run demo:together</span>.</p>
+        <Table title="Handing savings to a buyer (SeatSwap)" rows={SEAT} ok />
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>Run it yourself on the Try page or with <span className="mono">npm run demo:seat</span>, and the vault with <span className="mono">npm run demo:vault</span>: each run makes its own transactions. <span className="mono">npm run verify:deployed</span> shows that <a href={`https://stellar.expert/explorer/testnet/contract/${deploy.seatSwap.contract}`} target="_blank" rel="noreferrer">the contract on Testnet</a> is the code in the repo. The other tabs prove the rest of SWITCH.</p>
       </div>}
       {tab === 5 && <div className="stack">

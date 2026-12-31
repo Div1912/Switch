@@ -6,7 +6,7 @@ const STEPS = [
   ["test", "The SDK's own tests"],
   ["demo", "A loan moves between two pools in one transaction"],
   ["demo:seat", "A saver leaves a pool that has no cash"],
-  ["demo:together", "One borrower changes pools and three stuck savers leave too"],
+  ["demo:together", "Three savers are stuck in a dry pool, and two borrowers let them out"],
   ["demo:pay", "A boss tries every way out of a salary, and the worker is paid"],
   ["demo:vault", "A saver leaves a full vault"],
   ["cash", "How much cash is ready on Mainnet, read only"],

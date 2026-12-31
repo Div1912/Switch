@@ -13,6 +13,7 @@ const DEPLOYED: [string, string, string][] = [
   ["SeatSwap", deploy.seatSwap.contract, "seat_swap"],
   ["WayOut", deploy.wayOut.contract, "way_out"],
   ["WayOut till", deploy.wayOut.till, "way_out_till"],
+  ["OfferBoard", deploy.wayOut.board, "offer_board"],
   ["Backed account (demo)", deploy.backed.demo, "backed_account"],
   ["Promise book", deploy.backed.book, "promise_book"],
   // Some of these were deployed from earlier builds of the same contracts and are listed as DIFFERENT.
@@ -32,7 +33,7 @@ const DEPLOYED: [string, string, string][] = [
 ];
 
 // These were deployed from this source, so a difference is a failure.
-const MUST = ["seat_swap", "way_out", "way_out_till", "backed_account", "promise_book"];
+const MUST = ["seat_swap", "way_out", "way_out_till", "offer_board", "backed_account", "promise_book"];
 let same = 0, wrong = 0;
 const rows: string[] = [];
 for (const [name, id, wasm] of DEPLOYED) {

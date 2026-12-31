@@ -1,11 +1,11 @@
-// Checks every Stellar transaction hash that the README, PROOFS.md, docs/features.md and the Proof page cite: each must
+// Checks every Stellar transaction hash that the README, PROOFS.md, the docs and the Proof page cite: each must
 // exist on Testnet, and its result must match the row (rows about reverts must have failed, the rest succeeded).
 // Reads Horizon, which keeps full history. EVM hashes (0x...) and WASM hashes are skipped and listed.
 // Usage: npm run check:proofs
 import { readFileSync } from "node:fs";
 
 const HORIZON = process.env.SWITCH_HORIZON ?? "https://horizon-testnet.stellar.org";
-const FILES = ["README.md", "PROOFS.md", "docs/features.md", "docs/leave-a-pool.md", "apps/web/app/proof/ProofContent.tsx"];
+const FILES = ["README.md", "PROOFS.md", "docs/features.md", "docs/leave-a-pool.md", "docs/leave-together.md", "docs/contracts.md", "apps/web/app/proof/ProofContent.tsx"];
 // A hash on a line with one of these words is cited as a transaction that must have failed.
 const FAILURE_WORDS = /revert|rejected|Error #\d|#\d+ [A-Z][A-Za-z]+/i;
 

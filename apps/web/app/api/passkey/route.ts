@@ -20,7 +20,9 @@ function key(): Keypair | null {
   try { return Keypair.fromSecret(s); } catch { return null; }
 }
 // The app's own contracts. Credit line vaults are per wallet, so they are recognised by their pinned WASM instead.
+const board = (deploy.wayOut as { board?: string }).board; // the public list of ways out
 const apps = [
+  ...(board ? [board] : []),
   deploy.assets.USDC, deploy.assets.XLM, deploy.names.contract, deploy.pools.A, deploy.pools.B, deploy.private.vault, deploy.streaming.vault, deploy.backed.demo,
   deploy.router, ...deploy.routes.map((r) => r.router), ...Object.values(deploy.credit.routers), deploy.moveGuard.contract, deploy.seatSwap.contract, deploy.wayOut.contract,
 ];

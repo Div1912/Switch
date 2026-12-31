@@ -9,6 +9,7 @@ import { POOL_A, POOL_B, USDC, XLM, poolLabel, tokenName, useApp } from "../../l
 import { CreditAccount } from "../../lib/CreditAccount";
 import { MyPromises } from "../../lib/MyPromises";
 import { MySalary } from "../../lib/MySalary";
+import { SavingsCard } from "../../lib/WayOut";
 import { Icon } from "../../lib/icons";
 import { Odo, Skel, TokenLogo, amt } from "../../lib/ui";
 import { PROFILE_EVENT, cachedProfile } from "../../lib/profile";
@@ -47,13 +48,13 @@ const TOOLS = [
 function StartCard({ xlm, usdc }: { xlm: bigint | undefined; usdc: bigint | undefined }) {
   const funded = !!xlm && xlm > 0n;
   const steps: [string, string, boolean][] = [
-    ["Get test money", funded ? `Done. You hold ${amt(xlm, 7, 0)} XLM and ${amt(usdc ?? 0n, 7, 0)} USDC. It is Testnet money with no real value.` : "Free Testnet XLM, with no real value. Your wallet needs some before anything else. Get it under Add money.", funded],
-    ["Put XLM in a pool", "It keeps earning there, and it backs what you borrow.", false],
-    ["Borrow USDC and use it", "Pay with it, share it, or move the whole loan to another pool.", false],
+    ["Get test money", funded ? `Done. You hold ${amt(xlm, 7, 0)} XLM and ${amt(usdc ?? 0n, 7, 0)} USDC. It is Testnet money with no real value.` : "Free Testnet XLM, with no real value. Your wallet needs some before anything else. Get it under Add money, USDC too.", funded],
+    ["Save USDC in a pool", "It earns what borrowers pay, and you can take it out while the pool has cash.", false],
+    ["Sign your way out", "In the same sitting. If the pool ever runs dry, a borrower who pays back can let you out.", false],
   ];
   return (
     <section className="card start">
-      <div className="card-head"><h2>Start here</h2>{funded ? <Link href="/app/borrow" className="btn btn-primary btn-sm">Put XLM in a pool</Link> : <Link href="/app/fund?tab=receive" className="btn btn-primary btn-sm">Get test money</Link>}</div>
+      <div className="card-head"><h2>Start here</h2>{funded ? <div className="row" style={{ gap: 8 }}><Link href="/app/save" className="btn btn-primary btn-sm">Save</Link><Link href="/app/borrow" className="btn btn-ghost btn-sm">Or borrow with XLM</Link></div> : <Link href="/app/fund?tab=receive" className="btn btn-primary btn-sm">Get test money</Link>}</div>
       <ol>{steps.map(([t, d, done], i) => <li key={t}><b>{done ? "✓" : i + 1}</b><div><span>{t}</span><p>{d}</p></div></li>)}</ol>
     </section>
   );
@@ -72,7 +73,7 @@ function LeaveCard({ mine }: { mine: Deposit[] | null }) {
       <div className="leave-say">
         <h2>Pool has no cash? Sell your place.</h2>
         <p>Someone who wants to save there pays you and takes over your deposit.</p>
-        <div className="row"><Link href="/app/leave" className="btn btn-primary">{mine?.length === 0 ? "See how it works" : "Leave a pool"}</Link><Link href="/app/save" className="btn btn-ghost">Save USDC</Link></div>
+        <div className="row"><Link href="/app/leave" className="btn btn-primary">{mine?.length === 0 ? "See how it works" : "Way out"}</Link><Link href="/app/save" className="btn btn-ghost">Save USDC</Link></div>
       </div>
       <div className="leave-now">
         {mine?.length ? mine.map((d) => <div key={`${d.pool}${d.asset}${d.collateral}`} className="kvrow"><span>{d.collateral ? "Locked in" : "Your savings in"} {poolLabel(d.pool)}</span><b className="num">{amt(d.amount, d.decimals, 0)} {tokenName(d.asset)}</b></div>)
@@ -115,8 +116,8 @@ export default function Overview() {
   const lowest = [hfA, hfB].filter((v): v is bigint => v !== null).sort((x, y) => (x < y ? -1 : 1))[0] ?? null;
   // Only when something needs a hand. With nothing wrong, the screen says nothing.
   const next = alertA && radar && snap?.a.lines.some((l) => l.debt > 0n) ? { t: `Pool A shows risk: ${radar.a.filter((x) => x.level === "alert").map((x) => x.label).join(", ")}`, d: "You can move your loan to Pool B in one transaction.", href: "/app/switch", cta: "Move to Pool B", tone: "bad" }
-    : radar?.a.some((x) => x.level === "alert" && x.label.includes("utilization")) && mine?.some((d) => d.pool === POOL_A && d.asset === USDC) ? { t: "Pool A is nearly out of cash", d: "Your savings there may not come out right now. You can hand them to a buyer instead.", href: "/app/leave", cta: "Leave a pool", tone: "warn" }
-    : lowest !== null && lowest < 1_3000000n ? { t: "Your loan safety is low", d: "Repay part of your debt to move away from liquidation. Repay suggests the exact amount.", href: "/app/repay", cta: "Repay now", tone: "warn" }
+    : radar?.a.some((x) => x.level === "alert" && x.label.includes("utilization")) && mine?.some((d) => d.pool === POOL_A && d.asset === USDC) ? { t: "Pool A is nearly out of cash", d: "Your savings there may not come out right now. Look at your way out, or hand them to a buyer.", href: "/app/leave", cta: "Way out", tone: "warn" }
+    : lowest !== null && lowest < 1_3000000n ? { t: "Your loan safety is low", d: "Repay part of your debt to move away from liquidation. Pay back suggests the exact amount.", href: "/app/repay", cta: "Pay back", tone: "warn" }
     : null;
   return (
     <>
@@ -128,6 +129,7 @@ export default function Overview() {
         <button className="btn btn-ghost btn-sm" onClick={() => load()}>Refresh</button>
       </header>
       {loadErr && <div className="alert alert-bad">{loadErr}</div>}
+      <SavingsCard wallet={address} again={snap} />
 
       {next && (
         <section className={`banner ${next.tone}`}>

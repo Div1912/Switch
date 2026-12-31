@@ -18,25 +18,24 @@ import { initials } from "../../lib/profile-shape";
 
 keepCardLink(); // a shared card link must be read before the login guard can redirect
 
-// Every tool is in the menu, under the three parts of the product. A phone shows PHONE in the bottom bar and the rest behind More.
+// Every tool is in the menu: MAIN is the way through the product, from saving to paying back, and the rest is under More.
+// A phone shows MAIN in the bottom bar and the rest behind More.
 interface Tool { href: string; label: string; icon: string }
 const GROUPS: { title: string; items: Tool[] }[] = [
-  { title: "Your account", items: [
-    { href: "/app", label: "Overview", icon: "home" },
-    { href: "/app/borrow", label: "Borrow", icon: "borrow" },
-    { href: "/app/pay", label: "Pay", icon: "pay" },
-    { href: "/app/repay", label: "Repay", icon: "repay" },
-    { href: "/app/fund", label: "Add money", icon: "swap" },
+  { title: "Save and borrow", items: [
+    { href: "/app", label: "Home", icon: "home" },
     { href: "/app/save", label: "Save", icon: "save" },
+    { href: "/app/leave", label: "Way out", icon: "logout" },
+    { href: "/app/borrow", label: "Borrow", icon: "borrow" },
+    { href: "/app/repay", label: "Pay back", icon: "repay" },
   ] },
-  { title: "Family and business", items: [
+  { title: "More", items: [
+    { href: "/app/pay", label: "Pay", icon: "pay" },
+    { href: "/app/fund", label: "Add money", icon: "swap" },
+    { href: "/app/switch", label: "Move a loan", icon: "switch" },
     { href: "/app/cards", label: "Family limits", icon: "credit" },
     { href: "/app/private", label: "Private cards", icon: "privatecard" },
     { href: "/app/business", label: "Business", icon: "business" },
-  ] },
-  { title: "Move or leave", items: [
-    { href: "/app/switch", label: "Move a loan", icon: "switch" },
-    { href: "/app/leave", label: "Leave a pool", icon: "logout" },
   ] },
   { title: "", items: [
     { href: "/app/activity", label: "Activity", icon: "activity" },
@@ -44,7 +43,7 @@ const GROUPS: { title: string; items: Tool[] }[] = [
   ] },
 ];
 const NAV = GROUPS.flatMap((g) => g.items);
-const PHONE = ["/app", "/app/borrow", "/app/pay", "/app/leave"];
+const PHONE = GROUPS[0].items.map((n) => n.href);
 const isOn = (path: string, href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
 
 /** A new passkey wallet is empty. Lending needs XLM as collateral, so offer the Testnet faucet. */
@@ -282,7 +281,7 @@ function Shell({ children }: { children: ReactNode }) {
       </aside>
       <div className="main">
         <header className="top">
-          <div className="crumb"><span>SWITCH</span><i>/</i><b>{here?.label ?? "Overview"}</b></div>
+          <div className="crumb"><span>SWITCH</span><i>/</i><b>{here?.label ?? "Home"}</b></div>
           <div className="row">
             <span className="net"><i />Stellar Testnet</span>
             <Link href="/app/profile" className="addr" title={address}><span className="dot ok" />{who}</Link>
@@ -296,14 +295,14 @@ function Shell({ children }: { children: ReactNode }) {
       <div ref={moreRef} className="phonenav">
         {more && (
           <nav className="moresheet" id="more-tools" aria-label="More tools">
-            {GROUPS.map((g) => <Fragment key={g.title}>{g.title && <h3>{g.title}</h3>}{g.items.filter((n) => rest.includes(n)).map((n) => (
+            {GROUPS.slice(1).map((g) => <Fragment key={g.title}>{g.title && <h3>{g.title}</h3>}{g.items.map((n) => (
               <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={isOn(path, n.href) ? "page" : undefined}><Icon name={n.icon} />{n.label}</Link>
             ))}</Fragment>)}
           </nav>
         )}
-        <nav className="tabbar" aria-label="Main">
+        <nav className="tabbar" aria-label="Main" style={{ gridTemplateColumns: `repeat(${PHONE.length + 1}, minmax(0, 1fr))` }}>
           {NAV.filter((n) => PHONE.includes(n.href)).map((n) => (
-            <Link key={n.href} href={n.href} aria-current={isOn(path, n.href) ? "page" : undefined}><Icon name={n.icon} />{n.label.split(" ")[0]}</Link>
+            <Link key={n.href} href={n.href} aria-current={isOn(path, n.href) ? "page" : undefined}><Icon name={n.icon} /><span style={{ whiteSpace: "nowrap" }}>{n.label}</span></Link>
           ))}
           <button type="button" className={rest.some((n) => isOn(path, n.href)) ? "on" : undefined} aria-expanded={more} aria-controls="more-tools" onClick={() => setMore((m) => !m)}>
             <Icon name="more" />More{risky && <span className="alert-dot" />}

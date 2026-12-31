@@ -1,7 +1,7 @@
 name: Pay keeper
 
 # Looks after every backed account on Testnet: next paydays set aside, pay moved into USDC when the alarm is on. The calls
-# are open to anyone, so this job holds no keys. Runs every hour from the main branch, and by hand.
+# are open to anyone, so this job holds no keys. It also tells WayOut which pools cannot pay their savers now. Runs every hour from the main branch, and by hand.
 on:
   schedule:
     - cron: "17 * * * *"
@@ -23,3 +23,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run keeper:pay || (sleep 60; npm run keeper:pay)
+      - run: npm run keeper:way-out || (sleep 60; npm run keeper:way-out)
+        continue-on-error: true

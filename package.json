@@ -9,6 +9,7 @@
     "demo:seat": "tsx scripts/demo-seat.ts",
     "demo:pay": "tsx scripts/demo-pay.ts",
     "demo:together": "tsx scripts/demo-together.ts",
+    "keeper:way-out": "tsx scripts/way-out-keeper.ts",
     "keeper:pay": "tsx scripts/backed-keeper.ts",
     "demo:vault": "tsx scripts/demo-vault.ts",
     "cash": "tsx scripts/cash.ts",
@@ -26,7 +27,7 @@
     "zk:fixtures": "tsx zk/scripts/fixtures.ts",
     "test:zk": "node --import tsx --test tests/zk.test.ts",
     "test:v4": "node --import tsx --test tests/v4.test.ts",
-    "test": "node --import tsx --test tests/sdk.test.ts tests/sponsor.test.ts tests/credit.test.ts tests/delegate.test.ts tests/profile.test.ts tests/scan.test.ts tests/relay.test.ts tests/keeper.test.ts tests/chairs.test.ts tests/seat.test.ts tests/names.test.ts tests/account.test.ts tests/backed.test.ts tests/way-out.test.ts"
+    "test": "node --import tsx --test tests/sdk.test.ts tests/sponsor.test.ts tests/credit.test.ts tests/delegate.test.ts tests/profile.test.ts tests/scan.test.ts tests/relay.test.ts tests/keeper.test.ts tests/chairs.test.ts tests/seat.test.ts tests/names.test.ts tests/account.test.ts tests/backed.test.ts tests/way-out.test.ts tests/way-out-state.test.ts tests/offer-board.test.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",

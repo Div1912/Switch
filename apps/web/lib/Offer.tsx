@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import deploy from "../../cli/testnet.json";
 import { fmt, parseUnits, server } from "../../../sdk/positions";
 import { cancelOffer, decodeOffer, depositsIn, encodeOffer, readQuote, signOffer, takeOffer, unsignedOffer, type Deposit, type Offer, type SeatQuote, type SignedOffer } from "../../../sdk/seat";
-import { encodeOpenOffers, signOpenOffer, unsignedOpenOffer, type OpenOffer } from "../../../sdk/way-out";
 import { connect, varialAuthSigner, varialSigner } from "./wallet";
 import { loadSession, passkeyWallet, signAuthWithPasskey } from "./passkey";
 import { keepOffer } from "./offers";
+import { outLink, signOut } from "./way-out-data";
+import { OPEN_FOR } from "./way-out-state";
 import { setContractWallet } from "../../../sdk/tx";
 
 // Leave a pool by handing the savings to someone else (contracts/seat-swap, Stellar Testnet). MakeOffer: pick a deposit,
@@ -46,7 +47,7 @@ export function MakeOffer({ wallet, together }: { wallet?: string; together?: bo
       const r = wallet ? { address: wallet } : passkey ? { address: passkey.contractId } : await connect();
       if ("error" in r) throw new Error(r.error);
       setMe(r.address);
-      setDeposits((await Promise.all(Object.keys(POOLS).map((p) => depositsIn(p, r.address)))).flat().filter((d) => TOKENS[d.asset]));
+      setDeposits((await Promise.all(Object.keys(POOLS).map((p) => depositsIn(p, r.address)))).flat().filter((d) => TOKENS[d.asset] && d.amount >= 100_000n));
     } catch (e) { setErr(say(e)); }
     setBusy(false);
   }, [wallet]);
@@ -65,10 +66,9 @@ export function MakeOffer({ wallet, together }: { wallet?: string; together?: bo
         start: sequence, end: sequence + length, maxDiscountBps: bps, minReceive: units - (units * BigInt(bps)) / 10_000n, id: BigInt(Date.now()),
       };
       const passkey = loadSession();
-      if (together) {
-        const open: OpenOffer = { seller: me, door: { kind: "Blend", place: d.pool, collateral: d.collateral }, asset: d.asset, amount: units, start: sequence, end: sequence + length, maxDiscountBps: bps, id: BigInt(Date.now()) };
-        const auth = passkey ? await signAuthWithPasskey(passkey, unsignedOpenOffer(deploy.wayOut, open), open.end + 1) : (await signOpenOffer(deploy.wayOut, open, varialAuthSigner(me))).auth;
-        setLink(`${window.location.origin}/together#${encodeOpenOffers([{ offer: open, auth }])}`); setBusy(false);
+      if (together) { // the discount grows only once the contract was told that the pool is dry, for as long as `length`
+        const open = await signOut(me, { ...d, amount: units }, { bps, rise: length, open: OPEN_FOR[2][1] });
+        setLink(`${window.location.origin}${outLink([open])}`); setBusy(false);
         return;
       }
       const signed: SignedOffer = passkey
@@ -101,7 +101,7 @@ export function MakeOffer({ wallet, together }: { wallet?: string; together?: bo
         {wallet && <h2 style={{ margin: 0 }}>Your savings</h2>}
         {!wallet && !deposits && (
           <div>
-            <h2 style={{ margin: "0 0 6px" }}>With your own wallet</h2>
+            <h2 style={{ margin: "0 0 6px" }}>{together ? "Sign your own way out" : "With your own wallet"}</h2>
             <p className="muted" style={{ margin: 0 }}>{together && "Sign one offer and send the link to anyone with a loan in the same pool. What they pay back goes to you. "}You need a wallet on Stellar Testnet (Varial, or the passkey wallet from this app) with a deposit in Pool A or Pool B. You can add one in <Link href="/app/save">the app</Link>. Looking at your deposits signs nothing.</p>
           </div>
         )}
@@ -129,17 +129,17 @@ export function MakeOffer({ wallet, together }: { wallet?: string; together?: bo
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}><span>Most I would give up</span>
               {DISCOUNTS.map((b) => <button key={b} className={`btn btn-sm ${b === bps ? "btn-primary" : "btn-ghost"}`} onClick={() => setBps(b)}>{b / 100}%</button>)}
             </div>
-            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}><span>Reached after</span>
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}><span>{together ? "Grown over" : "Reached after"}</span>
               {LENGTHS.map(([name, l]) => <button key={l} className={`btn btn-sm ${l === length ? "btn-primary" : "btn-ghost"}`} onClick={() => setLength(l)}>{name}</button>)}
             </div>
-            {ok && <p style={{ margin: 0 }}>You get between {num(units - (units * BigInt(bps)) / 10_000n)} and {num(units)} {TOKENS[d.asset]}. Signing sends nothing and costs nothing.</p>}
+            {ok && <p style={{ margin: 0 }}>You get between {num(units - (units * BigInt(bps)) / 10_000n)} and {num(units)} {TOKENS[d.asset]}. {together && "Nothing is given up while the pool can pay you. It can be taken for up to 170 days. "}Signing sends nothing and costs nothing.</p>}
             <button className="btn btn-primary" style={{ justifySelf: "start" }} disabled={!ok || busy} onClick={sign}>{busy ? "Waiting for your wallet…" : "Sign the offer"}</button>
           </>
         )}
         {err && <p style={{ margin: 0 }}>{err}</p>}
         {link && (
           <div style={{ display: "grid", gap: 8 }}>
-            <p style={{ margin: 0 }}><b>Your offer is ready.</b> Anyone with this link can take it as you signed it, and nobody can change it. {together ? "Keep the link: you need it to cancel the offer. If you take your savings out yourself, cancel it, or it works again when you save there again." : wallet ? "It is in My offers below, so you can find or cancel it later." : <>You find it again in the app, in <Link href="/app/leave">Leave a pool</Link>.</>}</p>
+            <p style={{ margin: 0 }}><b>Your offer is ready.</b> Anyone with this link can take it as you signed it, and nobody can change it. {together ? <>It is kept in this browser, so you find it in the app, in <Link href="/app/leave">Way out</Link>, where you can put it on the public list or cancel it. If you take your savings out yourself, cancel it, or it works again when you save there again.</> : wallet ? "It is in My offers below, so you can find or cancel it later." : <>You find it again in the app, in <Link href="/app/leave">Way out</Link>.</>}</p>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <button className="btn btn-primary btn-sm" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true)).catch(() => {})}>{copied ? "Copied" : "Copy link"}</button>
               <a className="btn btn-ghost btn-sm" href={link} {...(wallet ? { target: "_blank", rel: "noreferrer" } : {})}>{together ? "See what a borrower sees" : "See what a buyer sees"}</a>

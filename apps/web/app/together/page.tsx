@@ -4,7 +4,7 @@ import { TogetherDemo } from "../../lib/TogetherDemo";
 import { TogetherDesk } from "../../lib/TogetherDesk";
 import { ThemeToggle } from "../../lib/ThemeToggle";
 
-export const metadata: Metadata = { title: "Leave together | SWITCH", description: "A lending pool is frozen and has no cash. One borrower changes pools and takes three stuck savers out in the same transaction. On Stellar Testnet, with no wallet." };
+export const metadata: Metadata = { title: "Sign your way out | SWITCH", description: "Sign your way out on the day you save. If the pool runs dry, the next borrower who pays back lets you out in the same transaction. Try it on Stellar Testnet, with no wallet." };
 
 export default function TogetherPage() {
   return (
@@ -15,8 +15,8 @@ export default function TogetherPage() {
       </header>
       <main className="wrap" style={{ display: "grid", gap: 20, padding: "24px 24px 48px" }}>
         <div>
-          <h1 style={{ margin: "0 0 6px" }}>Nobody can leave alone. So they leave together.</h1>
-          <p className="muted" style={{ margin: 0, maxWidth: 660 }}>A lending pool with no cash cannot pay its savers. But when a borrower moves a loan to another pool, the new pool pays off the old loan, and that money goes to the savers.</p>
+          <h1 style={{ margin: "0 0 6px" }}>Sign your way out on the day you save.</h1>
+          <p className="muted" style={{ margin: 0, maxWidth: 660 }}>If the pool runs dry, the next borrower who pays back lets you out: their money becomes your withdrawal, in one transaction. A borrower who moves the loan to another pool can do the same.</p>
         </div>
         <TogetherDesk>
           <div style={{ display: "grid", gap: 14 }}>
