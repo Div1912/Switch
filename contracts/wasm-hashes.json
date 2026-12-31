@@ -11,6 +11,7 @@
     "flash_receiver": "01da9183dab158d6b2426e1b2011a4d4653f8ed8551241fff6a4bfdde74f83ee",
     "mock_oracle": "204d609df8f44af2a69610ac6c63fdf5004fb9b2ee49240cab0ec6c541b2c6aa",
     "move_guard": "0fa58473311e6a209d5f5f0823a732d33ebf8af004cf6dd538d41974776bceec",
+    "offer_board": "57e2abd55c40f3d25a7f4d2ceac4b0d6ad5200e2dbc6ce9edcb1df7ae788a9bb",
     "price_guard": "a1a47e385df57fce200fb58d7a31ba56ac11accb2088450949fbc3d414e52403",
     "private_credit_vault": "3733937e51ec13b644179713af1cec738cd34ce4af0342be1d2c32e5fb902727",
     "promise_book": "00656f4370566526aaba7de564cf9fac1cabf98379fe70399b8ebf795d5bc231",
@@ -19,7 +20,7 @@
     "streaming_credit_vault": "ef923b539ffff2841bf05f4ca2831e72780dfc961514023de52fad1042ac1ecb",
     "switch_names": "bc75594188f11f98a811c27fd424a7474253b7dbc2b2f0f516216bc74bfbc669",
     "switch_router": "3ad81e7120336a4a40c649b1626f494c5dfb634a45723f3c0b4526603c441a82",
-    "way_out": "1865864bcdf4d95c056c13b8a9d4ac953782fcd5521b7d7227c63aa7c89994b0",
+    "way_out": "de872b186cc0588bcfd7aa991d785403f532fcfe2281f8bb90af01c6a7e4df85",
     "way_out_till": "21178aa2c46edd4b10bf18cc2ea36108b9c5794aee5ac430586d1c0699ef3d70"
   }
 }

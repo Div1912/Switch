@@ -100,6 +100,7 @@ fn a_changed_offer_is_refused() {
         Offer { amount: 201 * U, ..signed.clone() },
         Offer { start: 1, ..signed.clone() },
         Offer { end: 1051, ..signed.clone() },
+        Offer { rise: 1, ..signed.clone() },
         Offer { id: 2, ..signed.clone() },
         Offer { door, ..signed.clone() },
     ] {
@@ -154,6 +155,7 @@ fn a_saver_who_could_leave_alone_pays_nothing() {
     let s = setup();
     let e = &s.env;
     let (offers, before) = (vec![e, s.maya(100, 1), s.ana(100, 1)], s.usdc.balance(&s.nina));
+    s.half_way(&offers);
     assert_eq!(s.way.price(&offers.get_unchecked(0)), 99 * U);
     s.a.submit(&s.nina, &s.nina, &s.nina, &req(e, &s.usdc.address, 100 * U, 0));
     assert_eq!(s.way.price(&offers.get_unchecked(0)), 100 * U);
@@ -255,12 +257,9 @@ fn dates_amounts_and_cancelled_offers() {
     let e = &s.env;
     let offer = s.maya(100, 1);
     let price = |o: &Offer| s.way.try_price(o).map_err(|e| e.unwrap());
-    for (ledger, want) in [(999, None), (1000, Some(100 * U)), (1050, Some(99 * U)), (1100, Some(98 * U)), (1101, None)] {
+    for (ledger, open) in [(999, false), (1000, true), (1100, true), (1101, false)] {
         e.ledger().set_sequence_number(ledger);
-        assert_eq!(price(&offer).ok().map(|p| p.unwrap()), want);
-        if want.is_none() {
-            assert_eq!(price(&offer), Err(Error::NotOpen.into()));
-        }
+        assert_eq!(price(&offer), if open { Ok(Ok(100 * U)) } else { Err(Error::NotOpen.into()) });
     }
     e.ledger().set_sequence_number(1050);
     e.ledger().set_max_entry_ttl(3_110_400);
@@ -268,6 +267,7 @@ fn dates_amounts_and_cancelled_offers() {
         Offer { amount: 0, ..offer.clone() },
         Offer { end: 1000, ..offer.clone() },
         Offer { max_discount_bps: 10_001, ..offer.clone() },
+        Offer { rise: 0, ..offer.clone() },
         Offer { end: 1050 + 3_110_399, ..offer.clone() },
     ] {
         assert_eq!(price(&bad), Err(Error::BadOffer.into()));
@@ -277,7 +277,7 @@ fn dates_amounts_and_cancelled_offers() {
     assert_eq!(s.way.try_take(&vec![e], &s.leo, &How::Save, &0), Err(Ok(Error::BadOffer.into())));
     let other = Offer { asset: s.xlm.address.clone(), ..s.ravi(10, 3) };
     assert_eq!(s.way.try_take(&vec![e, s.maya(10, 2), other], &s.leo, &How::Save, &0), Err(Ok(Error::BadOffer.into())));
-    assert_eq!(s.way.try_take(&s.one(offer.clone()), &s.leo, &s.move_all(), &(U + 1)), Err(Ok(Error::TooDear.into())));
+    assert_eq!(s.way.try_take(&s.one(offer.clone()), &s.leo, &s.move_all(), &1), Err(Ok(Error::TooDear.into())));
 
     // Only Maya can cancel.
     let cancel = |who: &Address, nonce| {
@@ -295,12 +295,16 @@ fn rounding_is_never_against_the_saver() {
     let s = setup();
     for amount in [1i128, 2, 3, 7, 49, 51, 101, 9_999, 10_001, 123_456_789] {
         for bps in [0u32, 1, 3, 199, 3_333, 10_000] {
-            for span in [1u32, 3, 7, 100, 17_280] {
-                for at in [0, 1.min(span), span / 2, span] {
-                    s.env.ledger().set_sequence_number(1000 + at);
-                    let offer = Offer { amount, end: 1000 + span, max_discount_bps: bps, ..s.maya(1, 1) };
-                    let given_up = amount - s.way.price(&offer);
-                    assert!(given_up * 10_000 * span as i128 <= amount * bps as i128 * at as i128);
+            for rise in [1u32, 3, 7, 100, 17_280] {
+                let offer = Offer { amount: 11 * U + amount, end: 1050 + rise, rise, max_discount_bps: bps, ..s.maya(1, 1) };
+                s.env.ledger().set_sequence_number(1050);
+                s.way.mark(&s.one(offer.clone()));
+                for at in [0, 1.min(rise), rise / 2, rise] {
+                    s.env.ledger().set_sequence_number(1050 + at);
+                    let given_up = offer.amount - s.way.price(&offer);
+                    let line = offer.amount * bps as i128 * at as i128;
+                    assert!(given_up * 10_000 * rise as i128 <= line);
+                    assert!((given_up + 2) * 10_000 * rise as i128 > line, "and the discount is really there");
                 }
             }
         }

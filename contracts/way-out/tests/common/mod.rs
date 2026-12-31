@@ -209,14 +209,14 @@ pub fn setup<'a>() -> S<'a> {
     env.register_at(&till, Till, (way.address.clone(),));
     let (till, xlm) = (TillClient::new(&env, &till), TokenClient::new(&env, &xlm));
     env.mock_all_auths(); // from here every signature has to hang on the call its owner made
-    env.ledger().set_sequence_number(1050); // half way through the offers below
+    env.ledger().set_sequence_number(1050); // the offers below are open
     S { env, a, b, usdc, xlm, vault, way, till, maya, ravi, ana, leo, nina }
 }
 
 impl S<'_> {
     pub fn offer(&self, seller: &Address, door: Door, amount: i128, id: u64) -> Offer {
         let asset = self.usdc.address.clone();
-        Offer { seller: seller.clone(), door, asset, amount: amount * U, start: 1000, end: 1100, max_discount_bps: 200, id }
+        Offer { seller: seller.clone(), door, asset, amount: amount * U, start: 1000, end: 1100, rise: 100, max_discount_bps: 200, id }
     }
     pub fn maya(&self, amount: i128, id: u64) -> Offer {
         self.offer(&self.maya, Door::Blend(self.a.address.clone(), true), amount, id)
@@ -230,6 +230,14 @@ impl S<'_> {
     /// 200, 150 and 100 dollars leaving.
     pub fn three(&self) -> Vec<Offer> {
         vec![&self.env, self.maya(200, 1), self.ravi(150, 1), self.ana(100, 1)]
+    }
+    pub fn wait(&self, ledgers: u32) {
+        self.env.ledger().with_mut(|l| l.sequence_number += ledgers);
+    }
+    /// Somebody marks the offers and half of the rise passes: 1% of discount.
+    pub fn half_way(&self, offers: &Vec<Offer>) {
+        self.way.mark(offers);
+        self.wait(50);
     }
     pub fn owed(&self, pool: &pool::Client, who: &Address) -> i128 {
         let debt = pool.get_positions(who).liabilities.get(0).unwrap_or(0);

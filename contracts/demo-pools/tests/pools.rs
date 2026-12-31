@@ -59,14 +59,16 @@ fn everybody_leaves_a_dry_and_frozen_pool() {
         assert!(dry.try_submit(saver, saver, saver, &vec![&env, ask(&p.world, *amount, 1)]).is_err());
     }
 
-    env.ledger().set_sequence_number(1_100);
     let mut offers = vec![&env];
     for (saver, amount) in &savers {
         offers.push_back(Offer {
             seller: saver.clone(), door: Door::Blend(p.dry.clone(), false), asset: p.world.clone(), amount: *amount, start: 1_000, end: 1_200,
-            max_discount_bps: 200, id: 1,
+            rise: 100, max_discount_bps: 200, id: 1,
         });
     }
+    way.mark(&offers);
+    show("mark");
+    env.ledger().set_sequence_number(1_050); // half of the rise
     let all = Move { from: p.dry.clone(), to: p.open.clone(), repay: 501 * U, collateral: xlm, withdraw: 6_000 * U, deposit: 6_000 * U };
     assert_eq!(way.take(&offers, &leo, &How::Move(all), &0), 5 * U);
     show("take");

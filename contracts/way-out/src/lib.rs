@@ -1,9 +1,10 @@
 #![no_std]
 //! WayOut: savers and borrowers of a lending pool let each other out when the pool has no cash.
 //!
-//! A saver signs one offer: what they hold, how long it is open, and the most they will give up. It names nobody. The
-//! discount starts at zero and rises in a line until `end`, so the first taker who finds it worth it sets the price. When
-//! the pool has the cash to pay the saver anyway, there is no discount.
+//! A saver signs one offer: what they hold, how long it can be taken, and the most they will give up. It names nobody and
+//! gives up nothing while the pool can pay. When the pool has less cash than the offer, anyone can `mark` it. From that
+//! ledger the discount rises in a line from zero, so the first taker who finds it worth it sets the price. When the cash
+//! is back, anyone can clear the mark, and the next dry spell starts from zero again.
 //! Whoever takes offers brings the money, in one of three ways:
 //!  - `Move`: a borrower takes their loan to another pool. The new pool lends the money, it pays the old loan back, and
 //!    the same money leaves the old pool as the savers' withdrawals. The borrower needs no money of their own;
@@ -15,14 +16,18 @@
 //! No admin, no fee, no funds kept, no way to change the code. A saver's signature covers the exact offer and the exact
 //! calls made on their savings. The contract does not check that a pool or vault is honest, so an app must show only
 //! those it knows. A false one can cost the taker who picked it, never the savers next to it.
+//!
+//! What the mark cannot stop: the contract sees the pool only when someone calls it. If nobody clears a mark while there is
+//! cash, whoever drains the pool twice for a moment still gets the discount, at most the one the saver signed. And for the
+//! price of a fee, someone can put cash in, clear the mark and take the cash out again, so that the discount starts over.
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, contractclient, panic_with_error, symbol_short,
-    token, vec, xdr::ToXdr, Address, BytesN, Env, IntoVal, Symbol, Vec,
+    token, vec, xdr::ToXdr, Address, BytesN, Env, IntoVal, Symbol, Val, Vec,
 };
 
 #[path = "../../way-out-till/src/types.rs"]
 pub mod types;
-use types::{Door, Exit, FlashLoan, How, Job, PoolClient, Request};
+use types::{Door, Exit, FeeVaultClient, FlashLoan, How, Job, PoolClient, Request};
 
 /// Everything the saver signs.
 #[contracttype]
@@ -32,9 +37,11 @@ pub struct Offer {
     pub door: Door,
     pub asset: Address,
     pub amount: i128,
-    /// First and last ledger the offer can be taken. The discount is 0 at `start` and `max_discount_bps` at `end`.
+    /// First and last ledger the offer can be taken.
     pub start: u32,
     pub end: u32,
+    /// Ledgers from the mark until the discount is `max_discount_bps`, at least 1.
+    pub rise: u32,
     pub max_discount_bps: u32,
     /// Lets a saver sign several equal offers, so that small loans can each take a part.
     pub id: u64,
@@ -52,7 +59,7 @@ trait Till {
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
 pub enum Error {
-    /// Amount, ledgers or discount make no sense, or the offers are not all in one asset.
+    /// Amount, ledgers, discount or place make no sense, or the offers are not all in one asset.
     BadOffer = 1,
     /// Before `start` or after `end`.
     NotOpen = 2,
@@ -81,8 +88,32 @@ pub struct Cancelled {
     pub offer: BytesN<32>,
 }
 
+/// The pool has less cash than the offer. The discount counts from this ledger.
+#[contractevent]
+pub struct Dry {
+    #[topic]
+    pub seller: Address,
+    pub offer: BytesN<32>,
+}
+
+/// The pool can pay the offer again, so its mark is gone.
+#[contractevent]
+pub struct CashBack {
+    #[topic]
+    pub seller: Address,
+    pub offer: BytesN<32>,
+}
+
 const TILL: Symbol = symbol_short!("TILL");
 const BPS: i128 = 10_000;
+
+/// Temporary storage, by the hash of the offer.
+#[contracttype]
+enum Key {
+    Used(BytesN<32>),
+    /// The ledger of the mark.
+    Dry(BytesN<32>),
+}
 
 #[contract]
 pub struct WayOut;
@@ -137,54 +168,107 @@ impl WayOut {
         gain
     }
 
+    /// Anyone shows which offers their pools cannot pay now, and which they can pay again. An offer that is not open or
+    /// makes no sense is left out, so that it cannot stop the others.
+    pub fn mark(env: Env, offers: Vec<Offer>) {
+        let store = env.storage().temporary();
+        for offer in offers.iter() {
+            let Ok(cash) = cash_if_open(&env, &offer) else { continue };
+            let hash = hash(&env, &offer);
+            let key = Key::Dry(hash.clone());
+            match (cash < offer.amount, store.has(&key)) {
+                (true, false) => {
+                    keep(&env, &key, &env.ledger().sequence(), &offer);
+                    Dry { seller: offer.seller, offer: hash }.publish(&env);
+                }
+                (false, true) => {
+                    store.remove(&key);
+                    CashBack { seller: offer.seller, offer: hash }.publish(&env);
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// The ledger of an offer's mark. None when it has none.
+    pub fn dry_since(env: Env, offer: Offer) -> Option<u32> {
+        env.storage().temporary().get(&Key::Dry(hash(&env, &offer)))
+    }
+
     /// Withdraw an offer that was signed and shared. It can then never be taken.
     pub fn cancel(env: Env, offer: Offer) {
         offer.seller.require_auth();
-        check(&env, &offer);
+        if !makes_sense(&env, &offer) {
+            panic_with_error!(&env, Error::BadOffer)
+        }
         let offer_hash = close(&env, &offer);
         Cancelled { seller: offer.seller, offer: offer_hash }.publish(&env);
     }
 
     /// What the saver would get in this ledger. Fails when the offer cannot be taken now.
     pub fn price(env: Env, offer: Offer) -> i128 {
-        check(&env, &offer);
-        let now = env.ledger().sequence();
-        if now < offer.start || now > offer.end {
-            panic_with_error!(&env, Error::NotOpen)
-        }
-        if env.storage().temporary().has(&hash(&env, &offer)) {
-            panic_with_error!(&env, Error::Used)
-        }
-        // Cash came back, so the saver could leave alone. Without this, anyone could take the offer for its discount.
-        if token::Client::new(&env, &offer.asset).balance(&offer.door.pool(&env)) >= offer.amount {
+        let cash = cash_if_open(&env, &offer).unwrap_or_else(|e| panic_with_error!(&env, e));
+        // With the cash back the saver could leave alone, even if nobody has cleared the mark yet.
+        if cash >= offer.amount {
             return offer.amount;
         }
-        let bps = offer.max_discount_bps as i128 * (now - offer.start) as i128;
-        offer.amount - offer.amount * bps / (offer.end - offer.start) as i128 / BPS
+        let Some(since) = Self::dry_since(env.clone(), offer.clone()) else { return offer.amount };
+        let risen = (env.ledger().sequence() - since).min(offer.rise);
+        let bps = offer.max_discount_bps as i128 * risen as i128;
+        offer.amount - offer.amount * bps / offer.rise as i128 / BPS
     }
 }
 
-fn check(env: &Env, offer: &Offer) {
+fn makes_sense(env: &Env, offer: &Offer) -> bool {
     // An offer has to end while the network can still remember that it was used, about 180 days.
     let too_long = offer.end.saturating_sub(env.ledger().sequence()) >= env.storage().max_ttl() - 1;
-    if offer.amount <= 0 || offer.end <= offer.start || offer.max_discount_bps as i128 > BPS || too_long {
-        panic_with_error!(env, Error::BadOffer)
+    offer.amount > 0 && offer.end > offer.start && offer.rise > 0 && offer.max_discount_bps as i128 <= BPS && !too_long
+}
+
+/// The cash of the offer's pool, when the offer can be taken in this ledger.
+fn cash_if_open(env: &Env, offer: &Offer) -> Result<i128, Error> {
+    if !makes_sense(env, offer) {
+        return Err(Error::BadOffer);
     }
+    let now = env.ledger().sequence();
+    if now < offer.start || now > offer.end {
+        return Err(Error::NotOpen);
+    }
+    if env.storage().temporary().has(&Key::Used(hash(env, offer))) {
+        return Err(Error::Used);
+    }
+    cash(env, offer).ok_or(Error::BadOffer)
+}
+
+/// None when the place or the asset does not answer like a vault or a token.
+fn cash(env: &Env, offer: &Offer) -> Option<i128> {
+    let pool = match &offer.door {
+        Door::Blend(pool, _) => pool.clone(),
+        Door::FeeVault(vault) => FeeVaultClient::new(env, vault).try_get_config().ok()?.ok()?.0,
+    };
+    token::Client::new(env, &offer.asset).try_balance(&pool).ok()?.ok()
 }
 
 fn hash(env: &Env, offer: &Offer) -> BytesN<32> {
     env.crypto().sha256(&offer.clone().to_xdr(env)).to_bytes()
 }
 
-/// Marks the offer used until it has expired by itself.
+/// Uses the offer up, and its mark goes with it.
 fn close(env: &Env, offer: &Offer) -> BytesN<32> {
-    let key = hash(env, offer);
-    let store = env.storage().temporary();
-    if store.has(&key) {
+    let (hash, store) = (hash(env, offer), env.storage().temporary());
+    let used = Key::Used(hash.clone());
+    if store.has(&used) {
         panic_with_error!(env, Error::Used)
     }
-    store.set(&key, &true);
+    keep(env, &used, &true, offer);
+    store.remove(&Key::Dry(hash.clone()));
+    hash
+}
+
+/// Stores a value until the offer has expired by itself.
+fn keep<V: IntoVal<Env, Val>>(env: &Env, key: &Key, value: &V, offer: &Offer) {
+    let store = env.storage().temporary();
+    store.set(key, value);
     let left = offer.end.saturating_sub(env.ledger().sequence()) + 1;
-    store.extend_ttl(&key, left, left);
-    key
+    store.extend_ttl(key, left, left);
 }

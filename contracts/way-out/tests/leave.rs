@@ -26,10 +26,11 @@ fn one_moving_loan_lets_three_savers_out() {
         assert_eq!(s.dollars(&s.leo), 0);
 
         let (offers, how) = (s.three(), s.move_all());
+        s.half_way(&offers);
         s.sign_all(&offers, &how);
         let gain = s.way.take(&offers, &s.leo, &how, &0);
 
-        // Half way through a 2% offer: 1% less than what they had saved.
+        // Half way through the rise of a 2% offer: 1% less than what they had saved.
         assert_eq!([&s.maya, &s.ravi, &s.ana].map(|who| s.dollars(who)), [198 * U, 1_485_000_000, 99 * U]);
         assert_eq!(gain, 45_000_000, "1% of 450");
         assert_eq!(s.dollars(&s.leo), gain + 10, "and what was over the debt");
@@ -53,7 +54,9 @@ fn one_moving_loan_lets_three_savers_out() {
 fn part_of_a_loan_can_move() {
     let s = setup();
     let owed = s.owed(&s.a, &s.leo);
-    s.way.take(&vec![&s.env, s.maya(200, 1)], &s.leo, &s.move_part(200 * U, 400), &0);
+    let offers = vec![&s.env, s.maya(200, 1)];
+    s.half_way(&offers);
+    s.way.take(&offers, &s.leo, &s.move_part(200 * U, 400), &0);
     assert_eq!(s.dollars(&s.maya), 198 * U);
     assert!((owed - s.owed(&s.a, &s.leo) - 200 * U).abs() <= 2);
 }
@@ -62,6 +65,7 @@ fn part_of_a_loan_can_move() {
 fn a_borrower_can_pay_back_and_a_new_saver_can_take_the_place() {
     let s = setup();
     let e = &s.env;
+    s.half_way(&vec![e, s.maya(100, 1), s.maya(100, 2), s.ana(50, 2)]);
     s.usdc.transfer(&s.nina, &s.leo, &(300 * U));
     s.a.set_status(&4);
     let (cash, owed) = (s.dollars(&s.a.address), s.owed(&s.a, &s.leo));
@@ -82,6 +86,7 @@ fn a_borrower_can_close_the_whole_loan() {
     let s = setup();
     s.usdc.transfer(&s.nina, &s.leo, &(600 * U));
     let owed = s.owed(&s.a, &s.leo);
+    s.half_way(&s.three());
     s.way.take(&s.three(), &s.leo, &How::Repay(s.a.address.clone(), owed + 5 * U), &0);
     assert_eq!(s.owed(&s.a, &s.leo), 0);
     assert!((600 * U - owed + 45_000_000 - s.dollars(&s.leo)).abs() <= 2, "only the loan, less the discounts");
@@ -101,6 +106,7 @@ fn a_pool_that_is_dry_to_the_last_cent() {
     assert!(lent > saved);
     let gap = lent - saved + 5_000;
     let one = |id| vec![e, s.maya(50, id)];
+    s.half_way(&vec![e, s.maya(50, 2), s.maya(50, 3)]);
     let repay = |amount| How::Repay(s.a.address.clone(), amount);
     assert!(s.way.try_take(&one(1), &s.nina, &How::Save, &0).is_err());
     assert!(s.way.try_take(&one(2), &s.leo, &repay(50 * U), &0).is_err());
@@ -137,6 +143,7 @@ fn fifteen_savers_leave_with_one_loan() {
     s.a.submit(&s.nina, &s.nina, &s.nina, &req(e, &s.xlm.address, 5_000 * U, 2));
     let cash = s.dollars(&s.a.address);
     s.a.submit(&s.nina, &s.nina, &s.nina, &req(e, &s.usdc.address, cash - 25 * U, 4));
+    s.half_way(&offers);
     let how = s.move_all();
     s.sign_all(&offers, &how);
     assert_eq!(s.way.take(&offers, &s.leo, &how, &0), 45_000_000);
