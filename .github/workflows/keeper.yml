@@ -1,15 +1,34 @@
 name: Keeper
 
-# Ask SWITCH's keeper to move the loans whose MoveGuard rule holds. MoveGuard checks every move on chain, so this job
-# holds no keys and cannot move anything the owner's rule does not allow. It runs only when somebody starts it.
+# Asks SWITCH's keeper to move the loans whose MoveGuard rule holds. MoveGuard checks every move on chain, so this job
+# holds no keys and cannot move anything the owner's rule does not allow. Runs every hour from the main branch, and by hand.
 on:
+  schedule:
+    - cron: "41 * * * *"
   workflow_dispatch:
+
+concurrency:
+  group: keeper
+  cancel-in-progress: false
 
 jobs:
   sweep:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      # A sweep that could not finish is shown as a warning on the run. The next one is an hour away, and a move that
+      # was not sent costs nobody anything.
       - name: Sweep
         env:
           APP_URL: ${{ vars.SWITCH_APP_URL || 'https://swift-six-peach.vercel.app' }}
-        run: curl -sS --max-time 70 "$APP_URL/api/keeper/sweep" | tee sweep.json
+        run: |
+          for try in 1 2 3; do
+            code=$(curl -sS --max-time 70 -o sweep.json -w '%{http_code}' "$APP_URL/api/keeper/sweep" || true)
+            [ "$code" = 200 ] && break
+            sleep 75
+          done
+          if [ "$code" = 200 ]; then
+            jq -r '"Wallets with automatic moves: \(.wallets)", (.results[] | "- \(.wallet): \(.result)")' sweep.json | tee "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::The keeper answered $code three times. Trying again next hour."
+          fi

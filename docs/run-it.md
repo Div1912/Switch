@@ -131,7 +131,7 @@ Switch/
 ├── docs/                         # each feature in detail, and the evidence
 ├── tests/                        # node:test unit tests
 ├── assets/                       # logo and screenshots
-└── .github/workflows/            # CI, the demos from a fresh clone, and the hourly pay keeper
+└── .github/workflows/            # CI, the demos from a fresh clone, and the hourly keepers
 ```
 
 The tests cover the way out ([savers leaving](../contracts/way-out/tests/leave.rs), [the dry mark](../contracts/way-out/tests/dry.rs), [attacks](../contracts/way-out/tests/attacks.rs), [the list](../contracts/offer-board/tests/board.rs)) and 149 tests of the other contracts, 5 of them on random cases. Outside the contracts, the rest of SWITCH has 76 tests: 58 for the SDK and servers, 11 for cards, relayer and x402, and 7 for circuit and prover.
