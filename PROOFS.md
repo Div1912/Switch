@@ -13,7 +13,7 @@ Every row is a real Stellar Testnet transaction; open any hash on Stellar Expert
 
 ## Leave together (WayOut)
 
-`npm run demo:together` runs all of it again with fresh accounts.
+`npm run demo:together` runs the three saver move again with fresh accounts.
 
 | What | Transaction |
 |---|---|

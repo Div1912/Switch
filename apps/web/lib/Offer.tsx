@@ -139,7 +139,7 @@ export function MakeOffer({ wallet, together }: { wallet?: string; together?: bo
         {err && <p style={{ margin: 0 }}>{err}</p>}
         {link && (
           <div style={{ display: "grid", gap: 8 }}>
-            <p style={{ margin: 0 }}><b>Your offer is ready.</b> Anyone with this link can take it as you signed it, and nobody can change it. {together ? "Keep the link: you need it to cancel the offer. Taking your savings out yourself ends it too." : wallet ? "It is in My offers below, so you can find or cancel it later." : <>You find it again in the app, in <Link href="/app/leave">Leave a pool</Link>.</>}</p>
+            <p style={{ margin: 0 }}><b>Your offer is ready.</b> Anyone with this link can take it as you signed it, and nobody can change it. {together ? "Keep the link: you need it to cancel the offer. If you take your savings out yourself, cancel it, or it works again when you save there again." : wallet ? "It is in My offers below, so you can find or cancel it later." : <>You find it again in the app, in <Link href="/app/leave">Leave a pool</Link>.</>}</p>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <button className="btn btn-primary btn-sm" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true)).catch(() => {})}>{copied ? "Copied" : "Copy link"}</button>
               <a className="btn btn-ghost btn-sm" href={link} {...(wallet ? { target: "_blank", rel: "noreferrer" } : {})}>{together ? "See what a borrower sees" : "See what a buyer sees"}</a>
