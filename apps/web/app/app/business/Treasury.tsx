@@ -18,6 +18,27 @@ import type { BizVault } from "./model";
 interface Line { v: BizVault; collateral: bigint; debt: bigint; headroom: bigint; stressed: bigint | null }
 interface View { lines: Line[]; headroom: bigint; capped: boolean; apyA: bigint; apyB: bigint }
 
+/** A wallet with no company account yet: what to do first, and the demo for whoever only wants to look. */
+export function Start({ onGo, onDemo }: { onGo: (tab: number) => void; onDemo: () => void }) {
+  return (
+    <section className="card stack">
+      <div>
+        <div className="card-head" style={{ margin: 0 }}><h2>You have no company account yet</h2></div>
+        <p className="muted" style={{ margin: "6px 0 0" }}>Set one up in three steps. Your numbers show up here after that.</p>
+      </div>
+      <div className="how3">
+        <div><b>1</b><span>Open your account</span><p>It is a contract that only your wallet controls.</p></div>
+        <div><b>2</b><span>Lock XLM</span><p>You keep it. It backs what your company borrows.</p></div>
+        <div><b>3</b><span>Pay your team and vendors</span><p>Salaries, cards and bills, and one statement for all of them.</p></div>
+      </div>
+      <div className="actions" style={{ margin: 0 }}>
+        <button className="btn btn-primary" onClick={() => onGo(1)}>Set up my company</button>
+        <button className="btn btn-ghost" onClick={onDemo}>Look at a demo company</button>
+      </div>
+    </section>
+  );
+}
+
 export function Treasury({ vaults, tick, onGo }: { vaults: BizVault[]; tick: number; onGo: (tab: number) => void }) {
   const [view, setView] = useState<View | null>(null);
   const [err, setErr] = useState<string | null>(null);

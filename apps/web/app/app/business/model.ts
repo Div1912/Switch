@@ -1,5 +1,5 @@
 "use client";
-// The business behind this wallet: which vaults it owns (or the read-only demo), signed calls to the business API,
+// The business behind this wallet: which vaults it owns (or the demo, when asked for), signed calls to the business API,
 // and the view key that opens its vendor and invoice records.
 import { useCallback, useEffect, useState } from "react";
 import { signMessage } from "@stellar/varial-sdk";
@@ -16,7 +16,7 @@ import { signInToApi } from "../../../lib/profile";
 export const LEDGERS_PER_DAY = 17_280;
 export interface BizVault { kind: "Backed" | "Salary" | "Shared card" | "Private card"; vault: string; sponsor: string }
 export interface Business {
-  owner: boolean; vaults: BizVault[]; salaryVault: string | null; recordsVault: string | null; loading: boolean; reload: () => void;
+  owner: boolean; demo: boolean; showDemo: (on: boolean) => void; vaults: BizVault[]; salaryVault: string | null; recordsVault: string | null; loading: boolean; reload: () => void;
 }
 const DEMO: BizVault[] = [
   { kind: "Backed", vault: deploy.backed.demo, sponsor: deploy.backed.demoSponsor },
@@ -28,6 +28,8 @@ const DEMO: BizVault[] = [
 export function useBusiness(address: string): Business {
   const [mine, setMine] = useState<BizVault[] | null>(null);
   const [tick, setTick] = useState(0);
+  const [asked, setAsked] = useState(false);
+  useEffect(() => { setMine(null); setAsked(false); }, [address]);
   useEffect(() => {
     if (!address) return;
     let live = true;
@@ -43,10 +45,11 @@ export function useBusiness(address: string): Business {
     })().catch(() => live && setMine([]));
     return () => { live = false; };
   }, [address, tick]);
-  const owner = !!mine?.length, vaults = owner ? mine! : DEMO;
+  // The demo company shows only when somebody asks for it, so its money never looks like this wallet's own.
+  const owner = !!mine?.length, demo = asked && !owner, vaults = owner ? mine! : demo ? DEMO : [];
   const salaryVault = vaults.find((v) => v.kind === "Salary")?.vault ?? null;
   return {
-    owner, vaults, salaryVault, loading: mine === null, reload: useCallback(() => setTick((t) => t + 1), []),
+    owner, demo, showDemo: setAsked, vaults, salaryVault, loading: mine === null, reload: useCallback(() => setTick((t) => t + 1), []),
     recordsVault: owner ? salaryVault ?? vaults.find((v) => v.kind === "Shared card")?.vault ?? vaults.find((v) => v.kind === "Backed")?.vault ?? null : null,
   };
 }

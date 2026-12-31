@@ -7,7 +7,7 @@ import type { ViewKey } from "../../../../../sdk/memo";
 import { useApp } from "../../../lib/app-context";
 import { PageHead, Pills } from "../../../lib/ui";
 import { useBusiness } from "./model";
-import { Treasury } from "./Treasury";
+import { Start, Treasury } from "./Treasury";
 import { CompanyCards, Salaries } from "./Team";
 import { Payables } from "./Vendors";
 import { Statements } from "./Statements";
@@ -26,7 +26,7 @@ export default function BusinessPage() {
   useEffect(() => { setView(null); }, [address]);
 
   const panes = [
-    <Treasury key="o" vaults={biz.vaults} tick={tick} onGo={go} />,
+    biz.vaults.length ? <Treasury key="o" vaults={biz.vaults} tick={tick} onGo={go} /> : <Start key="o" onGo={go} onDemo={() => biz.showDemo(true)} />,
     <Salaries key="s" address={address} biz={biz} onChange={changed} />,
     <CompanyCards key="c" address={address} onChange={changed} />,
     <Payables key="p" address={address} biz={biz} view={view} onView={setView} onChange={changed} />,
@@ -37,6 +37,13 @@ export default function BusinessPage() {
       <PageHead title="Business treasury" sub="Pay your team and vendors from company credit, then hand your accountant one statement. Testnet, unaudited." />
       {!address.startsWith("C") && <p className="muted" style={{ margin: "0 0 4px", fontSize: 14 }}>Company debt to clear? <Link href="/app/fund?tab=swap&mode=repay">Repay it with XLM or Circle USDC</Link>, or <Link href="/app/fund?tab=bridge">repay treasury from Base or Arbitrum</Link>.</p>}
       <div className="fit-tabs"><Pills tabs={TABS} tab={tab} onTab={go} /></div>
+      {biz.demo && (
+        <div className="vault-strip" style={{ marginTop: 16 }}>
+          <span className="badge">Demo company</span>
+          <span className="muted">A real company account on Testnet that we run. None of this is yours, and you can only look.</span>
+          <button className="btn btn-ghost btn-sm" onClick={() => biz.showDemo(false)}>Back to my business</button>
+        </div>
+      )}
       <div style={{ marginTop: 16 }}>
         {biz.loading ? <section className="card"><div className="empty">Looking for your vaults…</div></section>
           : panes.map((pane, i) => (seen.includes(i) ? <div key={TABS[i]} hidden={tab !== i}>{pane}</div> : null))}

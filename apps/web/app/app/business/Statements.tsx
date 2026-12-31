@@ -11,6 +11,7 @@ import { vaultTxHashes } from "../../../../../sdk/streaming";
 import { cfoLeg, cfoQuickBooksCsv, cfoTallyCsv, disclosurePath, noteOfInvoice, type CfoNote, type InvoiceMeta } from "../../../../../sdk/statements";
 import { USDC, loadActivity } from "../../../lib/app-context";
 import { CfoTable, cfoLines, type CfoView } from "../../../lib/CfoTable";
+import { Icon } from "../../../lib/icons";
 import { download, textPdf } from "../../../lib/pdf";
 import type { Receipt } from "../pay/fiat";
 import { bizApi, unlockView, why, type Business } from "./model";
@@ -35,11 +36,11 @@ export function Statements({ address, biz, view, onView, tick }: { address: stri
       const get = <T,>(url: string) => fetch(url).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
       const inv = biz.recordsVault ? await bizApi<{ items: Invoice[] }>(address, `/api/business/invoices?wallet=${address}&vault=${biz.recordsVault}`).then((r) => r.items, () => []) : [];
       const [events, orders, mine] = await Promise.all([
-        vaultTxHashes(biz.vaults.map((v) => v.vault)).catch(() => []),
+        biz.vaults.length ? vaultTxHashes(biz.vaults.map((v) => v.vault)).catch(() => []) : Promise.resolve([]), // no vault would mean every event on the network
         Promise.all([`payer=${address}`, ...biz.vaults.map((v) => `vault=${v.vault}`)].map((q) => get<{ items: Receipt[] }>(`/api/cashout/confirm?${q}`))).then((all) => all.flatMap((a) => a?.items ?? [])),
         biz.owner ? loadActivity(address) : Promise.resolve([]),
       ]);
-      const hashes = [...new Set([...inv.map((i) => i.tx_hash), ...orders.map((o) => o.tx_hash), ...events, ...mine.map((m) => m.hash), ...(biz.owner ? [] : demoHashes)].filter((h): h is string => !!h))].slice(0, MAX);
+      const hashes = [...new Set([...inv.map((i) => i.tx_hash), ...orders.map((o) => o.tx_hash), ...events, ...mine.map((m) => m.hash), ...(biz.demo ? demoHashes : [])].filter((h): h is string => !!h))].slice(0, MAX);
       const s = server();
       const [legs, reserve] = await Promise.all([
         Promise.all(hashes.map((h) => cfoLeg(h, (x) => fetchTx(s, x), USDC, [deploy.pools.A, deploy.pools.B]))),
@@ -87,11 +88,19 @@ export function Statements({ address, biz, view, onView, tick }: { address: stri
   return (
     <div className="stack statement">
       <div className="lines-head">
-        <div><h2>Statement</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>Every figure is read from the transaction itself.{!biz.owner ? " Demo company: recorded Testnet proofs." : ""}</p></div>
+        <div><h2>Statement</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>Every figure is read from the transaction itself.{biz.demo ? " Demo company: recorded Testnet proofs." : ""}</p></div>
       </div>
       {err && <div className="alert alert-bad">{err}</div>}
       {!data && !err && <section className="card"><div className="empty">Reading and checking each transaction on Testnet…</div></section>}
-      {data && (
+      {data && !data.legs.length && !biz.vaults.length && (
+        <div className="gate">
+          <span className="lock-ico"><Icon name="activity" /></span>
+          <h2>Nothing to report yet</h2>
+          <p>Your company's payments, loans and repayments show up here, ready to export for your accountant.</p>
+          <button className="btn btn-ghost" onClick={() => biz.showDemo(true)}>Look at a demo company</button>
+        </div>
+      )}
+      {data && (data.legs.length > 0 || biz.vaults.length > 0) && (
         <>
           <div className="grid2s no-print">
             <section className="card">
@@ -107,7 +116,7 @@ export function Statements({ address, biz, view, onView, tick }: { address: stri
               <div className="card-head"><h2>Share with your auditor</h2></div>
               <div className="chips" style={{ alignItems: "center" }}>
                 <label className="muted">Link works for <input type="number" min={1} max={90} value={days} onChange={(e) => setDays(Math.max(1, Math.min(90, Number(e.target.value) || 1)))} style={{ width: 64 }} /> days</label>
-                <button className="btn btn-sm" disabled={!data.legs.length} onClick={makeLink}>Create link</button>
+                <button className="btn btn-sm" disabled={!data.legs.length || !biz.vaults.length} onClick={makeLink}>Create link</button>
               </div>
               {link && (
                 <div className="chips" style={{ marginTop: 10, alignItems: "center" }}>
