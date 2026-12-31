@@ -221,6 +221,7 @@
   .stack { @apply grid gap-4; }
   aside.stack { @apply sticky top-24 max-[1000px]:static; }
   .page-head { @apply mb-1 flex items-end justify-between gap-4; animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .page-head, .card-head:has(.vault-pick) { @apply max-[760px]:flex-wrap; }
   .page-head h1 { @apply m-0 leading-[1.05] font-normal max-[760px]:text-[30px]; font-size: clamp(32px, 3.4vw, 46px); letter-spacing: -0.05em; }
   .page-head p { @apply mt-2 max-w-[620px] text-[15.5px]; }
   .brand { @apply flex items-center gap-2.5 font-semibold tracking-[0.14em] no-underline; }
