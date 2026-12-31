@@ -1,51 +1,134 @@
-# Leave together
+# The way out of a dry pool
 
-When a lending pool has no cash, a borrower who moves their loan to another pool takes stuck savers out in the same transaction. Watch it with no wallet at `/together` in the app, or with `npm run demo:together`. Below the demo, the same page works with your own Testnet wallet: a saver signs an offer and gets a link, and a borrower opens the link and takes it.
+A part of [SWITCH](../README.md). Sign your way out on the day you save. If the pool runs dry, the next borrower who pays back lets you out.
 
-## How it works
+Try it with no wallet at [/together](https://swift-six-peach.vercel.app/together), or run `npm run demo:together`. Testnet only, unaudited.
 
-1. A saver signs one offer: what they hold, how long the offer is open, and the most they give up. It names nobody, and signing sends nothing.
-2. A borrower opens one or more offers and moves their loan. The new pool lends the money, and it pays back the loan in the old pool.
-3. The same money leaves the old pool again as the savers' withdrawals. Each saver gets the price of their offer, and the borrower keeps the small discount.
-
-A frozen pool is one whose operator has stopped new savings and loans.
-
-All of it happens, or none of it. The borrower brings no dollars. The old pool ends with at least the cash it had.
-
-| Who takes the offer | Where the money comes from | Works in a frozen pool |
-|---|---|---|
-| A borrower who changes pools | The new pool | Yes |
-| A borrower who pays back | Their wallet. They pay 300, get 3 back at once, and owe 300 less, at a 1% discount | Yes |
-| A new saver | Their wallet. They take the place and the wait | No, a frozen pool takes no new savings |
+[Sign](#sign-on-the-day-you-save) · [Public list](#the-public-list) · [Dry mark](#the-dry-mark) · [Discount](#the-discount) · [Pay back](#a-borrower-pays-back) · [Move a loan](#moving-a-loan) · [New saver](#a-new-saver) · [Checks](#what-is-checked) · [Limits](#what-it-does-not-do)
 
 ## Why it is needed
 
+- A lending pool pays withdrawals from its cash. When the cash is lent out, it refuses.
+- Then it is first come, first served. In February 2026 the next withdrawal by someone else came 13 to 82 seconds after each repayment: [the evidence](./evidence-dry-pools.md).
 - A Blend V2 deposit is a record inside the pool. It cannot be sent or sold, so a stuck saver has nothing to trade.
-- In April 2026 Aave's ETH pool was fully lent. [Fluid let savers out](https://thedefiant.io/news/defi/defi-protocols-launch-joint-escape-hatch-for-aave-eth-lenders-and-loopers) by setting their deposits against its own debt there: 58,510 aWETH in 48 hours. That needed deposits that can be sent, and one very large borrower.
-- Here one signature replaces the deposit token, and any borrower of the pool with a large enough loan can take the offer.
 
-## What the contracts check
+## Sign on the day you save
 
-[WayOut](../contracts/way-out) reads the offers, [its till](../contracts/way-out-till) moves the money. There is no admin, no fee and no way to change the code.
+You save, and sign one offer in the same sitting. It says:
 
-- The saver's signature covers the exact offer and the exact calls on their savings. A changed offer has no valid signature, and an offer works once.
-- The cash of every pool that a saver leaves is compared before and after. The pools are read from the offers, not from what the borrower says.
+| You choose | Example |
+|---|---|
+| Which savings, and how much of them | 300 USDC in Pool A |
+| How long the offer is open | 90 days |
+| The most you give up | 1% |
+| How long the discount needs to reach that | 1 day |
+
+In the app you choose 1% or 2%, a day or a week, and 30, 90 or 170 days.
+
+- **It names nobody.** Whoever brings the money can take it.
+- **It sends nothing.** Your savings stay in the pool and keep earning.
+- **It gives up nothing while the pool can pay you.** You can always withdraw as usual.
+- **You can cancel it** at any time. An offer can be open for about 180 days at most.
+
+The signature covers that exact offer and the exact calls on your savings. Nobody can change the amount, the pool or the discount.
+
+## The public list
+
+Signed offers go on [OfferBoard](../contracts/offer-board/src/lib.rs), a list on chain. A borrower finds the waiting savers of a pool there, with no link and no server.
+
+- The list asks the pool whether the savings are really there. A false offer needs a real deposit.
+- Each saver has one row for a pool and asset. A later offer takes its place.
+- There is room for 64 rows. When it is full, a larger offer pushes out the smallest.
+- Anyone can clean a dead row. Only the saver can take a live one down.
+- The list gives no rights. Taking a row down does not cancel the offer, and an offer also works as a private link.
+
+The list cannot check a signature by itself, so the app checks every row against its offer. A false signature only makes the borrower's transaction fail.
+
+## The dry mark
+
+Somebody has to show the contract that the pool cannot pay you. That is `mark`. Anyone may send it, and it needs no permission.
+
+- The pool has less cash than your offer: the contract remembers this ledger. That is the dry mark.
+- The pool has the cash again: `mark` removes it, and the discount is back at zero.
+- In any other case it does nothing. An offer that is not open is left out, so it cannot stop the others.
+
+`dry_since` tells anyone whether an offer is marked, and since when.
+
+**You need not be awake for it.** SWITCH's keeper looks at every offer on the public list and sends `mark` when a pool cannot pay, or can pay again. It runs when somebody opens Pay back, Way out or the list in the app, and once an hour from the main branch. It has no special right: `npm run keeper:way-out` is the same thing from your own terminal.
+
+## The discount
+
+- No dry mark, or enough cash for you: the discount is **zero**. You get the full amount.
+- With a dry mark: it grows in a straight line from zero, over the time you signed, and stops at the most you signed.
+- Rounding is never against you.
+
+The clock starts at the mark, not at your signature. Emptying the pool and taking an offer in the same transaction, or in the same ledger, gains nothing.
+
+The discount gives a borrower a reason to act. It starts small: 1% over a day is about 0.04% after an hour. The longer you wait, the more a borrower gains, and the more borrowers find it worth it.
+
+## A borrower pays back
+
+Leo owes 300 to the pool, and the discount has grown to 1%.
+
+1. Leo pays 300 back.
+2. The same 300 leaves the pool as the savers' withdrawals.
+3. The savers get 297. Leo gets 3 back at once, and owes 300 less. The app attaches up to ten waiting savers.
+
+All of it happens in one transaction, or none of it. Nobody can step in between. The pool ends with at least the cash it had.
+
+Without waiting savers, Leo would pay the same 300 and get nothing back.
+
+## Moving a loan
+
+A borrower who changes pools needs no dollars. The new pool lends the money as a flash loan, it pays back the old loan, and the same money leaves the old pool as the savers' withdrawals. The collateral goes to the new pool.
+
+Blend itself refuses when the loan on the new pool, or what is left on the old one, is not healthy.
+
+## A new saver
+
+A new saver can take the place too. They pay the price and get the savings. They also take over the wait.
+
+| Who takes the offer | Where the money comes from | Works in a frozen pool |
+|---|---|---|
+| A borrower who pays back | Their wallet | Yes |
+| A borrower who changes pools | The new pool | Yes |
+| A new saver | Their wallet | No, a frozen pool takes no new savings |
+
+A frozen pool is one whose operator has stopped new savings and loans.
+
+## What is checked
+
+[WayOut](../contracts/way-out/src/lib.rs) reads the offers and sets the price. [Its till](../contracts/way-out-till/src/lib.rs) moves the money. There is no admin, no fee, no money kept between calls and no way to change the code. Calls and errors: [contracts.md](./contracts.md#the-way-out-wayout-its-till-and-the-public-list).
+
+- A changed offer has no valid signature, and an offer works once.
+- The cash of every pool that a saver leaves is compared before and after. The pools are read from the offers, not from what the borrower says. So the cash of those who stay never pays for those who leave.
 - Every saver's amount has to arrive in full, or the whole transaction fails.
-- When the pool has the cash to pay a saver, their discount is zero.
-- Blend itself refuses when the loan on the new pool, or what is left on the old one, is not healthy.
+- The borrower says the least they want to gain. If the discounts add up to less, nothing happens.
+- Nobody but WayOut can use the till, and the new pool can call it back only once, for exactly the loan that was prepared.
 
-The tests use Blend's own pool code and real signatures, and play false pools, false savers and a borrower with no loan: [leave.rs](../contracts/way-out/tests/leave.rs), [attacks.rs](../contracts/way-out/tests/attacks.rs).
+The tests use Blend's own pool code and real signatures. They play false pools, false savers and a borrower with no loan: [leave.rs](../contracts/way-out/tests/leave.rs), [attacks.rs](../contracts/way-out/tests/attacks.rs), [dry.rs](../contracts/way-out/tests/dry.rs), [board.rs](../contracts/offer-board/tests/board.rs). Transactions: [PROOFS.md](../PROOFS.md).
+
+## A similar exit on Ethereum
+
+In April 2026 Aave's ETH pool was fully lent. [Fluid let savers out](https://thedefiant.io/news/defi/defi-protocols-launch-joint-escape-hatch-for-aave-eth-lenders-and-loopers): it took their deposits, set them against its own debt there, and gave them staked ETH. 58,510 aWETH, about $136 million, left in 48 hours.
+
+That needed deposits that can be sent, and one very large borrower. Here one signature takes the place of the deposit token, and any borrower of the pool with a large enough loan can act.
 
 ## What it does not do
 
-- **It needs a borrower who wants to move or pay back.** Nobody is forced to take an offer.
-- **It needs a second pool with cash.** On December 31, 2026 we found no second active Blend pool on Mainnet that could take a moved loan. The largest pool had cash, and one account owed nearly all of its USDC debt.
-- **Waiting pays the borrower.** The discount grows with time, so a lone borrower can wait for the end of the offer. Savers should keep the most they give up small.
-- **It moves the best borrowers first.** Bad loans stay behind with fewer savers. When a pool has bad debt, those who leave escape it and those who stay carry it.
-- In a pool lent out to the last cent, the borrower has to pay back a little more than the savers take out, because borrowers owe slightly more than savers are owed there.
-- Fifteen savers with one loan is the most we have run on [Testnet](../PROOFS.md#leave-together-wayout).
-- All offers in one transaction are taken, or none. One saver who left in the meantime stops it, and the borrower tries again without that offer.
-- **Someone with money in the pool can force the discount.** They take out enough cash that the pool cannot pay the saver, then take the offer. The saver is still paid, and never less than the least they signed.
-- An offer stays open until it is taken, cancelled or ends. A saver who takes the money out alone and saves there again should cancel it first.
-- The app moves loans with one collateral token, and shows offers on its own two pools only. The contract also takes Blend fee vaults.
-- Testnet only, not audited. In the demo we play every person, and the dollar is a play dollar.
+- **It needs a borrower who pays back or moves a loan, or a new saver.** Nobody is forced to take an offer.
+- **It does not cure bad debt.** Those who leave escape it, and those who stay carry it. A loan that moves away is a healthy one, so the bad ones stay behind.
+- **Moving needs a second pool with cash.** On December 31, 2026 we found no second active Blend pool on Mainnet that could take a moved loan. The largest pool had cash, and one account owed nearly all of its USDC debt.
+- **Without a dry mark there is no discount,** and so no reward for the borrower. Our keeper sends it for offers on the public list. An offer that is only a link needs somebody to send it.
+- **Waiting pays the borrower.** The discount grows with time, so a lone borrower can wait until it is full. Keep the most you give up small.
+- **Somebody with a lot of money in the pool can force the discount.** They take out the cash, mark the pool as dry and wait. In that time others can take the offer for a smaller discount. You are still paid, and never less than the least you signed.
+- **The contract sees the pool only when someone calls it.** Our keeper clears old marks. If it and everybody else miss the time in which there is cash, the next dry spell counts from the old one, up to the most you signed.
+- **Somebody can start the discount again from zero.** They put cash in, clear the mark and take the cash out. It costs them a fee, and it makes your offer less attractive for a while.
+- **The offer covers the amount you signed,** not the interest you earned after that. What is left stays in the pool.
+- **In a pool lent out to the last cent,** the borrower has to pay back a little more than the savers take out, because borrowers owe slightly more than savers are owed there.
+- **A saver who also borrows** can leave only while that loan stays healthy.
+- **All offers in one transaction are taken, or none.** One saver who left in the meantime stops it, and the borrower tries again without that offer.
+- **Fifteen savers with one loan** is the most we have run on Testnet.
+- **An offer stays open** until it is taken, cancelled or ends. If you withdraw alone and save there again, cancel the old one before you do.
+- **In the app:** loans move with one collateral token, and offers are shown for its own two pools only. The contract also takes Blend fee vaults. It does not check that a pool or vault is honest, so an app must show only those it knows. A false one can cost the taker who picked it, not the savers next to it.
+- **Testnet only, not audited.** In the demo we play every person, and the dollar is a play dollar.

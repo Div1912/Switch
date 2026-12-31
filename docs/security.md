@@ -13,7 +13,7 @@ SWITCH is unaudited and runs on Testnet. This page says who is trusted with what
 | Blend's pools | Lend, and sell locked XLM when health is too low | Reach USDC that a backed account already holds |
 | Price feeds | Decide how much may be borrowed | Stop somebody from taking pay that is already held |
 
-There is no admin key in SeatSwap, SwitchRouter, FlashReceiver, MoveGuard, PriceGuard, BackedAccount, SwitchNames or the credit contracts, and none can be upgraded.
+There is no admin key in WayOut, its till, OfferBoard, SeatSwap, SwitchRouter, FlashReceiver, MoveGuard, PriceGuard, BackedAccount, SwitchNames or the credit contracts, and none can be upgraded.
 
 Two parts do have an admin, on Testnet only: the Reflector adapter, which maps a token to its price feed, and the two test pools we made.
 
@@ -21,7 +21,11 @@ Two parts do have an admin, on Testnet only: the Reflector adapter, which maps a
 
 | Attempt | What happens | Tested in |
 |---|---|---|
-| Use a signed offer twice, or change it | Refused | `contracts/seat-swap/tests` |
+| Use a signed offer twice, or change it | Refused | `contracts/way-out/tests/attacks.rs`, `contracts/seat-swap/tests` |
+| Empty a pool and take a saver's offer in the same ledger, for its discount | No gain: the discount counts from the dry mark | `contracts/way-out/tests/dry.rs` |
+| Pay a saver out of the cash that belongs to those who stay | Refused, the pool must end with the cash it had | `contracts/way-out/tests/attacks.rs` |
+| Use a false pool or a false saver to reach another saver's money | Refused, everything undoes | same file |
+| Fill the public list with false offers | Each row needs a real deposit, and a full list drops the smallest | `contracts/offer-board/tests/board.rs` |
 | Move a loan with an old, false or one sided price | Refused, nothing moves | `contracts/switch-router/tests`, `contracts/price-guard/tests` |
 | Call the flash loan callback directly | Refused, only Pool B may call, once | `contracts/switch-router/tests` |
 | Push the price of XLM up for a moment to unlock it | Refused: a rise counts only after a day | `contracts/backed-account/tests/danger.rs` |
@@ -32,6 +36,8 @@ Two parts do have an admin, on Testnet only: the Reflector adapter, which maps a
 
 ## Holes we know
 
+- **The way out, the mark:** WayOut sees a pool only when someone calls it. A mark that nobody clears while there is cash still counts in the next dry spell, up to the most the saver signed. And somebody can put cash in, clear the mark and take the cash out, so the discount starts again from zero.
+- **The way out, false places:** the contract does not check that a pool or vault is honest. A false one can cost the taker who picked it, not the savers next to it. The app shows only pools it knows.
 - **Backed pay, shortage:** when the pool itself has almost nothing left to lend, whoever is served first gets it. A fall of more than about 12% between two looks at the price can leave later pay short.
 - **Backed pay, cost to the owner:** a payee with a lot of XLM can make a pool look busy for a moment and have all of their promised pay set aside. They get nothing early, and the owner pays interest sooner. `stop_pay` undoes it, unless the promise is firm.
 - **Backed pay, gifts:** USDC that somebody else pays in with `fund` belongs to the promise. If the pay is stopped, what is above the notice pays the owner's loan down.

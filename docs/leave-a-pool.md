@@ -1,6 +1,8 @@
-# Leave a pool that has no cash
+# Sell your place in a pool that has no cash
 
 A part of [SWITCH](../README.md). Try it with no wallet at [swift-six-peach.vercel.app/try](https://swift-six-peach.vercel.app/try), or run `npm run demo:seat`.
+
+This page is about selling to a buyer. To sign ahead and leave with a borrower's repayment, see [the way out](./leave-together.md).
 
 ## What it does
 
@@ -25,10 +27,10 @@ Read it live with `npm run cash`, or on [/leave](https://swift-six-peach.vercel.
 
 **Real pools have run dry.** We read these from the ledgers:
 
-- **YieldBlox, Feb 22, 2026:** [$22 of cash](https://stellar.expert/explorer/public/ledger/61341314) behind $7.02M of USDC savings. This followed an attack, when a buyer would have been hard to find.
-- **Blend Fixed v2.1, Nov 2 to Dec 6, 2026,** while it held only about $50,000: 99% or more lent out at eight separate times. In [five](https://stellar.expert/explorer/public/ledger/65854575) of them it went from under 90% to over 99% in one step, too fast for an exit set at 90%.
+- **YieldBlox, Feb 22, 2026:** [$22 was the cash free to withdraw](https://stellar.expert/explorer/public/ledger/61341314), behind $7.02M of USDC savings. This followed an attack, when a buyer would have been hard to find.
+- **Blend Fixed v2.1, Nov 2 to Dec 6, 2026,** while it held only about $50,000: 99% or more lent out at ten separate times, two of them under a minute. In at least [three](https://stellar.expert/explorer/public/ledger/65854575) of them it went from under 90% to over 99% in one step, too fast for an exit set at 90%.
 
-[Earn Guard](https://github.com/Dydex/earnguard/blob/main/docs/evidence.md) found both first. It looked for savers who were refused in the longest spells and found none.
+[Earn Guard](https://github.com/Dydex/earnguard/blob/main/docs/evidence.md) found both before us. It looked for savers who were refused in the longest spells and found none. Every spell, the method and the scripts: [evidence-dry-pools.md](./evidence-dry-pools.md).
 
 **Buyers who were going to save there anyway.** What 10,000 USDC of savings costs them at a 1% discount:
 
@@ -59,7 +61,7 @@ The pool ends with the same cash it started with, so it works when the pool cann
 - **An offer works once,** until it expires or the seller cancels it.
 - **No admin, no upgrade, no funds kept.** The whole contract is [271 lines](../contracts/seat-swap/src/lib.rs).
 
-## What is new
+## What makes it different
 
 **A Blend deposit cannot be sent to anyone.** It is a record inside the pool, not a token. SWITCH still hands it over, and the pool does not have to change or agree.
 

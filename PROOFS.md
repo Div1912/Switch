@@ -11,19 +11,21 @@ Every row is a real Stellar Testnet transaction; open any hash on Stellar Expert
 | A buyer takes the saver's signed offer: 199.98 USDC to the saver, the pool's cash does not move | [`22d614a0…1210`](https://stellar.expert/explorer/testnet/tx/22d614a0d403aac93d60c9e8261fdc73c371cdf686b638a9d02f32366fad1210) |
 | A saver leaves a vault that has 8 USDC of cash and 200 USDC of savings: a buyer takes the signed offer, 199.96 USDC to the saver, the shares to the buyer. The [test vault](https://stellar.expert/explorer/testnet/contract/CAZRLLHGXIKELXRHJXVHWQZYGWACSNNQ53EAPUEIWKDNHJROLSNOZ7QD) runs the same code as the Mainnet earnUSDC vault, with test money (`npm run demo:vault`) | [`f3765e67…6e33`](https://stellar.expert/explorer/testnet/tx/f3765e675dacd31f7334a8c8f41afffb81c26b8ea0c5dfe1cc37422cc6706e33) |
 
-## Leave together (WayOut)
+## The way out of a dry pool (WayOut and OfferBoard)
 
-`npm run demo:together` runs the three saver move again with fresh accounts.
+`npm run demo:together` runs the first story again with fresh accounts: sign, list, dry pool, pay back, move.
 
-| What | Transaction |
+| Step | Transaction |
 |---|---|
-| WayOut deployed (no admin, no upgrade) | [`27e12c45…1eda`](https://stellar.expert/explorer/testnet/tx/27e12c454d0777b82c0adc7ac8a2a71992a8a7d2e155c1a034d9f28a175c1eda) |
-| Its till deployed, bound to WayOut | [`57125f50…0841`](https://stellar.expert/explorer/testnet/tx/57125f509410a6e57b916cf65b3e0b3168a16e1eec791287a59bfa93ee890841) |
-| Two demo pools with Blend's own code | [`2e7ef236…047a`](https://stellar.expert/explorer/testnet/tx/2e7ef236fe67d5316f7eb195c9c32a9fc25f79c9e8562e4b3381579648bb047a) |
-| The fastest saver takes the cash and Pool A is frozen, with 1 dollar left | [`0a6d789e…0e8c`](https://stellar.expert/explorer/testnet/tx/0a6d789e0d0a384cc57dc92b1f6f1e65aa39633b166b4b2f1c40bda35d5c0e8c) |
-| One loan moves to Pool B and three savers leave Pool A, in one transaction | [`bbb068a4…c527`](https://stellar.expert/explorer/testnet/tx/bbb068a4a2147afd0918f437254538f2d16f8e2f4aa349ed7fe8fbd860c0c527) |
-| The same with fifteen savers of 30 dollars each: 29.70 to every one of them | [`1f6c5417…fcf0`](https://stellar.expert/explorer/testnet/tx/1f6c5417fc1ebd6b186e82f7d736e0eb9ec528e5c4e6e1d146d9cb8002e1fcf0) |
-| A second taker comes too late: rejected, Error #3, already taken | [`ab3e2f0d…025a`](https://stellar.expert/explorer/testnet/tx/ab3e2f0dea29e1f698a57bfcf2b8a2cd6eb418fe915dc0e7cf6575d691d6025a) |
+| WayOut deployed (no admin, no upgrade) | [`ec74de55…ff99`](https://stellar.expert/explorer/testnet/tx/ec74de5521160d9ebf8a3847e112f6eac44c5c89ee427360273f428a0bc1ff99) |
+| Its till deployed, bound to WayOut | [`e17b01bd…2673`](https://stellar.expert/explorer/testnet/tx/e17b01bd5bd5aea1ac136c2ab35f1a26ad59e0090b23caf91c87013855eb2673) |
+| The public list deployed, bound to WayOut | [`bf8e1642…674a`](https://stellar.expert/explorer/testnet/tx/bf8e1642554cdb98d969142b8dc02ff9ae89745369d0de1d8123122ac3a9674a) |
+| A saver puts a signed way out on the public list | [`4caf6b4c…9c74`](https://stellar.expert/explorer/testnet/tx/4caf6b4cbe34cf1c66780cf7a1cdf49b2a8ddd1fe92cebd18bb0d7ceb4be9c74) |
+| The pool cannot pay, and a saver shows it to the contract | [`e4d74113…b418`](https://stellar.expert/explorer/testnet/tx/e4d74113cade8c9fa7a06166f6c21935f419998990eb80b96bba18e5b939b418) |
+| A borrower pays back 300. Two savers leave with 297 in the same transaction, and the borrower gets 3 back | [`3e92f3ca…b376`](https://stellar.expert/explorer/testnet/tx/3e92f3ca891c92c2e4941aa3e1121018c091d086133e57fe1d1e7f273636b376) |
+| A borrower with no dollars moves a loan of 200 to the other pool, and a saver leaves with 198 | [`e1e82150…f9da`](https://stellar.expert/explorer/testnet/tx/e1e821501b28c83539fc321f1e734e9d641a7211314b8a85a723263654aef9da) |
+| Fifteen savers of 30 leave with one loan of 450 | [`5ae500b5…2271`](https://stellar.expert/explorer/testnet/tx/5ae500b59ae173877c82b85cbf41bb98bf6a774ad580007c22ab557afbd32271) |
+| A second taker for one of those fifteen: rejected, Error #3 | [`61a5888a…07a7`](https://stellar.expert/explorer/testnet/tx/61a5888ab3c88debf0d48da968046868883ecc9578a2bb0799f05dddc57e07a7) |
 
 ## Backed pay (BackedAccount)
 
