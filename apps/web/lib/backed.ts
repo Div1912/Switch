@@ -3,17 +3,16 @@
 // other accounts have promised to this wallet. Only accounts that run the app's own contract count.
 import { useEffect, useState } from "react";
 import deploy from "../../cli/testnet.json";
-import { backedAddress, deployBackedOp, findPromisesTo, readBacked, readBackedConfig, readPromises, type BackedAccount, type BackedLimit, type PayView } from "../../../sdk/backed";
-import { vaultExists, vaultIsPinned } from "../../../sdk/delegate";
+import { backedAddress, backedTemplateOf, deployBackedOp, findPromisesTo, readBacked, readPromises, trustedConfig, type BackedAccount, type BackedLimit, type PayView } from "../../../sdk/backed";
+import { vaultExists } from "../../../sdk/delegate";
 import { nameOf } from "../../../sdk/names";
 import { borrowApr } from "../../../sdk/rates";
 import { getReserve } from "../../../sdk/positions";
 import { vaultDeployer } from "./passkey";
+import { signInToApi } from "./profile";
 
 const B = deploy.backed;
-export const backedTemplate = {
-  pool: deploy.pools.B, backstop: B.backstop, debt_asset: deploy.assets.USDC, coll_asset: deploy.assets.XLM, ref_oracle: B.refOracle, max_price_age: BigInt(B.maxPriceAge),
-};
+export const backedTemplate = backedTemplateOf(deploy);
 export const deployMyBacked = async (address: string) => deployBackedOp(address, B.wasmHash, backedTemplate, await vaultDeployer(address));
 
 export type LimitView = BackedLimit & { id: number };
@@ -56,16 +55,18 @@ export function usePromisesToMe(address: string, tick = 0): Promised[] | null {
     let live = true;
     (async () => {
       const [seen, saved] = await Promise.all([
-        findPromisesTo(address, B.wasmHash).then((l) => l.map((x) => x.account), () => [] as string[]),
+        findPromisesTo(address, B.wasmHash, backedTemplate).then((l) => l.map((x) => x.account), () => [] as string[]),
         fetch(`/api/business/streams?employee=${address}`).then((r) => (r.ok ? r.json() : null)).then((j) => ((j?.items ?? []) as { vault_id: string }[]).map((x) => x.vault_id), () => []),
       ]);
       const ids = [...new Set([...seen, ...saved, ...(address === B.demoPayee ? [B.demo] : [])])];
       const list = await Promise.all(ids.map(async (account): Promise<Promised | null> => {
         try {
-          if (!seen.includes(account) && !(await vaultIsPinned(account, B.wasmHash))) return null;
-          const [{ sponsor }, { nextId }] = await Promise.all([readBackedConfig(account), readBacked(account)]);
+          const config = await trustedConfig(account, B.wasmHash, backedTemplate);
+          if (!config) return null;
+          const { sponsor } = config, { nextId } = await readBacked(account);
           const all = await readPromises(account, nextId), now = BigInt(Math.floor(Date.now() / 1000));
-          const pays = all.pays.filter((p) => p.pay.payee === address && p.pay.drawn < p.pay.total);
+          // Pay that was taken in full stays on the screen for a week.
+          const pays = all.pays.filter((p) => p.pay.payee === address && (p.pay.drawn < p.pay.total || p.pay.end + 604_800n > now));
           const limits = all.limits.filter((l) => l.payee === address && l.active && l.expires > now && l.spent < l.amount);
           if (!pays.length && !limits.length) return null;
           const n = await nameOf(deploy.names.contract, sponsor).catch(() => null);
@@ -82,5 +83,19 @@ export function usePromisesToMe(address: string, tick = 0): Promised[] | null {
 export const DAY = 86_400;
 export const nowSec = () => Math.floor(Date.now() / 1000);
 export const dateText = (s: bigint) => new Date(Number(s) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-/** How far XLM can fall, in percent, before all promised pay is moved into USDC. Null when nothing is owed or promised. */
-export const roomToFall = (cover: bigint): number | null => (cover > 1_000n * 10_000_000n ? null : Math.max(0, Math.floor(100 - 1150000000 / Number(cover))));
+/** How far XLM can fall, in percent, before all promised pay may move into USDC. The contract leaves limits out of this
+ *  alarm, so they are left out here too. Null when nothing is owed or promised. */
+export function roomToFall(a: BackedAccount): number | null {
+  const owed = Number(a.debt + a.payOpen);
+  if (!owed || a.cover <= 0n) return null;
+  const cover = Number(a.cover) * (owed + Number(a.limitOpen)) / owed;
+  return Math.max(0, Math.floor(100 - 1_150_000_000 / cover));
+}
+/** Keeps who was promised something with the account, so that they and the owner still find it when the network has
+ *  forgotten the event. Needs one sign in to the app. */
+export async function savePayee(wallet: string, account: string, payee: string, label: string): Promise<void> {
+  const send = () => fetch("/api/business/streams", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wallet, vault: account, employee: payee, label }) });
+  let r = await send();
+  if (r.status === 401) { await signInToApi(wallet); r = await send(); }
+  if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "could not be saved");
+}

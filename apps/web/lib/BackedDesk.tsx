@@ -3,9 +3,9 @@
 // ahead and held in USDC, so a payee does not depend on the owner, the price of XLM or the pool later on.
 // Used on Business, Salaries (kind "pay") and on Family limits (kind "limit"): the same account, two lists.
 import { useCallback, useState } from "react";
-import { BACKED_ERRORS, backedRepayCall, closeLimitCall, grantLimitCall, lockCall, openNow, openPayCall, revokeLimitCall, stopPayCall, topUpCall, unlockCall, type BackedCall, type PayView } from "../../../sdk/backed";
+import { BACKED_ERRORS, backedRepayCall, closeLimitCall, grantLimitCall, isDue, lockCall, openNow, openPayCall, revokeLimitCall, stopPayCall, topUpCall, unlockCall, type BackedCall, type PayView } from "../../../sdk/backed";
 import { pctText } from "../../../sdk/rates";
-import { DAY, dateText, deployMyBacked, nowSec, roomToFall, useMyBacked, type LimitView, type MyBacked } from "./backed";
+import { DAY, dateText, deployMyBacked, nowSec, roomToFall, savePayee, useMyBacked, type LimitView, type MyBacked } from "./backed";
 import { useApp } from "./app-context";
 import { WalletField, useRecipient } from "./ids";
 import { Icon } from "./icons";
@@ -20,7 +20,7 @@ const WORDS = {
 } as const;
 const LENGTHS: [string, number][] = [["Every week", 7], ["Every two weeks", 14], ["Every 30 days", 30]];
 
-export function BackedDesk({ kind, onChange, saveName }: { kind: Kind; onChange?: () => void; /** keeps the typed name with the account, for the owner's own lists */ saveName?: (account: string, payee: string, label: string) => Promise<void> }) {
+export function BackedDesk({ kind, onChange }: { kind: Kind; onChange?: () => void }) {
   const { address, load } = useApp();
   const [tick, setTick] = useState(0);
   const [panel, setPanel] = useState<"add" | "lock" | null>(null);
@@ -32,6 +32,13 @@ export function BackedDesk({ kind, onChange, saveName }: { kind: Kind; onChange?
   const w = WORDS[kind], a = data?.account, list = kind === "pay" ? data?.pays : data?.limits;
   const toggle = (p: "add" | "lock") => { tx.reset(); setPanel(panel === p ? null : p); };
 
+  /** After a promise: keep who it is for, then show it. */
+  async function promised(payee: string, label: string) {
+    setPanel(null); setNote(null);
+    try { await savePayee(address, data!.id, payee, label); }
+    catch { setNote("It is on chain. The app could not keep a note of it, so after a week the person may need your account's address to find it."); }
+    await refresh();
+  }
   async function create() {
     const r = await tx.runOp(await deployMyBacked(address), "open", "Opened my backed account");
     if (r?.status === "confirmed") setPanel("lock");
@@ -59,12 +66,8 @@ export function BackedDesk({ kind, onChange, saveName }: { kind: Kind; onChange?
       )}
       {a && data && a.collateral > 0n && <Standing d={data} />}
       {a && data && panel === "lock" && <LockPanel d={data} run={run} busy={tx.running} />}
-      {data && panel === "add" && kind === "pay" && <NewSalary d={data} run={run} busy={tx.running} onDone={async (payee, label) => {
-        setPanel(null);
-        try { await saveName?.(data.id, payee, label); } catch { setNote("The salary has started. Only the name could not be saved, so the address is shown."); }
-        await refresh();
-      }} />}
-      {data && panel === "add" && kind === "limit" && <NewLimit d={data} run={run} busy={tx.running} onDone={() => setPanel(null)} />}
+      {data && panel === "add" && kind === "pay" && <NewSalary d={data} run={run} busy={tx.running} onDone={promised} />}
+      {data && panel === "add" && kind === "limit" && <NewLimit d={data} run={run} busy={tx.running} onDone={promised} />}
       <TxPanel tx={tx} done="Confirmed" />
       {data?.exists && a!.collateral > 0n && !list?.length && panel !== "add" && (
         <div className="gate"><span className="lock-ico"><Icon name={kind === "pay" ? "business" : "credit"} /></span><h2>{kind === "pay" ? "No salaries yet" : "No limits yet"}</h2><p>{kind === "pay" ? "Add a person, what they earn and how many paydays to hold ahead." : "Add a person or a bot, and how much they may spend."}</p></div>
@@ -81,7 +84,7 @@ const ALARM = {
 } as const;
 
 function Standing({ d }: { d: MyBacked }) {
-  const a = d.account!, fall = roomToFall(a.cover), said = ALARM[a.alarm];
+  const a = d.account!, fall = roomToFall(a), said = ALARM[a.alarm];
   return (
     <section className="card">
       <div className="stats four">
@@ -90,7 +93,7 @@ function Standing({ d }: { d: MyBacked }) {
         <Stat label="Promised, not borrowed yet" value={amt(a.payOpen + a.limitOpen, 7)} unit="USDC" sub={`Loan now ${amt(a.debt, 7)} USDC`} />
         <Stat label="You can still promise" value={amt(a.room, 7)} unit="USDC" />
       </div>
-      {fall !== null && a.payOpen > 0n && <Row k="All promised pay moves into USDC if XLM falls by" v={`${fall}%`} />}
+      {fall !== null && a.payOpen > 0n && <Row k="All promised pay may move into USDC if XLM falls by" v={`${fall}%`} />}
       {said && (a.payOpen > 0n || a.alarm === "blocked") && <div className="alert alert-warn">{said}</div>}
     </section>
   );
@@ -122,63 +125,69 @@ function LockPanel({ d, run, busy }: { d: MyBacked; run: Run; busy: boolean }) {
 }
 
 function NewSalary({ d, run, busy, onDone }: { d: MyBacked; run: Run; busy: boolean; onDone: (payee: string, label: string) => Promise<void> }) {
-  const [who, setWho] = useState(""), [label, setLabel] = useState(""), [pay, setPay] = useState(""), [days, setDays] = useState(30), [count, setCount] = useState("3"), [ahead, setAhead] = useState(1), [firm, setFirm] = useState(false);
-  const person = useRecipient(who), each = parseUnits(pay, 7), n = Number(count), a = d.account!;
-  const valid = Number.isInteger(n) && n >= 1 && n <= 60 && each !== null && each > 0n;
-  const held = Math.min(ahead, valid ? n : 1), total = valid ? each * BigInt(n) : 0n, first = valid ? each * BigInt(held) : 0n;
+  const [bill, setBill] = useState(false), [dueDay, setDueDay] = useState(""), [who, setWho] = useState(""), [label, setLabel] = useState(""), [pay, setPay] = useState(""), [days, setDays] = useState(30), [count, setCount] = useState("3"), [ahead, setAhead] = useState(1), [firm, setFirm] = useState(false);
+  const person = useRecipient(who), each = parseUnits(pay, 7), n = bill ? 1 : Number(count), a = d.account!;
+  // A bill is due on one day, at noon where the owner is. It is set aside today or a week before.
+  const today = nowSec(), dueAt = dueDay ? Math.floor(new Date(`${dueDay}T12:00`).getTime() / 1000) : 0, early = bill && (ahead === 1 || dueAt - today <= 7 * DAY);
+  const valid = Number.isInteger(n) && n >= 1 && n <= 60 && each !== null && each > 0n && (!bill || (dueAt > today && dueAt < today + 366 * DAY));
+  const held = Math.min(ahead, valid ? n : 1), total = valid ? each * BigInt(n) : 0n, first = !valid ? 0n : bill ? (early ? total : 0n) : each * BigInt(held);
   // The loan starts with what is held and grows by one payday per period, so on average it carries this much.
-  const years = (n * days) / 365, average = valid ? Number(first) + Number(total - first) / 2 : 0;
+  const years = bill ? (early ? dueAt - today : 7 * DAY) / (365 * DAY) : (n * days) / 365, average = !valid ? 0 : bill ? Number(total) : Number(first) + Number(total - first) / 2;
   const interest = valid ? BigInt(Math.round(average * years * (Number(d.apr) / 1e7))) : 0n;
   const over = total > a.room, dry = first > a.lendable;
   async function start() {
     const now = nowSec();
-    const r = await run(openPayCall(d.id, { payee: person.address, total, start: now, end: now + n * days * DAY, period: held * days * DAY, firm }), `Promised ${amt(total, 7)} USDC to ${label.trim() || short(person.address)}`);
+    const when = bill ? { start: dueAt, end: dueAt, period: early ? dueAt - now + DAY : 7 * DAY } : { start: now, end: now + n * days * DAY, period: held * days * DAY };
+    const r = await run(openPayCall(d.id, { payee: person.address, total, firm, ...when }), `Promised ${amt(total, 7)} USDC to ${label.trim() || short(person.address)}`);
     if (r?.status === "confirmed") await onDone(person.address, label.trim());
   }
   return (
     <div className="app-grid">
       <section className="card">
+        <div className="seg" style={{ marginBottom: 14 }}>{[false, true].map((v) => <button key={String(v)} type="button" className={bill === v ? "on" : ""} disabled={busy} onClick={() => { setBill(v); setAhead(1); }}>{v ? "A bill on one day" : "A salary"}</button>)}</div>
         <WalletField label="Who gets paid" value={who} onChange={setWho} who={person} disabled={busy} />
         <label className="field"><span className="field-l">Name</span><span className="field-in"><input value={label} maxLength={80} disabled={busy} onChange={(e) => setLabel(e.target.value)} /></span></label>
         <div className="grid2s">
-          <AmountField label="Each payday" unit="USDC" value={pay} onChange={setPay} disabled={busy} />
-          <label className="field"><span className="field-l">How often</span><span className="field-in"><select value={days} disabled={busy} onChange={(e) => setDays(Number(e.target.value))}>{LENGTHS.map(([t, v]) => <option key={v} value={v}>{t}</option>)}</select></span></label>
+          <AmountField label={bill ? "Amount" : "Each payday"} unit="USDC" value={pay} onChange={setPay} disabled={busy} />
+          {bill ? <label className="field"><span className="field-l">Due on</span><span className="field-in"><input type="date" value={dueDay} disabled={busy} onChange={(e) => setDueDay(e.target.value)} /></span></label>
+          : <label className="field"><span className="field-l">How often</span><span className="field-in"><select value={days} disabled={busy} onChange={(e) => setDays(Number(e.target.value))}>{LENGTHS.map(([t, v]) => <option key={v} value={v}>{t}</option>)}</select></span></label>}
         </div>
-        <AmountField label="How many paydays" unit="paydays" value={count} onChange={setCount} disabled={busy} />
-        <div className="field"><span className="field-l">Hold ahead in USDC</span>
-          <div className="seg">{[1, 2, 3].map((v) => <button key={v} type="button" className={ahead === v ? "on" : ""} disabled={busy} onClick={() => setAhead(v)}>{v} payday{v > 1 ? "s" : ""}</button>)}</div></div>
+        {!bill && <AmountField label="How many paydays" unit="paydays" value={count} onChange={setCount} disabled={busy} />}
+        <div className="field"><span className="field-l">{bill ? "Set aside in USDC" : "Hold ahead in USDC"}</span>
+          <div className="seg">{(bill ? [1, 2] : [1, 2, 3]).map((v) => <button key={v} type="button" className={ahead === v ? "on" : ""} disabled={busy} onClick={() => setAhead(v)}>{bill ? (v === 1 ? "Today" : "A week before") : `${v} payday${v > 1 ? "s" : ""}`}</button>)}</div></div>
         <label className="row" style={{ gap: 10, margin: "4px 0 14px" }}><input type="checkbox" checked={firm} disabled={busy} onChange={(e) => setFirm(e.target.checked)} /> <span>Make it firm. I cannot stop it early.</span></label>
-        <button className="btn btn-accent wide" disabled={busy || !valid || !person.address || over || dry} onClick={start}>{valid ? `Promise ${amt(total, 7)} USDC` : "Promise the salary"}</button>
+        <button className="btn btn-accent wide" disabled={busy || !valid || !person.address || over || dry} onClick={start}>{valid ? `Promise ${amt(total, 7)} USDC` : bill ? "Promise the bill" : "Promise the salary"}</button>
       </section>
       <aside className="stack">
         <section className="card">
           <div className="card-head"><h2>What it takes</h2></div>
           <Row k="Set aside today" v={valid ? `${amt(first, 7)} USDC` : "–"} strong />
-          <Row k="Borrowed later, before each payday" v={valid ? `${amt(total - first, 7)} USDC` : "–"} />
+          <Row k={bill ? "Borrowed a week before it is due" : "Borrowed later, before each payday"} v={valid ? `${amt(total - first, 7)} USDC` : "–"} />
           <Row k="Interest over the whole time, about" v={valid ? `${amt(interest, 7)} USDC` : "–"} />
           <Row k="You can still promise" v={`${amt(a.room, 7)} USDC`} />
           {valid && over && <div className="alert alert-warn">Your locked XLM does not cover this. Lock more, or promise less.</div>}
           {valid && !over && dry && <div className="alert alert-warn">The pool can lend {amt(a.lendable, 7)} USDC right now.</div>}
-          <p className="muted" style={{ fontSize: 13 }}>{firm ? "It runs to the end." : `If you stop it, they keep everything earned and up to ${held === 1 ? "one payday" : `${held} paydays`} of notice.`} If you expect XLM to fall, selling it now and paying from USDC costs less.</p>
+          <p className="muted" style={{ fontSize: 13 }}>{firm ? "It runs to the end." : bill ? "Until it is set aside you can still stop it." : `If you stop it, they keep everything earned and up to ${held === 1 ? "one payday" : `${held} paydays`} of notice.`} If you expect XLM to fall, selling it now and paying from USDC costs less.</p>
         </section>
       </aside>
     </div>
   );
 }
 
-function NewLimit({ d, run, busy, onDone }: { d: MyBacked; run: Run; busy: boolean; onDone: () => void }) {
-  const [who, setWho] = useState(""), [usdc, setUsdc] = useState(""), [days, setDays] = useState("30");
+function NewLimit({ d, run, busy, onDone }: { d: MyBacked; run: Run; busy: boolean; onDone: (payee: string, label: string) => Promise<void> }) {
+  const [who, setWho] = useState(""), [label, setLabel] = useState(""), [usdc, setUsdc] = useState(""), [days, setDays] = useState("30");
   const person = useRecipient(who), u = parseUnits(usdc, 7), n = Number(days), a = d.account!;
   const ok = !!person.address && !!u && u <= a.room && Number.isInteger(n) && n >= 1 && n <= 365;
   return (
     <section className="card">
       <WalletField label="Who may spend" value={who} onChange={setWho} who={person} disabled={busy} />
+      <label className="field"><span className="field-l">Name</span><span className="field-in"><input value={label} maxLength={80} disabled={busy} onChange={(e) => setLabel(e.target.value)} /></span></label>
       <div className="grid2s">
         <AmountField label="Up to" unit="USDC" value={usdc} onChange={setUsdc} max={`${amt(a.room, 7)} USDC`} disabled={busy} />
         <AmountField label="For" unit="days" value={days} onChange={setDays} disabled={busy} />
       </div>
       {!!u && u > a.room && <div className="alert alert-warn">Your locked XLM does not cover this. Lock more, or give less.</div>}
-      <button className="btn btn-accent" disabled={busy || !ok} onClick={async () => { if ((await run(grantLimitCall(d.id, person.address, u!, nowSec() + n * DAY), `Gave ${short(person.address)} a limit of ${amt(u!, 7)} USDC`))?.status === "confirmed") onDone(); }}>Give the limit</button>
+      <button className="btn btn-accent" disabled={busy || !ok} onClick={async () => { if ((await run(grantLimitCall(d.id, person.address, u!, nowSec() + n * DAY), `Gave ${short(person.address)} a limit of ${amt(u!, 7)} USDC`))?.status === "confirmed") await onDone(person.address, label.trim()); }}>Give the limit</button>
     </section>
   );
 }
@@ -188,20 +197,22 @@ const Who = ({ d, who }: { d: MyBacked; who: string }) => <h2>{d.names[who] || s
 
 function PayCard({ p, d, run, busy }: { p: PayView; d: MyBacked; run: Run; busy: boolean }) {
   const { pay } = p, now = BigInt(nowSec()), over = now >= pay.end, name = d.names[pay.payee] || short(pay.payee);
-  const full = pay.held === pay.total, open = openNow(pay, now), due = !full && p.paidUntil < now + pay.period - BigInt(DAY / 2);
+  const full = pay.held === pay.total, open = openNow(pay, now), due = isDue(p, now, d.account!.alarm), bill = pay.start === pay.end;
+  // Nothing is left to stop once all of it is held and ends inside the notice.
+  const canStop = !pay.firm && !over && !(full && now + pay.period >= pay.end);
   return (
     <section className="card">
-      <div className="card-head"><Who d={d} who={pay.payee} /><span className={`badge ${pay.drawn === pay.total ? "" : "ok"}`}>{pay.drawn === pay.total ? "Paid in full" : full ? "All of it is set aside" : `Paid up to ${dateText(p.paidUntil)}`}</span></div>
+      <div className="card-head"><Who d={d} who={pay.payee} /><span className={`badge ${pay.drawn === pay.total ? "" : "ok"}`}>{pay.drawn === pay.total ? "Paid in full" : full ? "All of it is set aside" : bill ? `Due ${dateText(pay.end)}` : `Paid up to ${dateText(p.paidUntil)}`}</span></div>
       <div className="salary-bar" role="img" aria-label={`${pct(pay.held, pay.total)}% set aside, ${pct(pay.drawn, pay.total)}% taken`}><i style={{ width: `${pct(pay.held, pay.total)}%` }} /><i className="taken" style={{ width: `${pct(pay.drawn, pay.total)}%` }} /></div>
       <div className="stats">
         <Stat label="Set aside" value={amt(pay.held, 7)} unit="USDC" sub={`of ${amt(pay.total, 7)}, ends ${dateText(pay.end)}`} />
         <Stat label="Ready to take" value={amt(open, 7)} unit="USDC" />
         <Stat label="Taken" value={amt(pay.drawn, 7)} unit="USDC" />
       </div>
-      {!full || (!pay.firm && !over) ? (
+      {!full || canStop ? (
         <div className="chips">
-          {!full && <button className={`btn btn-sm ${due ? "btn-primary" : "btn-ghost"}`} disabled={busy || !due} onClick={() => run(topUpCall(d.id, p.id), `Set the next payday aside for ${name}`)}>{due ? "Set the next payday aside" : "Next payday is set aside"}</button>}
-          {!pay.firm && !over && <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => window.confirm(`Stop this salary? ${name} keeps everything earned so far and the notice that is already set aside.`) && run(stopPayCall(d.id, p.id), `Stopped the salary of ${name}`)}>Stop</button>}
+          {!full && <button className={`btn btn-sm ${due ? "btn-primary" : "btn-ghost"}`} disabled={busy || !due} onClick={() => run(topUpCall(d.id, p.id), `Set more pay aside for ${name}`)}>{due ? (d.account!.alarm === "price" ? "Move all of it into USDC" : "Set more aside") : bill ? "Set aside a week before" : "Next payday is set aside"}</button>}
+          {canStop && <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => window.confirm(`Stop this salary? ${name} keeps everything earned so far and the notice that is already set aside.`) && run(stopPayCall(d.id, p.id), `Stopped the salary of ${name}`)}>Stop</button>}
         </div>
       ) : null}
       {pay.firm && !over && <p className="muted" style={{ fontSize: 13, margin: 0 }}>Firm: it cannot be stopped early.</p>}
