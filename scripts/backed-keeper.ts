@@ -1,7 +1,8 @@
 // npm run keeper:pay: looks after every backed account on Stellar Testnet once. It sets the next payday aside, moves pay
 // into USDC when the price alarm is on, frees expired limits and notes the price. Anyone may run it: the contract lets
 // anyone send these calls, and they can only move USDC towards the people who are paid. A fresh Friendbot account pays
-// the fees, so there is no key to keep. Accounts are found by their events of the last 7 days; name others as arguments.
+// the fees, so there is no key to keep. The book on chain (contracts/promise-book) lists every account that ever
+// promised something. Name others as arguments.
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { BACKED_ERRORS, backedTemplateOf, chores, findBackedAccounts, readBacked, readPromises } from "../sdk/backed";
 import { executeCall, prepareCall, untilIncluded, type Signer } from "../sdk/tx";

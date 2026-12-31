@@ -68,25 +68,34 @@ fn the_owner_cannot_promise_borrow_or_unlock_past_the_cover() {
 }
 
 #[test]
-fn stopping_pay_keeps_every_held_and_every_worked_day() {
+fn stopping_pay_leaves_a_full_month_of_notice() {
     let s = setup(10_000, 1_000);
     let id = s.salary(&s.ana, 300 * U, 3);
-    s.at(NOW + 10 * DAY, U);
+    // Nobody topped up, and the boss stops on the last day of the month that is held.
+    s.at(NOW + 29 * DAY, U);
     s.account.stop_pay(&id);
-    s.at(NOW + 2 * MONTH, U);
-    assert_eq!(s.account.pay(&id).available, 100 * U); // the whole month that was held
-    assert_eq!(s.account.account().totals.pay_open, 0);
-    s.account.draw(&id, &s.ana, &(100 * U));
-    // Stopped after unpaid work: the worked days stay promised and can still be held.
-    let id2 = s.salary(&s.bob, 300 * U, 3);
-    s.at(NOW + 2 * MONTH + 45 * DAY, U);
-    s.account.stop_pay(&id2);
-    assert_eq!((s.account.pay(&id2).available, s.account.pay(&id2).pay.total), (100 * U, 150 * U));
-    s.account.top_up(&id2);
-    assert_eq!(s.account.pay(&id2).available, 150 * U);
-    s.account.stop_pay(&id2); // again: nothing left to take away
-    assert_eq!(s.account.pay(&id2).available, 150 * U);
-    s.check_books(&[id, id2], &[]);
+    let left = s.account.pay(&id).pay;
+    assert_eq!((left.held, left.total), (100 * U, 196_6666666)); // 29 days worked and 30 of notice
+    assert_eq!(s.account.account().totals.pay_open, 96_6666666);
+    // The notice is still a promise: it blocks the XLM, and anyone can set it aside.
+    assert_eq!(refused(s.account.try_withdraw_collateral(&(600 * U))), Error::NotCovered as u32);
+    assert_eq!(s.account.top_up(&id), 96_6666666);
+    s.account.stop_pay(&id); // again: nothing left to take away
+    s.at(NOW + 60 * DAY, U);
+    assert_eq!(s.account.pay(&id).available, 196_6666666);
+    s.check_books(&[id], &[]);
+}
+
+#[test]
+fn stopping_pay_late_takes_no_worked_day() {
+    let s = setup(10_000, 1_000);
+    let id = s.salary(&s.bob, 300 * U, 3);
+    s.at(NOW + 45 * DAY, U); // half a month worked beyond what was held
+    s.account.stop_pay(&id);
+    assert_eq!((s.account.pay(&id).available, s.account.pay(&id).pay.total), (100 * U, 250 * U));
+    s.account.top_up(&id);
+    assert_eq!(s.account.pay(&id).available, 150 * U);
+    s.check_books(&[id], &[]);
 }
 
 #[test]

@@ -25,9 +25,10 @@ test("a new pay is sent in the order the contract reads it", () => {
 });
 
 test("the config is a sorted struct, and every owner has an account address of their own", () => {
-  const config = { sponsor: g(), pool: c(), backstop: c(), debt_asset: c(), coll_asset: c(), ref_oracle: c(), max_price_age: 1800n };
+  const config = { sponsor: g(), pool: c(), backstop: c(), debt_asset: c(), coll_asset: c(), ref_oracle: c(), max_price_age: 1800n, book: c() };
   const native = scValToNative(backedConfigScVal(config)) as Record<string, unknown>;
   assert.deepEqual(native, config);
+  assert.equal((scValToNative(backedConfigScVal({ ...config, book: null })) as Record<string, unknown>).book, null);
   assert.deepEqual(Object.keys(native), Object.keys(config).sort());
   const fee = g(), a = c(), b = c();
   assert.notEqual(backedAddress(a, fee), backedAddress(b, fee));

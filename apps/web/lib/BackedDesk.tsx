@@ -5,7 +5,7 @@
 import { useCallback, useState } from "react";
 import { BACKED_ERRORS, backedRepayCall, closeLimitCall, grantLimitCall, isDue, lockCall, openNow, openPayCall, revokeLimitCall, stopPayCall, topUpCall, unlockCall, type BackedCall, type PayView } from "../../../sdk/backed";
 import { pctText } from "../../../sdk/rates";
-import { DAY, dateText, deployMyBacked, nowSec, roomToFall, savePayee, useMyBacked, type LimitView, type MyBacked } from "./backed";
+import { DAY, afterPromise, dateText, deployMyBacked, nowSec, roomBeforeSale, roomToFall, savePayee, useMyBacked, type LimitView, type MyBacked } from "./backed";
 import { useApp } from "./app-context";
 import { WalletField, useRecipient } from "./ids";
 import { Icon } from "./icons";
@@ -18,6 +18,8 @@ const WORDS = {
   pay: { title: "Backed salaries", sub: "Lock XLM once. Each payday is set aside in USDC before the work starts, and earned pay cannot be taken back.", add: "+ Add a salary or bill" },
   limit: { title: "Limits from your lock", sub: "The same locked XLM that backs your salaries. A limit is borrowed only when it is spent, and pay always comes first.", add: "+ Give a limit" },
 } as const;
+/** Hold every payday from the first day on. */
+const ALL = 60;
 const LENGTHS: [string, number][] = [["Every week", 7], ["Every two weeks", 14], ["Every 30 days", 30]];
 
 export function BackedDesk({ kind, onChange }: { kind: Kind; onChange?: () => void }) {
@@ -36,7 +38,7 @@ export function BackedDesk({ kind, onChange }: { kind: Kind; onChange?: () => vo
   async function promised(payee: string, label: string) {
     setPanel(null); setNote(null);
     try { await savePayee(address, data!.id, payee, label); }
-    catch { setNote("It is on chain. The app could not keep a note of it, so after a week the person may need your account's address to find it."); }
+    catch { setNote("It is on chain and they can see it. The app could not keep the name you gave."); }
     await refresh();
   }
   async function create() {
@@ -84,7 +86,7 @@ const ALARM = {
 } as const;
 
 function Standing({ d }: { d: MyBacked }) {
-  const a = d.account!, fall = roomToFall(a), said = ALARM[a.alarm];
+  const a = d.account!, fall = roomToFall(a), sale = roomBeforeSale(a), said = ALARM[a.alarm];
   return (
     <section className="card">
       <div className="stats four">
@@ -94,6 +96,7 @@ function Standing({ d }: { d: MyBacked }) {
         <Stat label="You can still promise" value={amt(a.room, 7)} unit="USDC" />
       </div>
       {fall !== null && a.payOpen > 0n && <Row k="All promised pay may move into USDC if XLM falls by" v={`${fall}%`} />}
+      {sale !== null && <Row k="Blend may sell part of your XLM if it falls by" v={`${sale}%`} />}
       {said && (a.payOpen > 0n || a.alarm === "blocked") && <div className="alert alert-warn">{said}</div>}
     </section>
   );
@@ -134,7 +137,7 @@ function NewSalary({ d, run, busy, onDone }: { d: MyBacked; run: Run; busy: bool
   // The loan starts with what is held and grows by one payday per period, so on average it carries this much.
   const years = bill ? (early ? dueAt - today : 7 * DAY) / (365 * DAY) : (n * days) / 365, average = !valid ? 0 : bill ? Number(total) : Number(first) + Number(total - first) / 2;
   const interest = valid ? BigInt(Math.round(average * years * (Number(d.apr) / 1e7))) : 0n;
-  const over = total > a.room, dry = first > a.lendable;
+  const over = total > a.room, dry = first > a.lendable, after = valid && !over ? afterPromise(a, total) : null;
   async function start() {
     const now = nowSec();
     const when = bill ? { start: dueAt, end: dueAt, period: early ? dueAt - now + DAY : 7 * DAY } : { start: now, end: now + n * days * DAY, period: held * days * DAY };
@@ -154,7 +157,7 @@ function NewSalary({ d, run, busy, onDone }: { d: MyBacked; run: Run; busy: bool
         </div>
         {!bill && <AmountField label="How many paydays" unit="paydays" value={count} onChange={setCount} disabled={busy} />}
         <div className="field"><span className="field-l">{bill ? "Set aside in USDC" : "Hold ahead in USDC"}</span>
-          <div className="seg">{(bill ? [1, 2] : [1, 2, 3]).map((v) => <button key={v} type="button" className={ahead === v ? "on" : ""} disabled={busy} onClick={() => setAhead(v)}>{bill ? (v === 1 ? "Today" : "A week before") : `${v} payday${v > 1 ? "s" : ""}`}</button>)}</div></div>
+          <div className="seg">{(bill ? [1, 2] : [1, 2, 3, ALL]).map((v) => <button key={v} type="button" className={ahead === v ? "on" : ""} disabled={busy} onClick={() => setAhead(v)}>{bill ? (v === 1 ? "Today" : "A week before") : v === ALL ? "All of it" : `${v} payday${v > 1 ? "s" : ""}`}</button>)}</div></div>
         <label className="row" style={{ gap: 10, margin: "4px 0 14px" }}><input type="checkbox" checked={firm} disabled={busy} onChange={(e) => setFirm(e.target.checked)} /> <span>Make it firm. I cannot stop it early.</span></label>
         <button className="btn btn-accent wide" disabled={busy || !valid || !person.address || over || dry} onClick={start}>{valid ? `Promise ${amt(total, 7)} USDC` : bill ? "Promise the bill" : "Promise the salary"}</button>
       </section>
@@ -165,9 +168,11 @@ function NewSalary({ d, run, busy, onDone }: { d: MyBacked; run: Run; busy: bool
           <Row k={bill ? "Borrowed a week before it is due" : "Borrowed later, before each payday"} v={valid ? `${amt(total - first, 7)} USDC` : "–"} />
           <Row k="Interest over the whole time, about" v={valid ? `${amt(interest, 7)} USDC` : "–"} />
           <Row k="You can still promise" v={`${amt(a.room, 7)} USDC`} />
+          {after && <Row k="Then Blend may sell part of your XLM if it falls by" v={`${after.fall}%`} />}
+          {after?.often && <div className="alert alert-warn">That is a thin lock. On XLM prices since 2018 the lender sold part of one within 90 days in {after.often} cases. Lock {amt(after.more, 7, 0)} XLM more and it was 1 or 2 in 100.</div>}
           {valid && over && <div className="alert alert-warn">Your locked XLM does not cover this. Lock more, or promise less.</div>}
           {valid && !over && dry && <div className="alert alert-warn">The pool can lend {amt(a.lendable, 7)} USDC right now.</div>}
-          <p className="muted" style={{ fontSize: 13 }}>{firm ? "It runs to the end." : bill ? "Until it is set aside you can still stop it." : `If you stop it, they keep everything earned and up to ${held === 1 ? "one payday" : `${held} paydays`} of notice.`} If you expect XLM to fall, selling it now and paying from USDC costs less.</p>
+          <p className="muted" style={{ fontSize: 13 }}>{firm || (!bill && held === n) ? "It runs to the end. You cannot stop it." : bill ? "Until it is set aside you can still stop it." : `If you stop it, they keep everything earned and ${held === 1 ? "one payday" : `${held} paydays`} of notice.`} If you expect XLM to fall, selling it now and paying from USDC costs less.</p>
         </section>
       </aside>
     </div>
@@ -198,8 +203,8 @@ const Who = ({ d, who }: { d: MyBacked; who: string }) => <h2>{d.names[who] || s
 function PayCard({ p, d, run, busy }: { p: PayView; d: MyBacked; run: Run; busy: boolean }) {
   const { pay } = p, now = BigInt(nowSec()), over = now >= pay.end, name = d.names[pay.payee] || short(pay.payee);
   const full = pay.held === pay.total, open = openNow(pay, now), due = isDue(p, now, d.account!.alarm), bill = pay.start === pay.end;
-  // Nothing is left to stop once all of it is held and ends inside the notice.
-  const canStop = !pay.firm && !over && !(full && now + pay.period >= pay.end);
+  // Nothing is left to stop once it ends inside the notice.
+  const canStop = !pay.firm && !over && now + pay.period < pay.end;
   return (
     <section className="card">
       <div className="card-head"><Who d={d} who={pay.payee} /><span className={`badge ${pay.drawn === pay.total ? "" : "ok"}`}>{pay.drawn === pay.total ? "Paid in full" : full ? "All of it is set aside" : bill ? `Due ${dateText(pay.end)}` : `Paid up to ${dateText(p.paidUntil)}`}</span></div>
@@ -212,7 +217,7 @@ function PayCard({ p, d, run, busy }: { p: PayView; d: MyBacked; run: Run; busy:
       {!full || canStop ? (
         <div className="chips">
           {!full && <button className={`btn btn-sm ${due ? "btn-primary" : "btn-ghost"}`} disabled={busy || !due} onClick={() => run(topUpCall(d.id, p.id), `Set more pay aside for ${name}`)}>{due ? (d.account!.alarm === "price" ? "Move all of it into USDC" : "Set more aside") : bill ? "Set aside a week before" : "Next payday is set aside"}</button>}
-          {canStop && <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => window.confirm(`Stop this salary? ${name} keeps everything earned so far and the notice that is already set aside.`) && run(stopPayCall(d.id, p.id), `Stopped the salary of ${name}`)}>Stop</button>}
+          {canStop && <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => window.confirm(`Stop this salary? ${name} keeps everything earned so far and the full notice.`) && run(stopPayCall(d.id, p.id), `Stopped the salary of ${name}`)}>Stop</button>}
         </div>
       ) : null}
       {pay.firm && !over && <p className="muted" style={{ fontSize: 13, margin: 0 }}>Firm: it cannot be stopped early.</p>}

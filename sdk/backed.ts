@@ -5,7 +5,7 @@ import { vaultIsPinned } from "./delegate";
 import { NET, addr, read, server } from "./positions";
 
 /** What an account fixes at deploy (get_config). There is no admin and no upgrade. */
-export interface BackedConfig { sponsor: string; pool: string; backstop: string; debt_asset: string; coll_asset: string; ref_oracle: string; max_price_age: bigint }
+export interface BackedConfig { sponsor: string; pool: string; backstop: string; debt_asset: string; coll_asset: string; ref_oracle: string; max_price_age: bigint; /** where its promises are listed */ book: string | null }
 export interface Pay {
   payee: string; watcher: string | null; total: bigint; start: bigint; end: bigint; period: bigint; firm: boolean;
   /** USDC set aside so far, the drawn part included. Pay never opens past it. */
@@ -63,7 +63,7 @@ export async function readBackedConfig(account: string): Promise<BackedConfig> {
   const c = (await read<Raw>(account, "get_config")).value;
   return {
     sponsor: String(c.sponsor), pool: String(c.pool), backstop: String(c.backstop), debt_asset: String(c.debt_asset),
-    coll_asset: String(c.coll_asset), ref_oracle: String(c.ref_oracle), max_price_age: big(c.max_price_age),
+    coll_asset: String(c.coll_asset), ref_oracle: String(c.ref_oracle), max_price_age: big(c.max_price_age), book: c.book ? String(c.book) : null,
   };
 }
 export async function readBacked(account: string): Promise<BackedAccount> {
@@ -97,8 +97,8 @@ export async function readPromises(account: string, nextId: number): Promise<{ p
 
 export type BackedTemplate = Omit<BackedConfig, "sponsor">;
 /** The pool, the tokens and the price sources that the app's accounts use (`backed` in apps/cli/testnet.json). */
-export const backedTemplateOf = (d: { pools: { B: string }; assets: { XLM: string; USDC: string }; backed: { backstop: string; refOracle: string; maxPriceAge: number } }): BackedTemplate => ({
-  pool: d.pools.B, backstop: d.backed.backstop, debt_asset: d.assets.USDC, coll_asset: d.assets.XLM, ref_oracle: d.backed.refOracle, max_price_age: BigInt(d.backed.maxPriceAge),
+export const backedTemplateOf = (d: { pools: { B: string }; assets: { XLM: string; USDC: string }; backed: { backstop: string; refOracle: string; maxPriceAge: number; book: string } }): BackedTemplate => ({
+  pool: d.pools.B, backstop: d.backed.backstop, debt_asset: d.assets.USDC, coll_asset: d.assets.XLM, ref_oracle: d.backed.refOracle, max_price_age: BigInt(d.backed.maxPriceAge), book: d.backed.book,
 });
 /** The config of an account that runs the pinned code on the app's own pool, tokens and prices, else null. Anyone may
  *  deploy the same code with a worthless token, and that must never be shown as pay. */
@@ -135,7 +135,7 @@ export const closeLimitCall = (c: string, id: number) => call(c, "close_limit", 
 /** The constructor argument: a Soroban struct = ScMap with symbol keys in sorted order. */
 export function backedConfigScVal(c: BackedConfig): xdr.ScVal {
   const fields: [string, xdr.ScVal][] = [
-    ["backstop", addr(c.backstop)], ["coll_asset", addr(c.coll_asset)], ["debt_asset", addr(c.debt_asset)], ["max_price_age", u64(c.max_price_age)],
+    ["backstop", addr(c.backstop)], ["book", c.book ? addr(c.book) : xdr.ScVal.scvVoid()], ["coll_asset", addr(c.coll_asset)], ["debt_asset", addr(c.debt_asset)], ["max_price_age", u64(c.max_price_age)],
     ["pool", addr(c.pool)], ["ref_oracle", addr(c.ref_oracle)], ["sponsor", addr(c.sponsor)],
   ];
   return xdr.ScVal.scvMap(fields.map(([k, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val })));
@@ -153,35 +153,32 @@ export function backedAddress(sponsor: string, deployer?: string): string {
 export const deployBackedOp = (sponsor: string, wasmHash: string, template: Omit<BackedConfig, "sponsor">, deployer?: string): xdr.Operation =>
   Operation.createCustomContract({ address: new Address(deployer ?? sponsor), salt: backedSalt(sponsor, deployer), wasmHash: Buffer.from(wasmHash, "hex"), constructorArgs: [backedConfigScVal({ ...template, sponsor })] });
 
-/** Promises made to this person in the RPC's recent window (about 7 days), newest first. Only accounts that run the
- *  pinned code on the app's own pool and tokens are returned, so a look alike cannot show a promise that nothing holds up. */
-export async function findPromisesTo(payee: string, wasmHash: string, t: BackedTemplate, lookbackLedgers = 120_000): Promise<{ account: string; id: number; kind: "pay" | "limit" }[]> {
-  const s = server(), latest = (await s.getLatestLedger()).sequence, window = 9_000, me = addr(payee).toXDR("base64");
-  const filters = [{ type: "contract" as const, topics: ["pay_opened", "limit_granted"].map((n) => [xdr.ScVal.scvSymbol(n).toXDR("base64"), me]) }];
-  const starts: number[] = [];
-  for (let start = Math.max(1, latest - lookbackLedgers); start <= latest; start += window) starts.push(start);
-  const pages = await Promise.all(starts.map((start) => s.getEvents({ startLedger: start, endLedger: Math.min(start + window, latest + 1), filters, limit: 100 }).catch(() => null)));
-  const seen = pages.flatMap((p) => p?.events ?? []).sort((a, b) => b.ledger - a.ledger).map((e) => ({
-    account: String(e.contractId), id: Number((scValToNative(e.value) as { id: number }).id), kind: scValToNative(e.topic[0]!) === "pay_opened" ? "pay" as const : "limit" as const,
-  }));
-  const accounts = [...new Set(seen.map((x) => x.account))];
-  const ok = new Set((await Promise.all(accounts.map(async (a) => ((await trustedConfig(a, wasmHash, t)) ? a : "")))).filter(Boolean));
-  return seen.filter((x) => ok.has(x.account));
-}
-
-/** Every account that promised, held or paid something in the RPC's recent window, for a keeper to look after. */
-export async function findBackedAccounts(wasmHash: string, t: BackedTemplate, lookbackLedgers = 120_000): Promise<string[]> {
-  const s = server(), latest = (await s.getLatestLedger()).sequence, window = 9_000, seen = new Set<string>();
-  const filters = [{ type: "contract" as const, topics: ["pay_opened", "pay_held", "pay_drawn", "limit_granted", "limit_spent"].map((n) => [xdr.ScVal.scvSymbol(n).toXDR("base64"), "*"]) }];
-  for (let start = Math.max(1, latest - lookbackLedgers); start <= latest; start += window) {
-    const page = await s.getEvents({ startLedger: start, endLedger: Math.min(start + window, latest + 1), filters, limit: 1000 }).catch(() => null);
-    for (const e of page?.events ?? []) seen.add(String(e.contractId));
+const BOOK_PAGE = 50, MOST_LISTED = 500;
+/** Reads a list of the book (contracts/promise-book) page by page, newest first. */
+async function readBook<T>(book: string, fn: string, first: xdr.ScVal[]): Promise<T[]> {
+  const list: T[] = [];
+  for (let skip = 0; skip < MOST_LISTED; skip += BOOK_PAGE) {
+    const page = (await read<T[]>(book, fn, ...first, u32(skip))).value;
+    list.push(...page);
+    if (page.length < BOOK_PAGE) break;
   }
-  const all = [...seen], ok = await Promise.all(all.map((a) => trustedConfig(a, wasmHash, t)));
-  return all.filter((_, i) => ok[i]);
+  return list;
 }
-/** Whether it is time to set more aside: a tenth of the period has passed since the last time, or two days. An account
- *  whose loan moves at least every two days also stays in the RPC's 7 day window, where a keeper finds it. */
+/** The accounts that promised something to this person, newest first, however long ago. Only accounts that run the
+ *  pinned code on the app's own pool and tokens are returned, so a look alike cannot show a promise that nothing holds up. */
+export async function findPromisesTo(payee: string, wasmHash: string, t: BackedTemplate): Promise<string[]> {
+  const lines = await readBook<{ account: string }>(t.book!, "promises", [addr(payee)]);
+  return trusted([...new Set(lines.map((l) => String(l.account)))], wasmHash, t);
+}
+/** Every account that ever promised something, for a keeper to look after. */
+export async function findBackedAccounts(wasmHash: string, t: BackedTemplate): Promise<string[]> {
+  return trusted((await readBook<string>(t.book!, "accounts", [])).map(String), wasmHash, t);
+}
+async function trusted(accounts: string[], wasmHash: string, t: BackedTemplate): Promise<string[]> {
+  const ok = await Promise.all(accounts.map((a) => trustedConfig(a, wasmHash, t)));
+  return accounts.filter((_, i) => ok[i]);
+}
+/** Whether it is time to set more aside: a tenth of the period has passed since the last time, or two days. */
 export function isDue({ pay, paidUntil }: PayView, now: bigint, alarm: AlarmName): boolean {
   if (pay.held >= pay.total) return false;
   const wait = pay.period / 10n < 172_800n ? pay.period / 10n : 172_800n;

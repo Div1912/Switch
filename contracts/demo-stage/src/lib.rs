@@ -26,6 +26,7 @@ pub struct Config {
     pub coll_asset: Address,
     pub ref_oracle: Address,
     pub max_price_age: u64,
+    pub book: Option<Address>,
 }
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -117,7 +118,7 @@ impl DemoStage {
         pool.submit(&me, &me, &me, &vec![&env, blend_pool::Request { address: s.world.clone(), amount: LENT_OUT, request_type: 0 }]);
         let config = Config {
             sponsor: s.boss.clone(), pool: s.pool.clone(), backstop: s.world.clone(), debt_asset: s.world.clone(),
-            coll_asset: s.xlm.clone(), ref_oracle: s.world.clone(), max_price_age: 1_800,
+            coll_asset: s.xlm.clone(), ref_oracle: s.world.clone(), max_price_age: 1_800, book: None,
         };
         let salt = BytesN::from_array(&env, &[3; 32]);
         let account = env.deployer().with_current_contract(salt).deploy_v2(account_wasm, (config,));
