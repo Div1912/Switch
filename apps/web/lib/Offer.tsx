@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import deploy from "../../cli/testnet.json";
 import { fmt, parseUnits, server } from "../../../sdk/positions";
 import { cancelOffer, decodeOffer, depositsIn, encodeOffer, readQuote, signOffer, takeOffer, unsignedOffer, type Deposit, type Offer, type SeatQuote, type SignedOffer } from "../../../sdk/seat";
+import { encodeOpenOffers, signOpenOffer, unsignedOpenOffer, type OpenOffer } from "../../../sdk/way-out";
 import { connect, varialAuthSigner, varialSigner } from "./wallet";
 import { loadSession, passkeyWallet, signAuthWithPasskey } from "./passkey";
 import { keepOffer } from "./offers";
@@ -24,8 +25,9 @@ const known = (o: Offer) => o.door.kind === "Blend" && !!POOLS[o.door.place] && 
 
 export const offerLink = (text: string) => `${window.location.origin}/offer#${text}`;
 
-/** `wallet`: the signed in wallet, inside the app. Its deposits are read at once and the page around it does the talking. */
-export function MakeOffer({ wallet }: { wallet?: string }) {
+/** `wallet`: the signed in wallet, inside the app. Its deposits are read at once and the page around it does the talking.
+ *  `together`: sign an open offer for WayOut, which a borrower can take too, and share a /together link. */
+export function MakeOffer({ wallet, together }: { wallet?: string; together?: boolean }) {
   const [me, setMe] = useState("");
   const [deposits, setDeposits] = useState<Deposit[] | null>(null);
   const [pick, setPick] = useState(0);
@@ -63,6 +65,12 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
         start: sequence, end: sequence + length, maxDiscountBps: bps, minReceive: units - (units * BigInt(bps)) / 10_000n, id: BigInt(Date.now()),
       };
       const passkey = loadSession();
+      if (together) {
+        const open: OpenOffer = { seller: me, door: { kind: "Blend", place: d.pool, collateral: d.collateral }, asset: d.asset, amount: units, start: sequence, end: sequence + length, maxDiscountBps: bps, id: BigInt(Date.now()) };
+        const auth = passkey ? await signAuthWithPasskey(passkey, unsignedOpenOffer(deploy.wayOut, open), open.end + 1) : (await signOpenOffer(deploy.wayOut, open, varialAuthSigner(me))).auth;
+        setLink(`${window.location.origin}/together#${encodeOpenOffers([{ offer: open, auth }])}`); setBusy(false);
+        return;
+      }
       const signed: SignedOffer = passkey
         ? { offer, auth: await signAuthWithPasskey(passkey, unsignedOffer(SEAT, offer), offer.end + 1) }
         : await signOffer(SEAT, offer, varialAuthSigner(me));
@@ -75,14 +83,14 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
 
   return (
     <>
-      {!wallet && <div>
+      {!wallet && !together && <div>
         <h1 style={{ margin: "0 0 6px" }}>Leave without waiting for the pool</h1>
         <p className="muted" style={{ margin: 0 }}>
           Hand your deposit to someone who wants to save. You sign one offer and share the link. The discount starts at zero and rises
           until somebody takes it. You are paid by the buyer, so it works even when the pool has no cash.
         </p>
       </div>}
-      {!wallet && !deposits && (
+      {!wallet && !together && !deposits && (
         <section className="card" style={{ display: "grid", gap: 10, justifyItems: "start" }}>
           <h2 style={{ margin: 0 }}>No wallet? Watch it work first</h2>
           <p className="muted" style={{ margin: 0 }}>We give you a test saver with 200 USDC. The pool refuses to pay, you leave anyway, and you can open the transaction.</p>
@@ -94,7 +102,7 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
         {!wallet && !deposits && (
           <div>
             <h2 style={{ margin: "0 0 6px" }}>With your own wallet</h2>
-            <p className="muted" style={{ margin: 0 }}>You need a wallet on Stellar Testnet (Varial, or the passkey wallet from this app) with a deposit in Pool A or Pool B. You can add one in <Link href="/app/save">the app</Link>. Looking at your deposits signs nothing.</p>
+            <p className="muted" style={{ margin: 0 }}>{together && "Sign one offer and send the link to anyone with a loan in the same pool. What they pay back goes to you. "}You need a wallet on Stellar Testnet (Varial, or the passkey wallet from this app) with a deposit in Pool A or Pool B. You can add one in <Link href="/app/save">the app</Link>. Looking at your deposits signs nothing.</p>
           </div>
         )}
         {!deposits && <button className="btn btn-ghost" style={{ justifySelf: "start" }} disabled={busy} onClick={start}>{busy || (wallet && !err) ? "Reading your deposits…" : "Show my deposits"}</button>}
@@ -104,7 +112,7 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
             <Link href="/app/save" className="btn btn-primary" style={{ justifySelf: "start" }}>Save USDC</Link>
           </>
         )}
-        {!wallet && deposits?.length === 0 && <p style={{ margin: 0 }}>This wallet has no deposit in Pool A or Pool B yet. Add one in <Link href="/app/save">the app</Link>, or <Link href="/try">see it work with no wallet</Link>.</p>}
+        {!wallet && deposits?.length === 0 && <p style={{ margin: 0 }}>This wallet has no deposit in Pool A or Pool B yet. Add one in <Link href="/app/save">the app</Link>, or <Link href={together ? "/together" : "/try"}>see it work with no wallet</Link>.</p>}
         {!!deposits?.length && d && (
           <>
             <label className="field"><span className="field-l">Deposit</span><span className="field-in">
@@ -131,10 +139,10 @@ export function MakeOffer({ wallet }: { wallet?: string }) {
         {err && <p style={{ margin: 0 }}>{err}</p>}
         {link && (
           <div style={{ display: "grid", gap: 8 }}>
-            <p style={{ margin: 0 }}><b>Your offer is ready.</b> Anyone with this link can take it as you signed it, and nobody can change it. {wallet ? "It is in My offers below, so you can find or cancel it later." : <>You find it again in the app, in <Link href="/app/leave">Leave a pool</Link>.</>}</p>
+            <p style={{ margin: 0 }}><b>Your offer is ready.</b> Anyone with this link can take it as you signed it, and nobody can change it. {together ? "Keep the link: you need it to cancel the offer. Taking your savings out yourself ends it too." : wallet ? "It is in My offers below, so you can find or cancel it later." : <>You find it again in the app, in <Link href="/app/leave">Leave a pool</Link>.</>}</p>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <button className="btn btn-primary btn-sm" onClick={() => navigator.clipboard.writeText(link).then(() => setCopied(true)).catch(() => {})}>{copied ? "Copied" : "Copy link"}</button>
-              <a className="btn btn-ghost btn-sm" href={link} {...(wallet ? { target: "_blank", rel: "noreferrer" } : {})}>See what a buyer sees</a>
+              <a className="btn btn-ghost btn-sm" href={link} {...(wallet ? { target: "_blank", rel: "noreferrer" } : {})}>{together ? "See what a borrower sees" : "See what a buyer sees"}</a>
             </div>
           </div>
         )}

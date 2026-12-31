@@ -10,12 +10,12 @@ export const WALLET_WASM = "97ce047884106b1c6c3bb40b8973cc48db1c4dad95c9e20462bf
 export const DEPLOYER = Keypair.fromRawEd25519Seed(hash(Buffer.from("kalepail"))).publicKey();
 const HORIZON = "https://horizon-testnet.stellar.org";
 const MAX_FEE = 30_000_000n; // 3 XLM
-const MAX_BODY = 24_000;
+const MAX_BODY = 48_000; // an offer carries its seller's signature, and several can be taken at once
 const WINDOW_MS = 10 * 60 * 1000, PER_IP = 30, DEPLOYS_PER_IP = 5;
 
 /** A vault type the relayer may create for a passkey wallet, and call: its WASM, its per-owner salt and its exact arguments. */
 export interface CreatedVault { wasm: string; count: number; salt: (sponsor: string, relayer: string) => Uint8Array; args: (sponsor: string) => Promise<string> }
-export interface PasskeyRelayDeps { key: () => Keypair | null; server: rpc.Server; apps: string[]; vaultWasm: string; /** SeatSwap: taking an offer carries the seller's signature beside the wallet's own */ seat?: string; vaultConfig: (sponsor: string) => Promise<string>; /** private card and salary vaults */ created?: CreatedVault[]; /** a Set-Cookie header to send when a passkey wallet's own signed call succeeded (signs it in to the app's API) */ signedBy?: (req: Request, wallet: string) => string | null; /** calls a wallet may make to itself, such as adding the app's MoveGuard policy signer: (function, args as base64 XDR) */ selfCalls?: (fn: string, args: string[]) => boolean }
+export interface PasskeyRelayDeps { key: () => Keypair | null; server: rpc.Server; apps: string[]; vaultWasm: string; /** SeatSwap and WayOut: taking an offer carries each seller's signature beside the wallet's own */ takes?: string[]; vaultConfig: (sponsor: string) => Promise<string>; /** private card and salary vaults */ created?: CreatedVault[]; /** a Set-Cookie header to send when a passkey wallet's own signed call succeeded (signs it in to the app's API) */ signedBy?: (req: Request, wallet: string) => string | null; /** calls a wallet may make to itself, such as adding the app's MoveGuard policy signer: (function, args as base64 XDR) */ selfCalls?: (fn: string, args: string[]) => boolean }
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 const hex = (b: { toBytes?: () => Uint8Array } | Uint8Array) => Buffer.from("toBytes" in b && b.toBytes ? b.toBytes() : (b as Uint8Array)).toString("hex"); // SDK 17 wraps XDR opaques
@@ -23,7 +23,7 @@ type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- dec
 const who = (a: Any) => Address.fromScAddress(a).toString();
 
 /** Whether to pay. `wallet`, `vault` and `config` must still be checked on chain. */
-export function judge(func: Any, auth: Any[], deps: { apps: string[]; vaultWasm: string; created?: Pick<CreatedVault, "wasm" | "count" | "salt">[]; relayer: string; selfCalls?: (fn: string, args: string[]) => boolean; seat?: string }): { why: string } | { wallet?: string; vault?: string; config?: string; made?: { wasm: string; args: string } } {
+export function judge(func: Any, auth: Any[], deps: { apps: string[]; vaultWasm: string; created?: Pick<CreatedVault, "wasm" | "count" | "salt">[]; relayer: string; selfCalls?: (fn: string, args: string[]) => boolean; takes?: string[] }): { why: string } | { wallet?: string; vault?: string; config?: string; made?: { wasm: string; args: string } } {
   const made = func.type === "hostFunctionTypeCreateContractV2" ? func.createContractV2 : null;
   if (made?.contractIdPreimage.type === "contractIdPreimageFromAddress" && who(made.contractIdPreimage.fromAddress.address) === deps.relayer) {
     const args: Any[] = made.constructorArgs, config = args[0];
@@ -36,14 +36,15 @@ export function judge(func: Any, auth: Any[], deps: { apps: string[]; vaultWasm:
     return kind ? { wallet: sponsor, made: { wasm, args: args.map((a: Any) => a.toXDR("base64")).join() } } : { wallet: sponsor, config: config.toXDR("base64") };
   }
   const signerOf = (e: Any): string | null => { const c = e.credentials.address ?? e.credentials.addressV2; return c ? who(c.address) : null; }; // source-account credentials have neither
-  // An offer on SeatSwap is taken with two signatures: the seller's, given when the offer was made, and the buyer's.
-  const take = deps.seat && func.type === "hostFunctionTypeInvokeContract" && who(func.invokeContract.contractAddress) === deps.seat && String(func.invokeContract.functionName) === "take" ? func.invokeContract : null;
-  if (auth.length !== (take ? 2 : 1)) return { why: take ? "taking an offer needs the seller's signature and yours" : "exactly one authorization is expected" };
-  const buyer = take?.args.length === 3 ? String(scValToNative(take.args[1])) : null;
+  // Offers are taken with the signature of each seller, given when the offer was made, and the buyer's. WayOut takes a list.
+  const take = func.type === "hostFunctionTypeInvokeContract" && deps.takes?.includes(who(func.invokeContract.contractAddress)) && String(func.invokeContract.functionName) === "take" ? func.invokeContract : null;
+  const list = take ? scValToNative(take.args[0]) : null, count = Array.isArray(list) ? Math.min(list.length, 15) : 1;
+  if (auth.length !== (take ? count + 1 : 1)) return { why: take ? "taking an offer needs the seller's signature and yours" : "exactly one authorization is expected" };
+  const buyer = take && take.args.length >= 3 ? String(scValToNative(take.args[1])) : null;
   if (take) {
-    const sellers = auth.filter((e) => signerOf(e) !== buyer), offered = sellers[0]?.rootInvocation.function.contractFn;
-    if (!buyer || sellers.length !== 1 || !signerOf(sellers[0]) || signerOf(sellers[0]) === deps.relayer
-      || !offered || who(offered.contractAddress) !== deps.seat || String(offered.functionName) !== "take") return { why: "the relayer only sends an offer with its seller's own signature" };
+    const sellers = auth.filter((e) => signerOf(e) !== buyer);
+    const real = (e: Any) => { const f = e.rootInvocation.function.contractFn; return !!signerOf(e) && signerOf(e) !== deps.relayer && !!f && who(f.contractAddress) === who(take.contractAddress) && String(f.functionName) === "take"; };
+    if (!buyer || sellers.length !== count || !sellers.every(real)) return { why: "the relayer only sends an offer with its seller's own signature" };
   }
   const entry = take ? auth.find((e) => signerOf(e) === buyer) : auth[0];
   const signer = signerOf(entry);
@@ -123,7 +124,7 @@ export function createPasskeyRelay(deps: PasskeyRelayDeps) {
       func = xdr.HostFunction.fromXDR(String(b.func), "base64");
       auth = (b.auth ?? []).map((a) => xdr.SorobanAuthorizationEntry.fromXDR(a, "base64"));
     } catch { return fail(400, "invalid transaction data"); }
-    const verdict = judge(func, auth, { apps: deps.apps, vaultWasm: deps.vaultWasm, created: deps.created, relayer: k.publicKey(), selfCalls: deps.selfCalls, seat: deps.seat });
+    const verdict = judge(func, auth, { apps: deps.apps, vaultWasm: deps.vaultWasm, created: deps.created, relayer: k.publicKey(), selfCalls: deps.selfCalls, takes: deps.takes });
     if ("why" in verdict) return fail(403, verdict.why);
     try {
       if (verdict.wallet && !(await vaultIsPinned(verdict.wallet, WALLET_WASM))) return fail(403, "only passkey wallets are paid for");

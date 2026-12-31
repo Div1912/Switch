@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { TogetherDemo } from "../../lib/TogetherDemo";
+import { TogetherDesk } from "../../lib/TogetherDesk";
 import { ThemeToggle } from "../../lib/ThemeToggle";
 
 export const metadata: Metadata = { title: "Leave together | SWITCH", description: "A lending pool is frozen and has no cash. One borrower changes pools and takes three stuck savers out in the same transaction. On Stellar Testnet, with no wallet." };
@@ -17,6 +18,7 @@ export default function TogetherPage() {
           <h1 style={{ margin: "0 0 6px" }}>Nobody can leave alone. So they leave together.</h1>
           <p className="muted" style={{ margin: 0, maxWidth: 660 }}>A lending pool with no cash cannot pay its savers. But when a borrower moves a loan to another pool, the new pool pays off the old loan, and that money goes to the savers.</p>
         </div>
+        <TogetherDesk>
           <div style={{ display: "grid", gap: 14 }}>
             <TogetherDemo />
             <p className="muted" style={{ margin: 0, maxWidth: 560, fontSize: 14 }}>
@@ -25,6 +27,7 @@ export default function TogetherPage() {
               No borrower around? <Link href="/try">Sell your place to a new saver</Link>.
             </p>
           </div>
+        </TogetherDesk>
       </main>
       <footer className="wrap footer">SWITCH is experimental software on Stellar Testnet. It is unaudited.</footer>
     </>
