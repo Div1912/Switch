@@ -15,6 +15,7 @@ import { loadActivity, poolLabel, useApp, type ActivityItem } from "../../../lib
 import { short, walletName } from "../../../lib/wallet";
 import { getList, putSaved } from "../../../lib/saved";
 import { BackedDesk } from "../../../lib/BackedDesk";
+import { MyPromises } from "../../../lib/MyPromises";
 import { CreditCard } from "../../../lib/CreditCard";
 import { WalletField, useRecipient } from "../../../lib/ids";
 import { Icon } from "../../../lib/icons";
@@ -104,6 +105,7 @@ export default function Cards() {
   const [tab, setTab] = useState<number | null>(null);
   const shown = tab ?? (view === "delegate" ? 1 : 0);
   const me = viewAs ?? address;
+  const [given, setGiven] = useState(0); // limits given to this wallet from somebody's account
   // Issuing always happens in your own vault; spending happens in the vault of whoever gave you the line. Remember each side's vault.
   const [spendVault, setSpendVault] = useState<string | null>(null);
   const switchTab = (i: number) => {
@@ -125,8 +127,13 @@ export default function Cards() {
       {shown === 0 && address && <BackedDesk kind="limit" />}
       {vs && mineState !== "checking" && shown === 0 && (
         <>
-          <div className="lines-head"><div><h2>Limits from a vault of their own</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>These keep their own XLM, apart from everything else.</p></div></div>
-          {noVault ? <MyVault state={mineState} mine={mine} viewing={vaultId} vs={vs} address={address} onPick={(v) => setVaultId(v)} onCreated={() => { setVaultId(null); setMineState("ready"); setTick((x) => x + 1); }} big /> : <>
+          {noVault ? (
+            <details className="card fold">
+              <summary>Another way: a separate vault, only for limits</summary>
+              <MyVault state={mineState} mine={mine} viewing={vaultId} vs={vs} address={address} onPick={(v) => setVaultId(v)} onCreated={() => { setVaultId(null); setMineState("ready"); setTick((x) => x + 1); }} />
+            </details>
+          ) : <>
+          <div className="lines-head"><div><h2>Your separate vault</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>It keeps its own XLM, apart from the account above, and holds only the limits listed here.</p></div></div>
           <MyVault state={mineState} mine={mine} viewing={vaultId} vs={vs} address={address} onPick={(v) => { setViewAs(null); setVaultId(v); }} onCreated={() => {}} />
           <Sponsor vs={vs} isSponsor={isSponsor} address={address} refresh={refresh} balances={balances} />
           </>}
@@ -134,8 +141,9 @@ export default function Cards() {
       )}
       {vs && mineState !== "checking" && shown === 1 && (
         <>
-          <p className="role-note">Spend from the limit you were given. You do not need any collateral of your own.</p>
-          <Delegate found={found} vs={vs} address={address} me={me} setViewAs={setViewAs} onVault={(v) => { setViewAs(null); setVaultId(v); }} refresh={refresh} link={link} />
+          <p className="role-note">Spend from a limit you were given. You lock nothing and owe nothing.</p>
+          <MyPromises only="limit" onLimits={setGiven} />
+          {given === 0 || found?.length || picked ? <Delegate found={found} vs={vs} address={address} me={me} setViewAs={setViewAs} onVault={(v) => { setViewAs(null); setVaultId(v); }} refresh={refresh} link={link} /> : null}
         </>
       )}
     </>
@@ -143,7 +151,7 @@ export default function Cards() {
 }
 
 /** Every wallet owns one vault. This card shows it, lets you switch to the demo vault, or creates it. */
-function MyVault({ state, mine, viewing, vs, address, onPick, onCreated, big }: { state: "checking" | "none" | "ready"; mine: string; viewing: string; vs: VaultState; address: string; onPick: (v: string | null) => void; onCreated: () => void; big?: boolean }) {
+function MyVault({ state, mine, viewing, vs, address, onPick, onCreated }: { state: "checking" | "none" | "ready"; mine: string; viewing: string; vs: VaultState; address: string; onPick: (v: string | null) => void; onCreated: () => void }) {
   const tx = useTx(address, async () => { onCreated(); });
   if (state === "ready") {
     const onMine = viewing === mine;
@@ -156,10 +164,8 @@ function MyVault({ state, mine, viewing, vs, address, onPick, onCreated, big }: 
     );
   }
   return (
-    <section className={big ? "gate" : "card"} style={big ? { gap: 14 } : undefined}>
-      {big && <span className="lock-ico"><Icon name="credit" /></span>}
-      {big ? <h2>Create your own vault first</h2> : <div className="card-head"><h2>Create your vault</h2><span className="badge">Not created</span></div>}
-      <p className="muted" style={{ margin: 0, maxWidth: 560 }}>A vault is your own safe place on Testnet where your XLM sits and the limits you give live. {address.startsWith("C") ? "Creating it is free for you" : "You sign once to create it, it costs a small network fee"}, and only your wallet can control it. Then you add collateral and issue lines.</p>
+    <div className="fold-body">
+      <p className="muted" style={{ margin: 0, maxWidth: 620 }}>Use this when limits should have their own XLM, apart from your salaries. Only your wallet controls the vault. {address.startsWith("C") ? "Creating it is free for you." : "You sign once, and it costs a small network fee."} Then you add XLM and give limits from it.</p>
       <div className="actions" style={{ marginTop: 4 }}>
         <button className="btn btn-primary" disabled={tx.running || state === "checking"} onClick={async () => tx.runOp(deployVaultOp(address, deploy.delegate.wasmHash, vs.config, await vaultDeployer(address)), "open", "Created my credit vault")}>{tx.running ? "Working…" : "Create my vault"}</button>
       </div>
@@ -168,7 +174,7 @@ function MyVault({ state, mine, viewing, vs, address, onPick, onCreated, big }: 
         <p className="mono">Your vault will be {mine}</p>
         <p className="muted" style={{ fontSize: 13 }}>It is a new instance of the same (unaudited, Testnet only) vault contract the demo uses, with you as the only owner. The demo vault is untouched.</p>
       </Details>
-    </section>
+    </div>
   );
 }
 
@@ -224,8 +230,8 @@ function Sponsor({ vs, isSponsor, address, refresh, balances }: { vs: VaultState
   if (d === address) problems.push("The spender must be a different wallet from yours. You cannot give a limit to yourself.");
   if (lim === null || lim <= 0n) problems.push("Limit must be a USDC amount like 50");
   if (!Number.isInteger(days) || days < 1 || days > 90) problems.push("Valid for must be 1 to 90 days");
-  if (!Number.isInteger(shock) || shock < 1 || shock > 90) problems.push("Price drop limit must be 1 to 90 percent");
-  if (floor === null || floor < 1_1000000n) problems.push("Minimum health factor must be a number of at least 1.10");
+  if (!Number.isInteger(shock) || shock < 1 || shock > 90) problems.push("Price fall must be 1 to 90 percent");
+  if (floor === null || floor < 1_1000000n) problems.push("Lowest health must be a number of at least 1.10");
   const canIssue = isSponsor && d !== "" && problems.length === 0 && !tx.running;
 
   return (
@@ -260,9 +266,14 @@ function Sponsor({ vs, isSponsor, address, refresh, balances }: { vs: VaultState
           <div className="grid2s">
             <AmountField label="Spending limit" unit="USDC" value={limText} onChange={setLimText} disabled={tx.running || !isSponsor} hint="Total the spender can borrow in all." />
             <AmountField label="Valid for" unit="days" value={daysText} onChange={setDaysText} disabled={tx.running || !isSponsor} />
-            <AmountField label="Price drop to plan for" unit="%" value={shockText} onChange={setShockText} disabled={tx.running || !isSponsor} />
-            <AmountField label="Lowest safe health factor" unit="HF" value={floorText} onChange={setFloorText} disabled={tx.running || !isSponsor} />
           </div>
+          <Details title="Safety settings, already filled in">
+            <p className="muted" style={{ fontSize: 13 }}>A payment is refused if XLM could then fall this far and leave your vault below this health. Higher numbers are safer for you.</p>
+            <div className="grid2s">
+              <AmountField label="Price fall to plan for" unit="%" value={shockText} onChange={setShockText} disabled={tx.running || !isSponsor} />
+              <AmountField label="Lowest health after it" unit="health" value={floorText} onChange={setFloorText} disabled={tx.running || !isSponsor} />
+            </div>
+          </Details>
           <label className="consent"><input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} /><span>Start the used amount again from zero (for a spender who already has a limit)</span></label>
           {problems.map((p) => <div key={p} className="alert alert-bad">{p}</div>)}
           <button className="btn btn-accent wide" disabled={!canIssue} onClick={async () => {

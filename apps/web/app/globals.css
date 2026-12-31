@@ -377,6 +377,7 @@ html.dark .part { background: #18181d; }
 .part-n b { font-size: 14.5px; font-weight: 600; } .part-hf.ok b { color: #2f9e6e; } .part-hf.warn b { color: #c27a06; } .part-hf.bad b { color: #d9534c; }
 .part > .btn { width: 100%; }
 .part-panel { grid-column: 1 / -1; display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--color-line); } .part-panel .actions { margin: 0; } .part-panel > .btn { justify-self: start; }
+.fold > summary { cursor: pointer; font-size: 15px; font-weight: 600; } .fold-body { display: grid; justify-items: start; gap: 14px; padding-top: 14px; } .fold-body > * { max-width: 100%; }
 .part-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 @media (max-width: 1100px) { .part { grid-template-columns: 40px repeat(2, minmax(0, 1fr)) 104px; } .part .part-name { grid-column: 2 / 4; } .part > .btn { grid-row: 1; grid-column: 4; } .part .part-n { grid-column: span 2; } .part-panel { grid-row: auto; } .part.off .part-name { grid-column: 2; } .part.off > .btn { grid-column: 3; } }
 @media (max-width: 480px) { .part { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) 92px; padding: 14px; gap: 10px; } .part.off { grid-template-columns: 40px minmax(0, 1fr) 92px; } }

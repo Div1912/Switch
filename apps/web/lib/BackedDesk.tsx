@@ -16,7 +16,7 @@ type Kind = "pay" | "limit";
 type Run = (c: BackedCall, note: string, what?: "open" | "repay") => Promise<{ status: string } | null>;
 const WORDS = {
   pay: { title: "Backed salaries", sub: "Lock XLM once. Each payday is set aside in USDC before the work starts, and earned pay cannot be taken back.", add: "+ Add a salary or bill" },
-  limit: { title: "Limits from your lock", sub: "The same locked XLM that backs your salaries. A limit is borrowed only when it is spent, and pay always comes first.", add: "+ Give a limit" },
+  limit: { title: "Limits you give", sub: "Your locked XLM backs them. Nothing is borrowed until somebody spends.", add: "+ Give a limit" },
 } as const;
 /** Hold every payday from the first day on. */
 const ALL = 60;
@@ -62,8 +62,13 @@ export function BackedDesk({ kind, onChange }: { kind: Kind; onChange?: () => vo
       {!data && !err && <section className="card"><div className="skel-box"><div className="stats"><Skel h={74} r={20} /><Skel h={74} r={20} /><Skel h={74} r={20} /></div></div></section>}
       {data && !data.exists && (
         <section className="card">
-          <ol className="part-steps"><li><b>Open your account.</b> It is a contract that only your wallet controls.</li><li><b>Lock XLM.</b> You keep it, and it backs every promise you make here.</li><li><b>{kind === "pay" ? "Promise a salary or a bill." : "Give someone a limit."}</b></li></ol>
-          <button className="btn btn-primary" disabled={tx.running} onClick={create}>{tx.running ? "Working…" : "Open my account"}</button>
+          <div className="how3">
+            <div><b>1</b><span>Open your account</span><p>It is a contract that only your wallet controls.</p></div>
+            <div><b>2</b><span>Lock XLM</span><p>You keep it. {kind === "pay" ? "It backs every salary and bill." : "It backs every limit, and the salaries you promise."}</p></div>
+            {kind === "pay" ? <div><b>3</b><span>Promise a salary or a bill</span><p>The next payday is set aside in USDC at once.</p></div>
+              : <div><b>3</b><span>Give someone a limit</span><p>Pick the person, the amount and the last day. End it when you like.</p></div>}
+          </div>
+          <div className="actions"><button className="btn btn-primary" disabled={tx.running} onClick={create}>{tx.running ? "Working…" : "Open my account"}</button></div>
         </section>
       )}
       {a && data && a.collateral > 0n && <Standing d={data} />}

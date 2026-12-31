@@ -12,19 +12,22 @@ import { WalletField, useRecipient } from "./ids";
 import { AmountField, Stat, TxPanel, amt, parseUnits, useTx } from "./ui";
 import { short, walletName } from "./wallet";
 
-export function MyPromises() {
+/** `only="limit"` leaves the salaries out, and `onLimits` tells the page how many limits there are. */
+export function MyPromises({ only, onLimits }: { only?: "limit"; onLimits?: (n: number) => void } = {}) {
   const { address, load } = useApp();
   const [tick, setTick] = useState(0);
   const list = usePromisesToMe(address, tick);
   const [canHold, setCanHold] = useState(true);
   useEffect(() => { let live = true; hasUsdcTrustline(address).then((ok) => live && setCanHold(ok)).catch(() => {}); return () => { live = false; }; }, [address, tick]);
   const changed = async () => { setTick((t) => t + 1); await load(); };
+  const limits = list?.reduce((n, s) => n + s.limits.length, 0) ?? 0;
+  useEffect(() => { onLimits?.(limits); }, [limits, onLimits]);
   if (!list?.length) return null;
   return (
     <>
-      {!canHold && <div className="alert alert-warn">Your wallet needs a USDC trustline before it can receive pay. <Link href="/app/fund">Add it with a swap</Link>.</div>}
+      {!canHold && !only && <div className="alert alert-warn">Your wallet needs a USDC trustline before it can receive pay. <Link href="/app/fund">Add it with a swap</Link>.</div>}
       {list.flatMap((s) => [
-        ...s.pays.map((p) => <PayCard key={`${s.account}${p.id}`} s={s} p={p} canHold={canHold} onChanged={changed} />),
+        ...(only ? [] : s.pays).map((p) => <PayCard key={`${s.account}${p.id}`} s={s} p={p} canHold={canHold} onChanged={changed} />),
         ...s.limits.map((l) => <LimitCard key={`${s.account}${l.id}`} s={s} l={l} onChanged={changed} />),
       ])}
     </>
