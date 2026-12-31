@@ -521,6 +521,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "demo-pools"
+version = "0.1.0"
+dependencies = [
+ "demo-world",
+ "soroban-sdk",
+ "way-out",
+]
+
+[[package]]
 name = "demo-stage"
 version = "0.1.0"
 dependencies = [
