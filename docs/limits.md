@@ -15,7 +15,7 @@ Who is trusted, what the contracts refuse and which holes we know: [docs/securit
 - **Prices:** PriceGuard checks loan moves only. The Testnet pools read Reflector alone, and the credit, card and salary contracts compare it with the same feed, so their price check is weak on Testnet.
 - **Private cards:** one person did the setup of the proofs. Whoever kept its secret could fake proofs, up to a vault's safety floor. Privacy is only as large as the number of cards in a vault.
 - **Passkey wallets are experimental.** A lost passkey means a lost wallet, and they can receive money but cannot swap, buy or bridge yet. Save your vault's view key: it is kept only in that browser.
-- **Automatic moves** were proven with a test signer, not with a real passkey. Our keeper looks about once an hour, so a loan can wait that long after your rule holds.
+- **Automatic moves** were tried in a browser with a simulated passkey, not yet with a real phone. Our keeper looks about once an hour, so a loan can wait that long after your rule holds.
 - **Bank payouts are simulated.** A real one needs a licensed partner.
 - **Credit and card vaults:** the owner carries the risk of liquidation.
 - **History:** the network keeps events for about 7 days. Older items come from saved records or a pasted address.

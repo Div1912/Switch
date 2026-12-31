@@ -62,7 +62,7 @@ export function Statements({ vault, expected }: { vault: string; expected?: stri
     setErr(null);
     try {
       const k = await make();
-      if (expectedKey && k.publicKey !== expectedKey) throw new Error("This key cannot read this vault's memos. Use the sponsor wallet or its exported view key.");
+      if (expectedKey && k.publicKey !== expectedKey) throw new Error("This key cannot read this vault's notes. Use the owner's wallet, or the key it saved.");
       setView(k);
     } catch (e) { setErr(why(e)); }
   }
@@ -92,7 +92,7 @@ export function Statements({ vault, expected }: { vault: string; expected?: stri
       <div className="gate">
         <span className="lock-ico"><Icon name="proof" /></span>
         <h2>Statements are locked</h2>
-        <p>Every spend carries an encrypted memo. Only the vault sponsor's key opens them, and it never leaves this tab.</p>
+        <p>Every payment carries a private note. Only the key of the vault's owner opens the notes, and it never leaves this tab.</p>
         <div className="actions" style={{ margin: 0 }}>
           {secret
             ? <><button className="btn btn-primary" onClick={() => useKey(() => viewKeyFromSecret(secret))}>Unlock with this browser's key</button><button className="btn btn-ghost" onClick={saveKey}>Download view key</button></>

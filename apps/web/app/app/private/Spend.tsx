@@ -83,7 +83,7 @@ export function Spend({ owner, wallet, set, onChanged, onIssue }: { owner: boole
         </div>
       )}
       <details className="details">
-        <summary>Advanced: Paste JSON</summary>
+        <summary>Paste the text of a card file instead</summary>
         <div className="details-body">
           <textarea rows={3} className="mono paste" aria-label="Card JSON" value={pasted} onChange={(e) => setPasted(e.target.value)} />
           <button className="btn btn-ghost btn-sm" disabled={!pasted} onClick={paste}>Use this card</button>
@@ -91,7 +91,7 @@ export function Spend({ owner, wallet, set, onChanged, onIssue }: { owner: boole
       </details>
 
       <div className="seg" style={{ justifySelf: "start" }}>
-        {["Private pay", "x402 agent"].map((m, i) => <button key={m} className={mode === i ? "on" : ""} onClick={() => setMode(i)}>{m}</button>)}
+        {["Pay someone", "Let an AI agent pay"].map((m, i) => <button key={m} className={mode === i ? "on" : ""} onClick={() => setMode(i)}>{m}</button>)}
       </div>
       <div hidden={mode !== 0}><PrivatePay wallet={wallet} set={set} onChanged={onChanged} /></div>
       <div hidden={mode !== 1}><Agent wallet={wallet} set={set} onChanged={onChanged} /></div>
@@ -99,7 +99,7 @@ export function Spend({ owner, wallet, set, onChanged, onIssue }: { owner: boole
   );
 }
 
-const PAY_STEPS = ["Proving BLS12-381", "Gasless Relay", "Confirmed"];
+const PAY_STEPS = ["Making the private proof", "Sending it, with no fee for you", "Confirmed"];
 
 function PrivatePay({ wallet, set, onChanged }: { wallet: CardWallet; set: VaultSet | null; onChanged: () => void }) {
   const card = wallet.card;
@@ -129,11 +129,11 @@ function PrivatePay({ wallet, set, onChanged }: { wallet: CardWallet; set: Vault
   return (
     <div className="app-grid">
       <section className="card">
-        <div className="card-head"><h2>Private Pay</h2></div>
+        <div className="card-head"><h2>Pay someone</h2></div>
         <WalletField label="Recipient" value={to} onChange={setTo} who={payee} disabled={busy} />
         <label className="field"><span className="field-l">Amount{card && <span className="field-max">Card has {amt(left(card), 7)}</span>}</span><span className="field-in"><input className="num" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} /><span className="unit">USDC</span></span></label>
-        <label className="field"><span className="field-l">Encrypted memo</span><span className="field-in"><input value={memo} maxLength={200} placeholder="Only the vault sponsor can read this" onChange={(e) => setMemo(e.target.value)} /></span></label>
-        <button className="btn btn-accent wide" disabled={!ready} onClick={pay}>{busy ? "Paying…" : "Pay Privately"}</button>
+        <label className="field"><span className="field-l">Private note</span><span className="field-in"><input value={memo} maxLength={200} placeholder="Only the owner of the vault can read it" onChange={(e) => setMemo(e.target.value)} /></span></label>
+        <button className="btn btn-accent wide" disabled={!ready} onClick={pay}>{busy ? "Paying…" : "Pay privately"}</button>
         {!active && card && <p className="muted" style={{ marginBottom: 0 }}>This card cannot spend right now.</p>}
       </section>
       <aside className="stack">
@@ -154,7 +154,7 @@ function PrivatePay({ wallet, set, onChanged }: { wallet: CardWallet; set: Vault
   );
 }
 
-const AGENT_STEPS = ["402 Challenge", "Policy + ZK Proof", "Gasless Pay & Unlock", "Unlocked Report"];
+const AGENT_STEPS = ["The seller names its price", "The agent checks its rules and makes the proof", "It pays, and the data opens", "The report is here"];
 interface Report { at?: string; pools?: { pool: string; usdcBorrowApy: string; xlmSupplyApy: string; usdcUtilization: string }[] }
 
 function Agent({ wallet, set, onChanged }: { wallet: CardWallet; set: VaultSet | null; onChanged: () => void }) {
@@ -215,7 +215,7 @@ function Agent({ wallet, set, onChanged }: { wallet: CardWallet; set: VaultSet |
       <div className="stack">
         <section className="card">
           <div className="card-head"><h2>Stellar Market Alpha Feed</h2><span className="badge ok">Live</span></div>
-          <div className="feed-chips"><span className="chip">{amt(price, 7)} USDC</span><span className="chip">HTTP 402</span><span className="chip">Gasless ZK</span></div>
+          <div className="feed-chips"><span className="chip">{amt(price, 7)} USDC</span><span className="chip">HTTP 402</span><span className="chip">No network fee</span></div>
           <p className="muted" style={{ margin: "10px 0 0" }}>Borrow and supply rates of both Testnet Blend pools. The agent pays per request, only if the job is worth it.</p>
           <details className="details">
             <summary>View technical 402 payload</summary>
