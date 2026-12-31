@@ -1,8 +1,8 @@
 // Passkey fee relay: which calls a wallet makes to itself the relayer pays for (node:test, no network).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Address, Keypair, Operation, StrKey, xdr } from "@stellar/stellar-sdk";
-import { judge } from "../apps/web/lib/passkey-relay";
+import { Address, Contract, Keypair, Operation, SorobanDataBuilder, StrKey, xdr } from "@stellar/stellar-sdk";
+import { judge, signatureUsed } from "../apps/web/lib/passkey-relay";
 import { authSigner, offerToScVal, unsignedOffer, type Offer } from "../sdk/seat";
 import { howToScVal, openOfferToScVal, unsignedOpenOffer, type OpenOffer } from "../sdk/way-out";
 import { streamConfigScVal, streamVaultSalt, type StreamConfig } from "../sdk/streaming";
@@ -65,6 +65,16 @@ test("taking an offer is paid for with the seller's own signature beside the wal
   const cancel = signedCall(seat, "cancel", [offerToScVal({ ...offer, seller: wallet })]);
   assert.deepEqual(judge(cancel.func, cancel.auth, withSeat), { wallet, vault: undefined });
   assert.ok("why" in judge(cancel.func, [theirs, ...cancel.auth], withSeat));
+});
+
+test("a call signs a wallet in only when the network used that wallet's signature", () => {
+  const nonce = (who: string) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+    contract: new Address(who).toScAddress(), key: xdr.ScVal.scvLedgerKeyNonce(new xdr.ScNonceKey({ nonce: 1n })), durability: xdr.ContractDataDurability.temporary,
+  }));
+  const ran = (...keys: xdr.LedgerKey[]) => new SorobanDataBuilder().setReadWrite(keys).build();
+  assert.ok(signatureUsed(ran(nonce(wallet)), wallet));
+  assert.ok(!signatureUsed(ran(nonce(c())), wallet)); // somebody else's signature
+  assert.ok(!signatureUsed(ran(new Contract(wallet).getFootprint()), wallet)); // the call never asked the wallet
 });
 
 test("the relayer creates a passkey wallet's own salary vault, at its own address, and no other", () => {

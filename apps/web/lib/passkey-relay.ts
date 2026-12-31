@@ -71,6 +71,11 @@ export function judge(func: Any, auth: Any[], deps: { apps: string[]; vaultWasm:
   return { wallet: signer, vault: deps.apps.includes(contract) ? undefined : contract };
 }
 
+/** Whether the network really checks this wallet's signature in the call: then it uses up a nonce of the wallet. A call that
+ *  asks nobody, such as marking a dry pool, runs with any signature beside it, so it proves nothing about the sender. */
+export const signatureUsed = (data: xdr.SorobanTransactionData, wallet: string): boolean => data.resources.footprint.readWrite.some((k: Any) =>
+  k.type === "contractData" && k.contractData.key.type === "scvLedgerKeyNonce" && who(k.contractData.contract) === wallet);
+
 export function createPasskeyRelay(deps: PasskeyRelayDeps) {
   const s = deps.server;
   const hits = new Map<string, number[]>();
@@ -146,6 +151,8 @@ export function createPasskeyRelay(deps: PasskeyRelayDeps) {
         .addOperation(Operation.invokeHostFunction({ func, auth: byRelayer ? [] : auth })).setTimeout(60).build();
       const sim = await s.simulateTransaction(tx);
       if (rpc.Api.isSimulationError(sim)) return Response.json({ error: "The network would reject this. Nothing was sent.", detail: sim.error.slice(0, 400) }, { status: 422 });
+      const proved = selfSigned && signatureUsed(sim.transactionData.build(), verdict.wallet!);
+      if (selfSigned && !proved) return fail(403, "this call does not use the wallet's signature, so the relayer does not pay for it");
       const ready = rpc.assembleTransaction(tx, sim).build();
       if (BigInt(ready.fee) > MAX_FEE) return fail(422, `The network fee (${(Number(ready.fee) / 1e7).toFixed(2)} XLM) is above the relayer's cap.`);
       ready.sign(k);
@@ -156,7 +163,7 @@ export function createPasskeyRelay(deps: PasskeyRelayDeps) {
         await new Promise((r) => setTimeout(r, 1500));
         const got = await s.getTransaction(sent.hash);
         if (got.status === "SUCCESS") {
-          const cookie = selfSigned ? deps.signedBy?.(req, verdict.wallet!) : null;
+          const cookie = proved ? deps.signedBy?.(req, verdict.wallet!) : null;
           return Response.json({ hash: sent.hash }, cookie ? { headers: { "Set-Cookie": cookie } } : undefined);
         }
         if (got.status === "FAILED") return Response.json({ error: "The transaction failed on the network.", hash: sent.hash }, { status: 502 });
