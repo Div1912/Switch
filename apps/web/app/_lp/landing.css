@@ -397,6 +397,11 @@ html.lp-on body { color: #14121c; }
 
 html.l-in-mig .cm-bubble-wrap:not(:has(input)) { display: none; } /* the bubble would sit on the 3D stage: the cat stays */
 
+/* the line for savers under the hero text: it must not reach the 3D card on a small phone, or the scroll hint on a low laptop */
+.l-hero-copy .l-lede span { display: block; }
+@media (max-width: 380px) { .l-hero-copy .l-lede span { font-size: 13px; } }
+@media (min-width: 901px) and (max-height: 780px) { .l-hero-copy .l-lede { margin: 16px 0 24px; } }
+
 /* pinned hero: extra scroll while the panel colour changes */
 .l-hero { height: 250vh; }
 .l-hero-card { position: sticky; top: 16px; }

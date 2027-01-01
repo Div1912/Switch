@@ -425,7 +425,7 @@ export default function Landing() {
           <div className="l-hero-copy">
             <div className="l-badge l-mono"><b />Blend V2 on Stellar · live on Testnet</div>
             <h1 className="l-h1 l-rv">Switch pools.<br /><span className="l-soft">In one transaction.</span></h1>
-            <p className="l-lede l-rv">Move your whole Blend loan to a better pool. One signature. No cash needed first. Checked on chain.</p>
+            <p className="l-lede l-rv">Move your whole Blend loan to a better pool. One signature. No cash needed first. Checked on chain.<span>Saving too? Sign your way out on day one, in case the pool runs out of cash.</span></p>
             <div className="l-ctas l-rv">
               <Link className="l-btn l-dark l-big" href="/login">Launch app <span className="l-dot"><Arrow /></span></Link>
               <a className="l-link" href="#l-engrave">How it works</a>
