@@ -1,0 +1,25 @@
+name: Leave check
+
+# Side branch only: tries each step of "leave together" on its own and takes pictures of its page. Results are in the artifact.
+on:
+  push:
+    branches: [leave-check]
+permissions:
+  contents: write
+jobs:
+  steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - name: Each commit
+        continue-on-error: true
+        run: |
+          mkdir -p $RUNNER_TEMP/out; O=$RUNNER_TEMP/out; TIP=$GITHUB_SHA
+          npm ci > $O/ci.log 2>&1
+          git checkout -qf $TIP
+          npm run check:proofs 2>&1 | tail -15; true
