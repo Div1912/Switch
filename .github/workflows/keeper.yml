@@ -1,10 +1,11 @@
 name: Keeper
 
 # Asks SWITCH's keeper to move the loans whose MoveGuard rule holds. MoveGuard checks every move on chain, so this job
-# holds no keys and cannot move anything the owner's rule does not allow. Runs every hour from the main branch, and by hand.
+# holds no keys and cannot move anything the owner's rule does not allow. Asks for a run every 15 minutes from the
+# main branch, because GitHub starts such jobs late and skips some. Also runs by hand.
 on:
   schedule:
-    - cron: "41 * * * *"
+    - cron: "9,24,39,54 * * * *"
   workflow_dispatch:
 
 concurrency:
@@ -16,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # A sweep that could not finish is shown as a warning on the run. The next one is an hour away, and a move that
+      # A sweep that could not finish is shown as a warning on the run. The next one tries again, and a move that
       # was not sent costs nobody anything.
       - name: Sweep
         env:
@@ -30,5 +31,5 @@ jobs:
           if [ "$code" = 200 ]; then
             jq -r '"Wallets with automatic moves: \(.wallets)", (.results[] | "- \(.wallet): \(.result)")' sweep.json | tee "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning::The keeper answered $code three times. Trying again next hour."
+            echo "::warning::The keeper answered $code three times. The next run tries again."
           fi

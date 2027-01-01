@@ -1,6 +1,7 @@
 name: Demo from a fresh clone
 
-# The commands in the README, on a clean machine with no keys, against Stellar Testnet and Mainnet's public RPC.
+# The demos in the README and the checks of what is on chain, on a clean machine with no keys, against Stellar Testnet
+# and Mainnet's public RPC.
 # Testnet can be busy, so each demo gets a second try. Runs by hand, and when code that the demos use changes.
 on:
   workflow_dispatch:
@@ -16,13 +17,14 @@ concurrency:
 jobs:
   demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22.12
       - run: npm install
+      - run: npm run demo:together || (sleep 30; npm run demo:together)
       - run: npm run demo:seat || (sleep 30; npm run demo:seat)
       - run: npm run demo:pay || (sleep 30; npm run demo:pay)
       - run: npm run demo:vault || (sleep 30; npm run demo:vault)

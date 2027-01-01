@@ -1,10 +1,11 @@
 name: Pay keeper
 
 # Looks after every backed account on Testnet: next paydays set aside, pay moved into USDC when the alarm is on. The calls
-# are open to anyone, so this job holds no keys. It also tells WayOut which pools cannot pay their savers now. Runs every hour from the main branch, and by hand.
+# are open to anyone, so this job holds no keys. It also tells WayOut which pools cannot pay their savers now. Asks
+# for a run every 15 minutes from the main branch, because GitHub starts such jobs late and skips some. Also runs by hand.
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "2,17,32,47 * * * *"
   workflow_dispatch:
 
 concurrency:
@@ -22,6 +23,17 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run keeper:pay || (sleep 60; npm run keeper:pay)
-      - run: npm run keeper:way-out || (sleep 60; npm run keeper:way-out)
-        continue-on-error: true
+      - run: npm run keeper:pay || (sleep 60; npm run keeper:pay) || echo "::warning::The pay keeper failed twice. The next run tries again."
+
+  # Its own job, so a problem with the paydays cannot stop it.
+  way-out:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run keeper:way-out || (sleep 60; npm run keeper:way-out) || echo "::warning::The way out keeper failed twice. The next run tries again."
