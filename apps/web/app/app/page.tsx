@@ -50,7 +50,7 @@ function StartCard({ xlm, usdc }: { xlm: bigint | undefined; usdc: bigint | unde
   const steps: [string, string, boolean][] = [
     ["Get test money", funded ? `Done. You hold ${amt(xlm, 7, 0)} XLM and ${amt(usdc ?? 0n, 7, 0)} USDC. It is Testnet money with no real value.` : "Free Testnet XLM, with no real value. Your wallet needs some before anything else. Get it under Add money, USDC too.", funded],
     ["Save USDC in a pool", "It earns what borrowers pay, and you can take it out while the pool has cash.", false],
-    ["Sign your way out", "In the same sitting. If the pool ever runs dry, a borrower who pays back can let you out.", false],
+    ["Sign your way out", "In the same sitting. If the pool ever runs dry, a borrower who pays back or a new saver can let you out.", false],
   ];
   return (
     <section className="card start">

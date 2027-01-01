@@ -89,7 +89,7 @@ export function SignWayOut({ wallet, pool, deposit, justSaved, onSkip, onDone }:
     <section id="sign" aria-label="Sign your way out" style={{ display: "grid", gap: 14, marginTop: 18 }}>
       <div>
         <h2 style={{ margin: "0 0 6px" }}>Sign your way out</h2>
-        <p className="muted" style={{ margin: 0 }}>One day {poolLabel(pool)} may have no cash for you. Sign now, and a borrower who pays back then can let you out, even while you are away. It gives up nothing while the pool can pay you.</p>
+        <p className="muted" style={{ margin: 0 }}>One day {poolLabel(pool)} may have no cash for you. Sign now, and a borrower who pays back or a new saver can let you out then, even while you are away. It gives up nothing while the pool can pay you.</p>
       </div>
       <ul className="status">{steps.map(([t, s]) => <li key={t} className={s}><span className="s" />{t}</li>)}</ul>
       {!signed && (
@@ -207,7 +207,7 @@ export function SavingsCard({ wallet, again }: { wallet: string; again?: unknown
         <>
           <div className="num" style={{ fontSize: "clamp(34px, 9vw, 46px)", fontWeight: 300, letterSpacing: "-0.05em", lineHeight: 1.1, margin: "0 0 10px" }}>{money(total)} <small style={{ fontSize: 18, letterSpacing: 0 }}>USDC</small></div>
           <p style={{ margin: "0 0 14px" }}>{none ? "Put USDC in a pool, earn what borrowers pay, and sign your way out in the same sitting."
-            : dry.length ? `${[...new Set(dry.map((d) => poolLabel(d.pool)))].join(" and ")} cannot pay you in full right now. ${bare.length ? "Sign your way out, so that a borrower who pays back can let you out." : "Your way out is signed, so a borrower who pays back can let you out."}`
+            : dry.length ? `${[...new Set(dry.map((d) => poolLabel(d.pool)))].join(" and ")} cannot pay you in full right now. ${bare.length ? "Sign your way out, so that a borrower who pays back or a new saver can let you out." : "Your way out is signed, so a borrower who pays back or a new saver can let you out."}`
             : bare.length ? "The pool can pay you today. Sign your way out now, so it is ready if that changes." : unseen ? "Your way out is signed, but not on the public list, so borrowers cannot find it yet." : "The pool can pay you today, and your way out is signed for the day it cannot."}</p>
           {(none ? [...POOLS] : POOLS.filter((p) => mine.savings.some((d) => d.pool === p.id))).map((p) => {
             const here = mine.savings.filter((d) => d.pool === p.id).reduce((s, d) => s + d.amount, 0n);
@@ -235,7 +235,7 @@ export function PublicOuts() {
   return (
     <section className="card">
       <div className="card-head"><h2>Ways out on the public list</h2><span className="badge ok">{BOARD ? "Live" : "Testnet"}</span></div>
-      <p className="muted" style={{ margin: "0 0 12px" }}>Savers who signed their way out in advance. You need no wallet to look. With a loan in the same pool, you can let them out by paying back.</p>
+      <p className="muted" style={{ margin: "0 0 12px" }}>Savers who signed their way out in advance. You need no wallet to look. With a loan in the same pool, you can let them out by paying back. Without one, you can take their place as a saver.</p>
       {err && <div className="alert alert-bad">Could not read the list: {err}</div>}
       {!BOARD ? <p style={{ margin: 0 }}>The list is not set up yet. A saver can still share a way out as a link.</p> : (
         <div className="grid2s">
