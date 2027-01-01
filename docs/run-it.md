@@ -134,6 +134,6 @@ Switch/
 └── .github/workflows/            # CI, the demos from a fresh clone, and the keepers
 ```
 
-The tests cover the way out ([savers leaving](../contracts/way-out/tests/leave.rs), [the dry mark](../contracts/way-out/tests/dry.rs), [attacks](../contracts/way-out/tests/attacks.rs), [the list](../contracts/offer-board/tests/board.rs)) and 151 tests of the other contracts, 5 of them on random cases. Outside the contracts, the rest of SWITCH has 76 tests: 58 for the SDK and servers, 11 for cards, relayer and x402, and 7 for circuit and prover.
+The tests cover the way out ([savers leaving](../contracts/way-out/tests/leave.rs), [the dry mark](../contracts/way-out/tests/dry.rs), [attacks](../contracts/way-out/tests/attacks.rs), [the list](../contracts/offer-board/tests/board.rs)) and 151 tests of the other contracts, 5 of them on random cases. Outside the contracts, the rest of SWITCH has 98 tests: 80 for the SDK and servers (21 of them on the way out), 11 for cards, relayer and x402, and 7 for circuit and prover.
 
 [CI](https://github.com/Div1912/Switch/actions) builds the contracts, compares their hashes and runs the tests.

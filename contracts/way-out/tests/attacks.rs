@@ -2,13 +2,17 @@
 use common::{call, pool, req, setup, sign, S, U};
 use soroban_sdk::{
     contract, contractimpl, testutils::Ledger, token::StellarAssetClient, token::TokenClient, vec, Address, Env, IntoVal,
+    xdr::{ScErrorCode, ScErrorType},
     Map, Symbol, Vec,
 };
 use way_out::{
     types::{Door, How, Move},
     Error, Offer,
 };
-use way_out_till::types::{How as TillHow, Job};
+use way_out_till::{
+    types::{How as TillHow, Job},
+    TillError,
+};
 
 mod common;
 
@@ -25,6 +29,10 @@ enum Trick {
     NoMoney,
     CallsTwice,
     DoubleAmount,
+    OtherTaker,
+    OtherToken,
+    AFee,
+    PaysThisMuch,
 }
 #[contractimpl]
 impl Evil {
@@ -38,12 +46,26 @@ impl Evil {
             pool::Client::new(env, &pool).submit(&victim, &victim, &till, &req(env, &usdc, amount, 3));
         } else if trick == Trick::VictimsTransfer as u32 {
             TokenClient::new(env, &usdc).transfer(&victim, &till, &amount);
+        } else if trick == Trick::PaysThisMuch as u32 {
+            TokenClient::new(env, &usdc).transfer(&env.current_contract_address(), &till, &amount);
         }
         (trick, till, usdc)
     }
     pub fn submit(env: Env, _from: Address, _spender: Address, _to: Address, _ask: Vec<pool::Request>) -> pool::Positions {
         Self::act(&env);
         nothing(&env)
+    }
+    /// As a vault over the real pool, it pays the saver what it likes.
+    pub fn withdraw(env: Env, user: Address, _amount: i128) -> i128 {
+        let (_, _, usdc, _, _, amount): (u32, Address, Address, Address, Address, i128) =
+            env.storage().instance().get(&0u32).unwrap();
+        TokenClient::new(&env, &usdc).transfer(&env.current_contract_address(), &user, &amount);
+        amount
+    }
+    pub fn get_config(env: Env) -> (Address, Address) {
+        let (_, _, usdc, pool, _, _): (u32, Address, Address, Address, Address, i128) =
+            env.storage().instance().get(&0u32).unwrap();
+        (pool, usdc)
     }
     pub fn flash_loan(env: Env, from: Address, flash_loan: pool::FlashLoan, _ask: Vec<pool::Request>) -> pool::Positions {
         let (trick, till, usdc) = Self::act(&env);
@@ -56,7 +78,9 @@ impl Evil {
         }
         let amount = flash_loan.amount * if is(Trick::DoubleAmount) { 2 } else { 1 };
         for _ in 0..if is(Trick::CallsTwice) { 2 } else { 1 } {
-            let args = (from.clone(), usdc.clone(), amount, 0i128).into_val(&env);
+            let taker = if is(Trick::OtherTaker) { till.clone() } else { from.clone() };
+            let token = if is(Trick::OtherToken) { till.clone() } else { usdc.clone() };
+            let args = (taker, token, amount, if is(Trick::AFee) { 1i128 } else { 0 }).into_val(&env);
             env.invoke_contract::<()>(&till, &Symbol::new(&env, "exec_op"), args);
         }
         nothing(&env)
@@ -65,6 +89,20 @@ impl Evil {
 fn nothing(env: &Env) -> pool::Positions {
     pool::Positions { collateral: Map::new(env), liabilities: Map::new(env), supply: Map::new(env) }
 }
+
+type Why = soroban_sdk::Error;
+/// What the host answers when a call needs a signature that is not there, or uses one a second time.
+fn no_signature() -> Why {
+    Why::from_type_and_code(ScErrorType::Context, ScErrorCode::InvalidAction)
+}
+/// Blend's own answers.
+fn blend(code: u32) -> Why {
+    Why::from_contract_error(code)
+}
+const UNHEALTHY: u32 = 1205;
+const OVER_ITS_LIMIT: u32 = 1207;
+/// The dollar contract's answer to somebody who has too little.
+const TOO_LITTLE: u32 = 10;
 
 impl S<'_> {
     fn evil(&self, trick: Trick, victim: &Address, amount: i128, money: i128) -> Address {
@@ -78,9 +116,11 @@ impl S<'_> {
         let collateral = self.xlm.address.clone();
         How::Move(Move { from: from.clone(), to: to.clone(), repay, collateral, withdraw: U, deposit: U })
     }
-    fn refused(&self, offers: &Vec<Offer>, how: &How) {
+    /// Refused for this reason and no other, and nobody's money moved.
+    #[track_caller]
+    fn refused(&self, offers: &Vec<Offer>, how: &How, why: Why) {
         let before = [&self.maya, &self.ravi, &self.ana].map(|who| self.usdc.balance(who));
-        assert!(self.way.try_take(offers, &self.leo, how, &0).is_err());
+        assert_eq!(self.way.try_take(offers, &self.leo, how, &0), Err(Ok(why)));
         assert_eq!(before, [&self.maya, &self.ravi, &self.ana].map(|who| self.usdc.balance(who)));
         assert_eq!(self.usdc.balance(&self.till.address), 0);
     }
@@ -92,24 +132,36 @@ impl S<'_> {
 /// The saver signed one offer. A taker who changes any part of it has no signature for it.
 #[test]
 fn a_changed_offer_is_refused() {
-    let s = setup();
-    let (signed, how) = (s.maya(200, 1), s.move_all());
-    let door = Door::Blend(s.a.address.clone(), false);
-    for changed in [
-        Offer { max_discount_bps: 10_000, ..signed.clone() },
-        Offer { amount: 201 * U, ..signed.clone() },
-        Offer { start: 1, ..signed.clone() },
-        Offer { end: 1051, ..signed.clone() },
-        Offer { rise: 1, ..signed.clone() },
-        Offer { id: 2, ..signed.clone() },
-        Offer { door, ..signed.clone() },
-    ] {
+    let changes: [fn(&mut Offer); 7] = [
+        |o| o.max_discount_bps = 10_000,
+        |o| o.amount = 201 * U,
+        |o| o.start = 1,
+        |o| o.end = 1051,
+        |o| o.rise = 1,
+        |o| o.id = 2,
+        |o| o.door = match &o.door {
+            Door::Blend(pool, _) => Door::Blend(pool.clone(), false),
+            other => other.clone(),
+        },
+    ];
+    for (n, change) in changes.iter().enumerate() {
+        let s = setup();
+        let (signed, how) = (s.maya(200, 1), s.move_all());
+        let mut changed = signed.clone();
+        change(&mut changed);
         let offers = s.one(changed);
         let taker = sign(&s.env, &s.leo, 1, s.signed_by_mover(&offers, &s.leo, &how));
         s.env.set_auths(&[taker, sign(&s.env, &s.maya, 2, s.signed_by_saver(&signed))]);
-        s.refused(&offers, &how);
+        s.refused(&offers, &how, no_signature());
+        // Only the signature stopped it: with everybody's yes the changed offer goes through. Maya has savings in one
+        // place only, so the last one has nothing to take out.
+        if n < 6 {
+            s.env.mock_all_auths();
+            s.way.take(&offers, &s.leo, &how, &0);
+        }
     }
-    let offers = s.one(signed);
+    let s = setup();
+    let (offers, how) = (s.one(s.maya(200, 1)), s.move_all());
     s.sign_all(&offers, &how);
     s.way.take(&offers, &s.leo, &how, &0);
 }
@@ -126,7 +178,7 @@ fn an_offer_works_once() {
     assert_eq!(s.way.try_take(&offers, &s.leo, &how, &0), Err(Ok(Error::Used.into())));
     let twice = vec![&s.env, s.maya(50, 2), s.maya(50, 2)];
     s.env.mock_all_auths_allowing_non_root_auth();
-    s.refused(&twice, &how);
+    s.refused(&twice, &how, no_signature());
 }
 
 /// The cash that is left belongs to everyone who stays. A taker who has no loan here names false pools, or a loan
@@ -138,15 +190,15 @@ fn the_dry_pools_own_cash_cannot_pay() {
     let offers = s.one(s.maya(5, 1));
     let (from, to) = (s.evil(Trick::Nothing, &s.maya, 0, 0), s.evil(Trick::Nothing, &s.maya, 0, U));
     e.mock_all_auths_allowing_non_root_auth();
-    s.refused(&offers, &s.between(&from, &to, 1));
+    s.refused(&offers, &s.between(&from, &to, 1), TillError::PoolPays.into());
 
     // Leo owes 50 on pool B and pays that back while Maya leaves pool A.
     StellarAssetClient::new(e, &s.xlm.address).mint(&s.leo, &(100 * U));
     s.b.submit(&s.leo, &s.leo, &s.leo, &req(e, &s.xlm.address, 100 * U, 2));
     s.b.submit(&s.leo, &s.leo, &s.leo, &req(e, &s.usdc.address, 50 * U, 4));
-    s.refused(&offers, &How::Repay(s.b.address.clone(), 5 * U));
+    s.refused(&offers, &How::Repay(s.b.address.clone(), 5 * U), TillError::PoolPays.into());
     // The same through the vault, whose pool only the vault knows.
-    s.refused(&s.one(s.ana(5, 1)), &How::Repay(s.b.address.clone(), 5 * U));
+    s.refused(&s.one(s.ana(5, 1)), &How::Repay(s.b.address.clone(), 5 * U), TillError::PoolPays.into());
 }
 
 /// Cash comes back while an offer is open. Nobody can take the discount of a saver who could leave alone.
@@ -169,16 +221,26 @@ fn a_saver_who_could_leave_alone_pays_nothing() {
 fn a_loan_smaller_than_the_exits_is_refused() {
     let s = setup();
     let offers = vec![&s.env, s.maya(250, 1), s.ravi(250, 1), s.ana(100, 1)];
-    s.refused(&offers, &s.move_all()); // 600 out for a loan of 500
+    s.refused(&offers, &s.move_all(), blend(OVER_ITS_LIMIT)); // 600 out for a loan of 500
     s.usdc.transfer(&s.nina, &s.leo, &(600 * U));
-    s.refused(&offers, &How::Repay(s.a.address.clone(), 600 * U));
+    s.refused(&offers, &How::Repay(s.a.address.clone(), 600 * U), blend(OVER_ITS_LIMIT));
 }
 
 /// The new pool is the cheat's own contract.
 #[test]
 fn a_lying_new_pool_is_refused() {
     use Trick::*;
-    for trick in [VictimsPoolCall, NoCallback, NoMoney, CallsTwice, DoubleAmount] {
+    let bad_callback = || TillError::BadCallback.into();
+    for (trick, why) in [
+        (VictimsPoolCall, no_signature()),
+        (NoCallback, bad_callback()),
+        (NoMoney, Why::from_contract_error(TOO_LITTLE)),
+        (CallsTwice, bad_callback()),
+        (DoubleAmount, bad_callback()),
+        (OtherTaker, bad_callback()),
+        (OtherToken, bad_callback()),
+        (AFee, bad_callback()),
+    ] {
         let s = setup();
         let e = &s.env;
         let to = s.evil(trick, &s.maya, 5 * U, 1_000 * U);
@@ -197,7 +259,7 @@ fn a_lying_new_pool_is_refused() {
         let root = call(&s.way.address, "take", (offers.clone(), leo, how.clone(), 0i128).into_val(e), calls);
         let saver = s.signed_by_saver(&offers.get_unchecked(0));
         e.set_auths(&[sign(e, leo, 1, root), sign(e, &s.maya, 2, saver)]);
-        s.refused(&offers, &how);
+        s.refused(&offers, &how, why);
     }
 }
 
@@ -219,7 +281,28 @@ fn a_false_saver_cannot_use_anothers_signature() {
             sign(e, &real.seller, 2, s.signed_by_saver(&real)),
             sign(e, &s.nina, 3, own),
         ]);
-        s.refused(&offers, &how);
+        s.refused(&offers, &how, no_signature());
+    }
+}
+
+/// A place that releases a unit less than the offer says, or a unit more, stops the whole take. Maya, whose own offer is
+/// good, keeps her savings.
+#[test]
+fn a_place_that_does_not_pay_exactly_undoes_everything() {
+    for (paid, vault) in [(100 * U - 1, true), (100 * U - 1, false), (100 * U + 1, true), (100 * U + 1, false), (100 * U, true)] {
+        let s = setup();
+        let e = &s.env;
+        let place = s.evil(Trick::PaysThisMuch, &s.maya, paid, 1_000 * U);
+        let door = if vault { Door::FeeVault(place) } else { Door::Blend(place, true) };
+        let offers = vec![e, s.maya(100, 1), Offer { seller: s.nina.clone(), door, ..s.maya(100, 9) }];
+        e.mock_all_auths_allowing_non_root_auth();
+        if paid == 100 * U {
+            s.way.take(&offers, &s.leo, &s.move_all(), &0);
+            assert_eq!(s.usdc.balance(&s.maya), 100 * U);
+        } else {
+            s.refused(&offers, &s.move_all(), TillError::ShortPaid.into());
+            assert_eq!(s.way.price(&offers.get_unchecked(0)), 100 * U, "her offer is still open");
+        }
     }
 }
 
@@ -229,18 +312,21 @@ fn nobody_else_can_use_the_till() {
     let e = &s.env;
     let job = Job { taker: s.nina.clone(), asset: s.usdc.address.clone(), how: TillHow::Save, exits: vec![e] };
     let loan = pool::FlashLoan { amount: U, asset: s.usdc.address.clone(), contract: s.till.address.clone() };
-    assert!(s.b.try_flash_loan(&s.leo, &loan, &vec![e]).is_err(), "a loan nobody prepared");
+    // Leo may borrow there, so the pool sends the money and the till has to say no.
+    StellarAssetClient::new(e, &s.xlm.address).mint(&s.leo, &(100 * U));
+    s.b.submit(&s.leo, &s.leo, &s.leo, &req(e, &s.xlm.address, 100 * U, 2));
+    assert_eq!(s.b.try_flash_loan(&s.leo, &loan, &vec![e]).err(), Some(Ok(TillError::BadCallback.into())), "a loan nobody prepared");
     e.set_auths(&[]);
-    assert!(s.till.try_run(&job).is_err());
-    assert!(s.till.try_prepare(&job).is_err());
-    assert!(s.till.try_exec_op(&s.nina, &s.usdc.address, &U, &0).is_err());
+    assert_eq!(s.till.try_run(&job), Err(Ok(no_signature())));
+    assert_eq!(s.till.try_prepare(&job), Err(Ok(no_signature())));
+    assert_eq!(s.till.try_exec_op(&s.nina, &s.usdc.address, &U, &0), Err(Ok(TillError::BadCallback.into())));
 }
 
 #[test]
 fn a_new_pool_must_leave_the_loan_healthy() {
     let s = setup();
     let How::Move(m) = s.move_all() else { panic!() };
-    s.refused(&s.three(), &How::Move(Move { deposit: 500 * U, ..m.clone() })); // half of the XLM for all of the debt
+    s.refused(&s.three(), &How::Move(Move { deposit: 500 * U, ..m.clone() }), blend(UNHEALTHY)); // half of the XLM for all of the debt
     for bad in [
         Move { to: m.from.clone(), ..m.clone() },
         Move { repay: 0, ..m.clone() },

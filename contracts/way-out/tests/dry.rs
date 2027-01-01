@@ -196,6 +196,8 @@ fn a_mark_lasts_as_long_as_its_offer() {
     assert_eq!([&taken, &cancelled].map(|o| s.way.dry_since(o)), [None, None], "nothing is left of a closed offer");
     e.ledger().set_sequence_number(long.end);
     assert_eq!((s.way.dry_since(&long), s.way.price(&long)), (Some(1050), 196 * U));
+    e.ledger().set_sequence_number(long.end + 1);
+    assert_eq!(s.way.dry_since(&long), Some(1050), "one ledger more, to be safe");
     e.ledger().set_sequence_number(long.end + 2);
     assert_eq!(s.way.dry_since(&long), None);
 }

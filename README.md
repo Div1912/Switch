@@ -92,7 +92,7 @@ The full story, step by step: [leave-together.md](./docs/leave-together.md).
 | Once the cash is back anyone can clear the mark, and the next dry spell starts from zero | [`mark`](./contracts/way-out/src/lib.rs) | [`a_mark_comes_with_the_dry_spell_and_goes_with_it`](./contracts/way-out/tests/dry.rs) |
 | Rounding is never against the saver | [`price`](./contracts/way-out/src/lib.rs) | [`rounding_is_never_against_the_saver`](./contracts/way-out/tests/attacks.rs) |
 | The pool never ends with less cash than it had | [`let_out`](./contracts/way-out-till/src/lib.rs) | [`the_dry_pools_own_cash_cannot_pay`](./contracts/way-out/tests/attacks.rs) |
-| Every saver's money arrives in full, or everything undoes | [`let_out`](./contracts/way-out-till/src/lib.rs) | [`a_false_saver_cannot_use_anothers_signature`](./contracts/way-out/tests/attacks.rs) |
+| Every saver's money arrives in full, or everything undoes | [`let_out`](./contracts/way-out-till/src/lib.rs) | [`a_place_that_does_not_pay_exactly_undoes_everything`](./contracts/way-out/tests/attacks.rs) |
 | A place on the list needs real savings | [`post`](./contracts/offer-board/src/lib.rs) | [`the_savings_must_be_there_and_in_the_place_the_offer_says`](./contracts/offer-board/tests/board.rs) |
 
 No admin, no fee, no upgrade, and no money kept between calls. The tests run on Blend's own V2 pool code, with real signatures and hostile pools.
