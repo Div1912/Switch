@@ -40,7 +40,7 @@ Exit code 0 means every amount on chain was checked. Every step prints a Stellar
 | Claim | How to check |
 |---|---|
 | The contract does what the README says | `cargo test -p way-out -p offer-board` (Rust 1.97, set in `rust-toolchain.toml`) |
-| Testnet runs the code in this repo | `npm run verify:deployed` |
+| Testnet runs the way out, the seat swap, backed pay and the loan move from this repo | `npm run verify:deployed`. Older builds of the credit, card, names and streaming contracts are listed as DIFFERENT |
 | The cited transactions are real | `npm run check:proofs` |
 | Mainnet savings, cash and stuck accounts | `npm run cash`, read only |
 | Handing savings to a new saver | `npm run demo:seat`, and `cargo test -p seat-swap` |
@@ -48,8 +48,8 @@ Exit code 0 means every amount on chain was checked. Every step prints a Stellar
 | A salary survives a bad boss, a crash and a frozen pool | `npm run demo:pay`, and `cargo test -p backed-account` |
 | It works for a share vault too | `npm run demo:vault` |
 | A loan moves in one transaction | `npm run demo` |
-| All of the above in one go | `npm run judge` |
-| Everything else still works | `cargo test --workspace`, `npm test`, `npm run test:v4`, `npm run test:zk`, `npx tsc --noEmit` |
+| All the `npm` checks above, with one summary | `npm run judge` |
+| The rest of the tests | `cargo test --workspace`, `npm test`, `npm run test:v4`, `npm run test:zk`, `npx tsc --noEmit` |
 
 CI (`.github/workflows/ci.yml`) builds the contracts, compares their hashes, type checks, runs the tests and builds the web app on every pull request.
 

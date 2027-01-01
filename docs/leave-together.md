@@ -50,15 +50,17 @@ Somebody has to show the contract that the pool cannot pay you. That is `mark`. 
 
 - The pool has less cash than your offer: the contract remembers this ledger. That is the dry mark.
 - The pool has the cash again: `mark` removes it, and the discount is back at zero.
+- Cash here is the pool's token balance. It is a little higher than what the pool can really pay out, so a very small saver can be refused shortly before the contract calls the pool dry.
 - In any other case it does nothing. An offer that is not open is left out, so it cannot stop the others.
 
 `dry_since` tells anyone whether an offer is marked, and since when.
 
-**You need not be awake for it.** SWITCH's keeper looks at every offer on the public list and sends `mark` when a pool cannot pay, or can pay again. It runs when somebody opens Pay back, Way out or the list in the app, and once an hour from the main branch. It has no special right: `npm run keeper:way-out` is the same thing from your own terminal.
+**You need not be awake for it.** SWITCH's keeper looks at the offers on the public list for USDC saved directly in the app's two pools, and sends `mark` when a pool cannot pay, or can pay again. It runs when somebody opens Pay back, Way out or the list in the app, and from a job on GitHub that asks to run every 15 minutes (GitHub skips some, so count on hours). It has no special right: `npm run keeper:way-out` is the same thing from your own terminal.
 
 ## The discount
 
-- No dry mark, or enough cash for you: the discount is **zero**. You get the full amount.
+- No dry mark, or enough cash for your whole offer: the discount is **zero**. You get the full amount.
+- With cash for a part of your offer, the discount still counts on all of it. You can withdraw that part yourself, but then your offer no longer fits and you sign a new one.
 - With a dry mark: it grows in a straight line from zero, over the time you signed, and stops at the most you signed.
 - Rounding is never against you.
 
@@ -119,7 +121,7 @@ That needed deposits that can be sent, and one very large borrower. Here one sig
 - **It needs a borrower who pays back or moves a loan, or a new saver.** Nobody is forced to take an offer.
 - **It does not cure bad debt.** Those who leave escape it, and those who stay carry it. A loan that moves away is a healthy one, so the bad ones stay behind.
 - **Moving needs a second pool with cash.** On December 31, 2026 we found no second active Blend pool on Mainnet that could take a moved loan. The largest pool had cash, and one account owed nearly all of its USDC debt.
-- **Without a dry mark there is no discount,** and so no reward for the borrower. Our keeper sends it for offers on the public list. An offer that is only a link needs somebody to send it.
+- **Without a dry mark there is no discount,** and so no reward for the borrower. Our keeper sends it for USDC offers on the public list in the app's two pools. An offer that is only a link, goes through a vault or is for another pool needs somebody to send it.
 - **Waiting pays the borrower.** The discount grows with time, so a lone borrower can wait until it is full. Keep the most you give up small.
 - **Somebody with a lot of money in the pool can force the discount.** They take out the cash, mark the pool as dry and wait. In that time others can take the offer for a smaller discount. You are still paid, and never less than the least you signed.
 - **The contract sees the pool only when someone calls it.** Our keeper clears old marks. If it and everybody else miss the time in which there is cash, the next dry spell counts from the old one, up to the most you signed.

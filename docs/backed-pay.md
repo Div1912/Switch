@@ -77,7 +77,7 @@ For three months the difference is small, so everything on the first day is the 
 - It does not make paying cheaper. The owner pays Blend's interest, and if XLM falls, selling it on the first day would have cost less.
 - When the XLM no longer carries all promised pay, everyone gets the same part of what it still carries, once an hour. A second promise to the owner's friend takes nothing from anybody. When the pool itself is nearly empty, whoever is served first gets it, and the keeper starts with the pay that runs out first.
 - The very first look at the price is taken as it is. Later rises count only after a day.
-- Somebody has to send the calls. `npm run keeper:pay` does it for every account with no keys, a job runs it every hour, and the person who is paid has the same button. It finds the accounts in [`contracts/promise-book`](../contracts/promise-book), a list on chain that every promise is written into.
+- Somebody has to send the calls. `npm run keeper:pay` does it for every account with no keys, a job on GitHub asks to run it every 15 minutes (GitHub skips some, so count on hours), and the person who is paid has the same button. It finds the accounts in [`contracts/promise-book`](../contracts/promise-book), a list on chain that every promise is written into.
 
 ## What others do
 

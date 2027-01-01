@@ -12,7 +12,7 @@ cd Switch
 npm install
 npm run demo:together      # a pool runs dry, a borrower pays back, the savers are out
 npm run demo:seat          # a saver sells their place in a pool that cannot pay
-npm run judge              # every check that needs no key, with one summary
+npm run judge              # every demo and proof check, with one summary
 ```
 
 | Command | What it shows |
@@ -131,9 +131,9 @@ Switch/
 ├── docs/                         # each feature in detail, and the evidence
 ├── tests/                        # node:test unit tests
 ├── assets/                       # logo and screenshots
-└── .github/workflows/            # CI, the demos from a fresh clone, and the hourly keepers
+└── .github/workflows/            # CI, the demos from a fresh clone, and the keepers
 ```
 
-The tests cover the way out ([savers leaving](../contracts/way-out/tests/leave.rs), [the dry mark](../contracts/way-out/tests/dry.rs), [attacks](../contracts/way-out/tests/attacks.rs), [the list](../contracts/offer-board/tests/board.rs)) and 149 tests of the other contracts, 5 of them on random cases. Outside the contracts, the rest of SWITCH has 76 tests: 58 for the SDK and servers, 11 for cards, relayer and x402, and 7 for circuit and prover.
+The tests cover the way out ([savers leaving](../contracts/way-out/tests/leave.rs), [the dry mark](../contracts/way-out/tests/dry.rs), [attacks](../contracts/way-out/tests/attacks.rs), [the list](../contracts/offer-board/tests/board.rs)) and 151 tests of the other contracts, 5 of them on random cases. Outside the contracts, the rest of SWITCH has 76 tests: 58 for the SDK and servers, 11 for cards, relayer and x402, and 7 for circuit and prover.
 
 [CI](https://github.com/Div1912/Switch/actions) builds the contracts, compares their hashes and runs the tests.

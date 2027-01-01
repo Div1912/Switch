@@ -39,10 +39,12 @@ Then it is first come, first served. Cash returns when a borrower pays back, and
 |---|---|
 | Cash free to withdraw was under 1% of the savings | for 43 minutes |
 | The lowest point | $21.79 |
-| Repaid in that time | $599,407, in 9 repayments by 2 liquidators |
+| Repaid in that time | $599,407, in 9 repayments by 2 liquidators. $113,411 of it had been withdrawn by the same account six seconds earlier |
 | The next withdrawal by someone else | 13 to 82 seconds after each one |
 
 **It was not one bad day.** Blend's Fixed v2.1 pool ran dry ten times between November 2 and December 6, 2026, while it was small. Only $354 was repaid in those spells. New deposits ended nine of them.
+
+**What we cannot show:** who wanted to leave. We found no refused USDC withdrawal on chain in these spells.
 
 **It is large now.** On December 31, 2026 the two largest holders of that pool, both contracts, had $14.45M and $13.06M in it. The pool had $4.77M of cash.
 
@@ -67,7 +69,7 @@ sequenceDiagram
 
 1. **Save.** Put USDC in a pool and sign one offer in the same sitting. It names nobody and sends no money. It goes on a public list on chain.
 2. **Watch.** The app shows what each pool can pay out now, and whether your way out is ready. While the pool can pay you, you give up nothing.
-3. **The pool runs dry.** Anyone can show the contract that it cannot pay you, and our keeper does it for every offer on the list, so you can be asleep. From then on a small discount grows, from zero to the most you signed. When the cash is back, it goes back to zero.
+3. **The pool runs dry.** Anyone can show the contract that it cannot pay you, and our keeper does it for the savings in the app's two pools, so you can be asleep. From then on a small discount grows, from zero to the most you signed. When the cash is back, it goes back to zero.
 4. **A borrower pays back.** Their repayment leaves again as your withdrawal, in one transaction. In the picture the discount has grown to 1%.
 
 It also works when a borrower [moves the loan to another pool](./docs/leave-together.md#moving-a-loan), who then needs no dollars, or when [a new saver](./docs/leave-together.md#a-new-saver) takes your place.
@@ -82,7 +84,7 @@ The full story, step by step: [leave-together.md](./docs/leave-together.md).
 |---|---|---|
 | Only the exact offer the saver signed can be taken | [`take`](./contracts/way-out/src/lib.rs) | [`a_changed_offer_is_refused`](./contracts/way-out/tests/attacks.rs) |
 | An offer works once | [`close`](./contracts/way-out/src/lib.rs) | [`an_offer_works_once`](./contracts/way-out/tests/attacks.rs) |
-| No discount while the pool can pay | [`price`](./contracts/way-out/src/lib.rs) | [`a_saver_who_could_leave_alone_pays_nothing`](./contracts/way-out/tests/attacks.rs) |
+| No discount while the pool can pay the whole offer | [`price`](./contracts/way-out/src/lib.rs) | [`a_saver_who_could_leave_alone_pays_nothing`](./contracts/way-out/tests/attacks.rs) |
 | The discount is counted from the dry mark, so emptying the pool and taking the offer in one go gains nothing | [`mark`, `price`](./contracts/way-out/src/lib.rs) | [`draining_and_taking_in_one_ledger_gains_nothing`](./contracts/way-out/tests/dry.rs) |
 | When the cash is back the mark goes, and the next dry spell starts from zero | [`mark`](./contracts/way-out/src/lib.rs) | [`a_mark_comes_with_the_dry_spell_and_goes_with_it`](./contracts/way-out/tests/dry.rs) |
 | Rounding is never against the saver | [`price`](./contracts/way-out/src/lib.rs) | [`rounding_is_never_against_the_saver`](./contracts/way-out/tests/attacks.rs) |
@@ -130,7 +132,7 @@ More neighbours on Stellar, and how they differ: [leave-a-pool.md](./docs/leave-
 
 - **It needs a borrower who pays back or moves a loan, or a new saver.** Nobody is forced to act.
 - **It does not cure bad debt.** Those who leave escape it, and those who stay carry it.
-- **Somebody has to show that the pool is dry** before the discount can grow. Our keeper does it when somebody opens the app, and once an hour from the main branch. Anyone else may too. In the app the discount then grows over a day or a week, so it is small in the opening hours.
+- **Somebody has to show that the pool is dry** before the discount can grow. Our keeper does it when somebody opens the app, and from a job that GitHub starts every few hours or sooner. Anyone else may too. In the app the discount then grows over a day or a week, so it is small in the opening hours.
 - **Somebody with a lot of money in the pool can keep it dry** until your discount has grown. You never give up more than you signed.
 - **Testnet only and unaudited.** In the demos we play every person.
 
@@ -138,7 +140,7 @@ All of them: [the way out](./docs/leave-together.md#what-it-does-not-do), [the r
 
 ## Also in SWITCH
 
-SWITCH is a credit account on your crypto: lock XLM, spend USDC, sell nothing. The way out protects what you save there. Everything else works too.
+SWITCH is a credit account on your crypto: lock XLM, spend USDC, sell nothing. The way out protects what you save there. All of this runs on Testnet, and what is simulated is named below the table.
 
 | Feature | What it does |
 |---|---|
@@ -150,7 +152,7 @@ SWITCH is a credit account on your crypto: lock XLM, spend USDC, sell nothing. T
 | [Receive and swap](./docs/features.md#swap-buy-or-bridge) | Get paid by name or QR, and swap XLM, USDC and SRT on Stellar's exchange |
 | [Repay with another asset](./docs/features.md#swap-buy-or-bridge) | Clear a loan with XLM or Circle USDC |
 | [Buy](./docs/features.md#swap-buy-or-bridge) | Buy XLM, USDC or SRT through a Stellar anchor |
-| [Bridge](./docs/features.md#swap-buy-or-bridge) | USDC to and from Base, Arbitrum and Ethereum with Circle CCTP V2 |
+| [Bridge](./docs/features.md#swap-buy-or-bridge) | USDC to and from Base, Arbitrum and Ethereum with Circle CCTP V2. Run live from Stellar to Base so far |
 | [Passkey wallet](./docs/features.md#start-without-a-wallet) | Sign in with your face or finger. No seed phrase and no network fee |
 | **Family and business** | |
 | [Family limits](./docs/features.md#give-someone-a-spending-limit) | A capped USDC line that ends on a date. The spender locks nothing |
@@ -171,13 +173,13 @@ SWITCH is a credit account on your crypto: lock XLM, spend USDC, sell nothing. T
 | [Can you leave?](https://swift-six-peach.vercel.app/leave) | What the big savings pools on Mainnet could pay today, read only |
 | [Musical chairs](https://swift-six-peach.vercel.app/chairs) | The loan move as a game with friends |
 
-Swaps, bridge, buying and names run on real Testnet services. The bank side of a QR payment is simulated.
+Swaps, buying, names and the bridge use real Testnet services. Not run live yet: the bridge into Stellar, and to Arbitrum or Ethereum. The bank side of a QR payment is simulated.
 
 ## Run it
 
 ```bash
 npm run demo:together      # the way out of a dry pool
-npm run judge              # every check that needs no key, with one summary
+npm run judge              # every demo and proof check, with one summary
 cargo test --workspace     # contract tests, on the real Blend V2 pool code
 npm test                   # SDK and server tests
 ```

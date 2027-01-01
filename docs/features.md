@@ -61,13 +61,13 @@ Type `name@switch` or part of a name, paste an address, scan a QR, or cash out t
 
 ### Swap, buy or bridge
 
-One screen, **Add money**, linked from Overview, Borrow and Business. It runs on real Testnet services. Each step ends in a transaction you can open.
+One screen, **Add money**, linked from Overview, Borrow and Business. It uses real Testnet services. Each step ends in a transaction you can open.
 
 - **Receive** with your name, address or QR. It works for every wallet, and test money is one tap away.
 - **Swap** XLM, both kinds of test USDC and SRT on Stellar's own exchange. A missing trustline is added in the same signature.
 - **Repay a loan with XLM or Circle USDC.** Type the debt to clear, and the app buys exactly that much. Two signatures.
 - **Buy** XLM, Circle USDC or SRT through a Stellar anchor: sign in with SEP-10, pay on its own page with SEP-24. The app follows the deposit until it lands. The Testnet anchor takes test money, not real money.
-- **Bridge USDC** to and from Base, Arbitrum and Ethereum with Circle CCTP V2, Fast or Standard, with the fee shown first. USDC is burned on one side and minted on the other, so there is no wrapped token.
+- **Bridge USDC** to and from Base, Arbitrum and Ethereum with Circle CCTP V2, Fast or Standard, with the fee shown first. USDC is burned on one side and minted on the other, so there is no wrapped token. Stellar to Base has been run live. The way back into Stellar, Arbitrum and Ethereum have not yet.
 - **No gas needed** on the other chain when Circle delivers. Into Stellar, claim it yourself or have it minted at no fee.
 - **Closed the tab?** Pick up an unfinished transfer, or track any burn by its hash. The history is read from Stellar.
 
@@ -159,7 +159,7 @@ SwitchRouter.migrate
 
 ### Automatic moves
 
-**Or let it move itself.** With a passkey wallet, turn on Automatic moves: you sign twice, once to add MoveGuard as a signer that can only touch the router, the two pools and XLM, and once to set your rule (move when health on Pool A drops below your trigger or Pool A stops taking new loans, keep at least your minimum health after, at most once per cooldown). From then on a keeper can move the loan with no signature from you, and MoveGuard refuses anything else on chain. SWITCH's keeper (`/api/keeper/sweep`) finds every wallet that turned this on and moves the ones whose rule holds. A job calls it about once an hour from the main branch, and the app has a button to run it at once. Anyone can run their own keeper with `npm run switch -- keeper <wallet>`.
+**Or let it move itself.** With a passkey wallet, turn on Automatic moves: you sign twice, once to add MoveGuard as a signer that can only touch the router, the two pools and XLM, and once to set your rule (move when health on Pool A drops below your trigger or Pool A stops taking new loans, keep at least your minimum health after, at most once per cooldown). From then on a keeper can move the loan with no signature from you, and MoveGuard refuses anything else on chain. SWITCH's keeper (`/api/keeper/sweep`) finds every wallet that turned this on and moves the ones whose rule holds. A job on GitHub asks to call it every 15 minutes (GitHub skips some, so count on hours), and the app has a button to run it at once. Anyone can run their own keeper with `npm run switch -- keeper <wallet>`.
 
 **AI agents can be the keeper, and the limit is on chain.** SWITCH's MCP server (`packages/mcp-server`) gives an agent such as Claude three loan tools: `switch_exit_plan` reads any Blend position on Mainnet and the exit from closed pools, `switch_guard_state` reads a wallet's rule, and `switch_keeper_move` sends the move. The agent holds only a Testnet key that pays the fee, never a key of the wallet, so MoveGuard decides: a wrong or tricked agent can only be refused. Proven on Testnet with `npx tsx scripts/move-guard-proof.ts --mcp`: an agent moved a loan through the MCP server ([`22843bf2…`](https://stellar.expert/explorer/testnet/tx/22843bf2f8e7e2f6a6991118982548beee625f0d67cee15936484989ba865fa3)) and its second try at once came back "MoveGuard refused: a move already happened within the cooldown".
 
