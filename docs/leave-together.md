@@ -10,7 +10,7 @@ Try it with no wallet at [/together](https://swift-six-peach.vercel.app/together
 
 - A lending pool pays withdrawals from its cash. When the cash is lent out, it refuses.
 - Then it is first come, first served. In February 2026 the next withdrawal by someone else came 13 to 82 seconds after each repayment: [the evidence](./evidence-dry-pools.md).
-- A Blend V2 deposit is a record inside the pool. It cannot be sent or sold, so a stuck saver has nothing to trade.
+- A Blend V2 deposit is a record inside the pool. It cannot be transferred, so a stuck saver has nothing to trade.
 
 ## Sign on the day you save
 
@@ -38,6 +38,7 @@ Signed offers go on [OfferBoard](../contracts/offer-board/src/lib.rs), a list on
 
 - The list asks the pool whether the savings are really there. A false offer needs a real deposit.
 - Each saver has one row for a pool and asset. A later offer takes its place.
+- It looks at your savings when you post, not later. If you take them out, the row stays until somebody cleans it or a larger offer needs the place. It is not shown, and it cannot be taken.
 - There is room for 64 rows. When it is full, a larger offer pushes out the smallest.
 - Anyone can clean a dead row. Only the saver can take a live one down.
 - The list gives no rights. Taking a row down does not cancel the offer, and an offer also works as a private link.
@@ -64,7 +65,7 @@ Somebody has to show the contract that the pool cannot pay you. That is `mark`. 
 - With a dry mark: it grows in a straight line from zero, over the time you signed, and stops at the most you signed.
 - Rounding is never against you.
 
-The clock starts at the mark, not at your signature. Emptying the pool and taking an offer in the same transaction, or in the same ledger, gains nothing.
+The clock starts at the mark, not at your signature. Emptying the pool and taking an offer in the same transaction, or in the same ledger, gains nothing. The exception is an old mark that nobody cleared while there was cash: it still counts, up to the most you signed.
 
 The discount gives a borrower a reason to act. It starts small: 1% over a day is about 0.04% after an hour. The longer you wait, the more a borrower gains, and the more borrowers find it worth it.
 
@@ -96,7 +97,7 @@ Zoe wants to save 200 in a pool where Maya waits, and the discount has grown to 
 2. Her 200 goes into the pool and leaves as Maya's withdrawal. Maya gets 198, and 2 goes back to Zoe.
 3. Zoe has 200 saved. The pool has the cash it had.
 
-Why it matters: in the ten dry spells we read, [new deposits ended nine](./evidence-dry-pools.md). Without an offer, that cash goes to whoever asks next. With one, it goes to the saver who signed.
+Why it matters: in the ten dry spells we read, [deposits ended nine](./evidence-dry-pools.md), six of them from other savers alone. Without an offer, that cash goes to whoever asks next. With one, it goes to the saver who signed.
 
 - **Zoe takes over the wait.** The pool is as dry as before. The screen says so before she signs, and she can sign a way out of her own.
 - **Saving without it** is one tick away. Then her money goes in as usual.

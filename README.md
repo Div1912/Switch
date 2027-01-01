@@ -17,7 +17,7 @@ Built for Stellar Hacks: Full Orbit. Testnet only, unaudited. Do not use real fu
 ## Try it in one minute
 
 - **In the browser, no wallet:** open [/together](https://swift-six-peach.vercel.app/together) and press the buttons. A pool runs dry, a borrower acts, the savers are out. Then try to cheat, or let a new saver in.
-- **In a terminal, no keys** (Node 22.12 or newer):
+- **In a terminal, no keys,** about three minutes (Node 22.12 or newer):
 
 ```bash
 git clone https://github.com/Div1912/Switch.git && cd Switch
@@ -25,7 +25,7 @@ npm install
 npm run demo:together
 ```
 
-Every step is a real Testnet transaction with a link. We play all the people.
+Every step is a real Testnet transaction with a link. We play all the people. So that you need not wait, the discount here grows in half a minute.
 
 ## The problem
 
@@ -42,7 +42,7 @@ Then it is first come, first served. Cash returns when a borrower pays back, and
 | Repaid in that time | $599,407, in 9 repayments by 2 liquidators. $113,411 of it had been withdrawn by the same account six seconds earlier |
 | The next withdrawal by someone else | 13 to 82 seconds after each one |
 
-**It was not one bad day.** Blend's Fixed v2.1 pool ran dry ten times between November 2 and December 6, 2026, while it was small. Only $354 was repaid in those spells. New deposits ended nine of them, so a new saver's money can let you out here too.
+**It was not one bad day.** Blend's Fixed v2.1 pool ran dry ten times between November 2 and December 6, 2026, while it was small. Only $354 was repaid in those spells. Deposits ended nine of them, in two cases by the same saver who had emptied it. So a new saver's money can let you out here too.
 
 **What we cannot show:** who wanted to leave. We found no refused USDC withdrawal on chain in these spells.
 
@@ -69,7 +69,7 @@ sequenceDiagram
 
 1. **Save.** Put USDC in a pool and sign one offer in the same sitting. It names nobody and sends no money. It goes on a public list on chain.
 2. **Watch.** The app shows what each pool can pay out now, and whether your way out is ready. While the pool can pay you, you give up nothing.
-3. **The pool runs dry.** Anyone can show the contract that it cannot pay you, and our keeper does it for the savings in the app's two pools, so you can be asleep. From then on a small discount grows, from zero to the most you signed. When the cash is back, it goes back to zero.
+3. **The pool runs dry.** Anyone can show the contract that it cannot pay you, and our keeper does it for the savings in the app's two pools, so you can be asleep. From then on a small discount grows, from zero to the most you signed. When the cash is back and somebody clears the mark, as the keeper does, it goes back to zero.
 4. **A borrower pays back.** Their repayment leaves again as your withdrawal, in one transaction. In the picture the discount has grown to 1%.
 
 **Two more ways the same offer is taken:**
@@ -77,7 +77,7 @@ sequenceDiagram
 - **[A new saver](./docs/leave-together.md#a-new-saver) comes in.** The Save screen shows that you are waiting. Their money pays you, and your savings become theirs, a little under full price. No borrower has to act.
 - **A borrower [moves the loan to another pool](./docs/leave-together.md#moving-a-loan).** They need no dollars of their own.
 
-**Why a contract?** A Blend deposit is a record inside the pool. It cannot be sent or sold. The contract ties the repayment and your withdrawal together, so nobody can step in between.
+**Why a contract?** A Blend deposit is a record inside the pool. It cannot be transferred. The contract ties the repayment and your withdrawal together, so nobody can step in between.
 
 The full story, step by step: [leave-together.md](./docs/leave-together.md).
 
@@ -88,8 +88,8 @@ The full story, step by step: [leave-together.md](./docs/leave-together.md).
 | Only the exact offer the saver signed can be taken | [`take`](./contracts/way-out/src/lib.rs) | [`a_changed_offer_is_refused`](./contracts/way-out/tests/attacks.rs) |
 | An offer works once | [`close`](./contracts/way-out/src/lib.rs) | [`an_offer_works_once`](./contracts/way-out/tests/attacks.rs) |
 | No discount while the pool can pay the whole offer | [`price`](./contracts/way-out/src/lib.rs) | [`a_saver_who_could_leave_alone_pays_nothing`](./contracts/way-out/tests/attacks.rs) |
-| The discount is counted from the dry mark, so emptying the pool and taking the offer in one go gains nothing | [`mark`, `price`](./contracts/way-out/src/lib.rs) | [`draining_and_taking_in_one_ledger_gains_nothing`](./contracts/way-out/tests/dry.rs) |
-| When the cash is back the mark goes, and the next dry spell starts from zero | [`mark`](./contracts/way-out/src/lib.rs) | [`a_mark_comes_with_the_dry_spell_and_goes_with_it`](./contracts/way-out/tests/dry.rs) |
+| The discount is counted from the dry mark, so emptying the pool and taking the offer in one go gains nothing. An old mark that nobody cleared still counts | [`mark`, `price`](./contracts/way-out/src/lib.rs) | [`draining_and_taking_in_one_ledger_gains_nothing`](./contracts/way-out/tests/dry.rs) |
+| Once the cash is back anyone can clear the mark, and the next dry spell starts from zero | [`mark`](./contracts/way-out/src/lib.rs) | [`a_mark_comes_with_the_dry_spell_and_goes_with_it`](./contracts/way-out/tests/dry.rs) |
 | Rounding is never against the saver | [`price`](./contracts/way-out/src/lib.rs) | [`rounding_is_never_against_the_saver`](./contracts/way-out/tests/attacks.rs) |
 | The pool never ends with less cash than it had | [`let_out`](./contracts/way-out-till/src/lib.rs) | [`the_dry_pools_own_cash_cannot_pay`](./contracts/way-out/tests/attacks.rs) |
 | Every saver's money arrives in full, or everything undoes | [`let_out`](./contracts/way-out-till/src/lib.rs) | [`a_false_saver_cannot_use_anothers_signature`](./contracts/way-out/tests/attacks.rs) |
@@ -115,7 +115,7 @@ No admin, no fee, no upgrade, and no money kept between calls. The tests run on 
 | Its till | [`CDXLTTMGMJ7QRCCED6BYLFNPGY4DQ6CNJGF7YKLNYPLL2KVNHUPXNO64`](https://stellar.expert/explorer/testnet/contract/CDXLTTMGMJ7QRCCED6BYLFNPGY4DQ6CNJGF7YKLNYPLL2KVNHUPXNO64) |
 | The public list | [`CB3SP4JG6B4TFRDNKHMZZO4I64DY5FS7WM62576HJSB3NMV5IGQ5HJ6W`](https://stellar.expert/explorer/testnet/contract/CB3SP4JG6B4TFRDNKHMZZO4I64DY5FS7WM62576HJSB3NMV5IGQ5HJ6W) |
 
-- `npm run verify:deployed` compares the contracts on Testnet with this code.
+- `npm run verify:deployed` compares the contracts on Testnet with this code. Some older ones, from earlier builds, show as DIFFERENT.
 - `npm run check:proofs` looks up every transaction cited here.
 - Every other feature has its own rows, with failures sent on purpose: [PROOFS.md](./PROOFS.md) and the [Proof page](https://swift-six-peach.vercel.app/proof).
 
@@ -136,7 +136,7 @@ More neighbours on Stellar, and how they differ: [leave-a-pool.md](./docs/leave-
 
 - **It needs a borrower who pays back or moves a loan, or a new saver.** Nobody is forced to act. A pool that its operator has frozen takes no new savers.
 - **It does not cure bad debt.** Those who leave escape it, and those who stay carry it.
-- **Somebody has to show that the pool is dry** before the discount can grow. Our keeper does it when somebody opens the app, and from a job that GitHub starts every few hours or sooner. Anyone else may too. In the app the discount then grows over a day or a week, so it is small in the opening hours.
+- **Somebody has to show that the pool is dry** before the discount can grow. Our keeper does it when somebody opens Save, Pay back, Way out or the list, and from a job that GitHub starts every few hours or sooner. Anyone else may too. An offer whose discount needs a day is worth little in a spell of 43 minutes: [the replay](./docs/evidence-dry-pools.md#would-a-signed-way-out-have-been-worth-taking).
 - **Somebody with a lot of money in the pool can keep it dry** until your discount has grown. You never give up more than you signed.
 - **Testnet only and unaudited.** In the demos we play every person.
 

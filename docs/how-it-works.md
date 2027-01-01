@@ -221,7 +221,7 @@ A Blend loan or deposit sits in one pool. Doing anything with it takes spare cas
 
 | If you are | Today you have to |
 |---|---|
-| Saving in a pool that ran out of cash | Wait until borrowers pay back |
+| Saving in a pool that ran out of cash | Wait until somebody pays back or saves, and ask before the others do |
 | Paying more interest than another pool charges | Find cash for the whole debt, then repay, withdraw, deposit and borrow again |
 | Holding XLM but paying in USDC | Sell your XLM, or borrow first and send later |
 | Owing USDC but holding XLM, or USDC on another chain | Find an exchange or a bridge, then come back to repay |

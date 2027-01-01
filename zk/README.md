@@ -44,7 +44,7 @@ cargo test -p private-credit-vault --test bench -- --ignored --nocapture   # ful
   7 BadRecipient, 8 BadOracle, 9 OracleDeviation, 10 StressHf, 11 DebtTooHigh, 12 Reconcile,
   13 NonCanonicalInput, 14 BadAmount, 15 BadConfig, 16 ContextMismatch.
 
-Deployed on Testnet (`apps/cli/testnet.json`, key `private`; proofs in the root README). A confirmed `zk_spend`
+Deployed on Testnet (`apps/cli/testnet.json`, key `private`; transactions in [PROOFS.md](../PROOFS.md)). A confirmed `zk_spend`
 there used 87.5M instructions and 8.1 MB of memory.
 
 Measured locally with every contract as WASM (stand-in Reflector feed): `zk_spend` = 80.7M instructions of 400M,

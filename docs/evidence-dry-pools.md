@@ -33,7 +33,9 @@ Every repayment, and the next withdrawal by someone else:
 | [02:24:54](https://stellar.expert/explorer/public/tx/608e0a48a69c4ad1f8788eb86014b407dba82e40349f78fc4a17dbb4d4e55bc8) | $27,852.49 | the same withdrawal | | 41 |
 | [02:26:43](https://stellar.expert/explorer/public/tx/980244f49e82d019f92ca1d68bd2f2efc8d91c1caa5210beca7e40789e73ce2e) | $43,215.06 | `GD6K…ZZQT` | $37,640.22 | 70 |
 
-**What it shows.** The money of a repayment went to whoever asked next, within a minute and a half each time. The pool keeps no queue.
+Not in the table: five seconds after repaying $227,088.60, the same account withdrew its own $113,410.77, and repaid it six seconds later.
+
+**What it shows.** After every repayment somebody else withdrew within a minute and a half. Most of them took less than had been repaid, so the next one did not get all of it. The pool keeps no queue: whoever asks first is paid.
 
 ## Blend Fixed v2.1, November 2 to December 6, 2026
 
@@ -47,12 +49,36 @@ The pool was small then, about $37,000 to $53,000 of USDC savings. It ran dry te
 | 4 | Nov 10, 22:03 | 1 h 28 min | $162.28 | a deposit |
 | 5 | Nov 30, 14:29 | 45 s | $90.02 | a deposit |
 | 6 | Dec 3, 06:51 | 3 h 4 min | $58.69 | [a repayment of $353.85](https://stellar.expert/explorer/public/tx/3a6efb88564af6a981768ef2edee41962eac486a657ec295a8f1ec3c4e7849a8) |
-| 7 | Dec 3, 11:15 | 8 min | $0.02 | a deposit |
-| 8 | Dec 4, 20:10 | 15 s | $0.01 | a deposit |
-| 9 | Dec 6, 12:10 | 70 s | $208.54 | a deposit |
+| 7 | Dec 3, 11:15 | 8 min | $0.02 | deposits: $721.30 by the saver who had emptied it, $100 by another |
+| 8 | Dec 4, 20:10 | 15 s | $0.01 | the same saver putting their own money back |
+| 9 | Dec 6, 12:10 | 70 s | $208.54 | the same saver putting their own money back |
 | 10 | Dec 6, 12:19 | 52 min | $416.83 | a deposit |
 
-**What it shows.** Small pools run dry often. Here new savers ended nine of the ten spells, and borrowers almost none. A way out that only borrowers can take would have helped little, so [a new saver](./leave-together.md#a-new-saver) can take an offer too, from the app's Save screen.
+**What it shows.** Small pools run dry often. Deposits ended nine of the ten spells. In six of them the money came from other savers, in two it was the same saver's own, and in one it was both. A repayment ended one. A way out that only borrowers can take would have helped little, so [a new saver](./leave-together.md#a-new-saver) can take an offer too, from the app's Save screen.
+
+## Would a signed way out have been worth taking?
+
+We replayed the spells with offers of up to 2%, and asked what the discount was worth to the people who brought the money. Money that its owner took out and put back is left out.
+
+| Spell | Lasted | Money brought | 2% in 1 hour | in 6 hours | in 1 day | in 1 week |
+|---|---|---|---|---|---|---|
+| February 22 | 43 min | $481,444.74 | 1.43%, $6,876.64 | 0.24%, $1,146.11 | 0.06%, $286.53 | 0.01%, $40.93 |
+| 1 | 4 h 33 min | $1,401.02 | 2.00%, $28.02 | 1.52%, $21.25 | 0.38%, $5.31 | 0.05%, $0.76 |
+| 2 | 24 min | $48,687.54 | 0.79%, $384.09 | 0.13%, $64.02 | 0.03%, $16.00 | 0.00%, $2.29 |
+| 3 | 27 min | $500.00 | 0.89%, $4.43 | 0.15%, $0.74 | 0.04%, $0.18 | 0.01%, $0.03 |
+| 4 | 88 min | $528.65 | 2.00%, $10.57 | 0.49%, $2.58 | 0.12%, $0.64 | 0.02%, $0.09 |
+| 5 | 45 s | $8,796.06 | 0.03%, $2.20 | 0.00%, $0.37 | 0.00%, $0.09 | 0.00%, $0.01 |
+| 6 | 3 h 4 min | $685.82 | 2.00%, $13.72 | 1.02%, $7.01 | 0.26%, $1.75 | 0.04%, $0.25 |
+| 7 | 8 min | $100.00 | 0.26%, $0.26 | 0.04%, $0.04 | 0.01%, $0.01 | 0.00%, nothing |
+| 8 | 15 s | $0.68 | 0.01%, nothing | 0.00%, nothing | 0.00%, nothing | 0.00%, nothing |
+| 9 | 70 s | $0.00 | 0.04%, nothing | 0.01%, nothing | 0.00%, nothing | 0.00%, nothing |
+| 10 | 52 min | $1,000.00 | 1.72%, $17.22 | 0.29%, $2.87 | 0.07%, $0.72 | 0.01%, $0.10 |
+
+- **For a short spell, a day is too slow.** On February 22 a discount that needs a day would have reached 0.06%. One that needs an hour would have reached 1.43%, about $6,900 on the money that came. So the app lets a saver choose from an hour to a week.
+- **In most of the small spells it was not worth the trouble at any speed.** Few dollars came, or the pool was dry for seconds.
+- **This is the most it could have been.** It assumes that the pool was shown to be dry at once, that the savers had signed offers for all of that money, and that it came at the end of the spell. Nobody knows if those people would have come sooner, or at all.
+
+[`offers.py`](./evidence/offers.py) does the replay from `results.json`, offline.
 
 ## The same pool now
 
@@ -72,6 +98,7 @@ Both holders are contracts. The second is the fee vault of a savings app, so man
 1. [`scan.py`](./evidence/scan.py) reads the public Stellar ledger files, the `aws-public-blockchain` dataset of AWS Open Data, one file per ledger, and keeps every transaction that touches the pool.
 2. [`tl.py`](./evidence/tl.py) turns events and pool state into plain values. Run alone, it prints a timeline.
 3. [`analyze.py`](./evidence/analyze.py) works out cash, repayments and the next withdrawal, and writes [`results.json`](./evidence/results.json).
+4. [`offers.py`](./evidence/offers.py) replays the spells with signed offers.
 
 To repeat it, with Python, `pyarrow` and `urllib3`, and no keys:
 
