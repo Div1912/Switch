@@ -2,15 +2,16 @@
 // Pay back: part or all of a USDC loan. When savers wait in that pool, the payment lets them out in the same transaction
 // and their discount comes back to the borrower at once (contracts/way-out).
 import Link from "next/link";
-import { varialSigner, walletName } from "../../../lib/wallet";
+import { walletName } from "../../../lib/wallet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { quoteRepay, repayEffect, repayRequests, submitArgs, stressedHfOf, DEFAULT_STRESS, type RepayInput } from "../../../../../sdk/credit";
 import { fmt, parseUnits } from "../../../../../sdk/positions";
 import { MAX_ORACLE_AGE } from "../../../../../sdk/risk";
-import { leastRepay, takeOpenOffers, takeable, type How } from "../../../../../sdk/way-out";
+import { leastRepay } from "../../../../../sdk/way-out";
 import { POOLS, POOL_A, USDC, poolLabel, useApp } from "../../../lib/app-context";
 import { AmountField, Details, HfBadge, PageHead, Row, TxPanel, amt, hfText, useTx } from "../../../lib/ui";
-import { OUT, poolOuts, stillThere, tellPools, type ListedOut, type PoolOuts } from "../../../lib/way-out-data";
+import { takeListed, useWaiting } from "../../../lib/use-waiting";
+import type { ListedOut } from "../../../lib/way-out-data";
 import { MOST_OFFERS, gainOf, money, pickOffers, saversWord, waiting } from "../../../lib/way-out-state";
 
 const trim = (v: bigint) => fmt(v, 7).replace(/0+$/, "").replace(/\.$/, "");
@@ -26,26 +27,9 @@ export default function Repay() {
   const [edited, setEdited] = useState(false);
   const tx = useTx(address, async () => { await load(); setEdited(false); });
 
-  // Savers of this pool with a way out on the public list. Read again while the screen is open, because discounts grow.
-  const [outs, setOuts] = useState<PoolOuts | null>(null);
+  // Savers of this pool with a way out on the public list.
+  const outs = useWaiting(pool, address, snap);
   const [attach, setAttach] = useState(true), [letOut, setLetOut] = useState(0); // savers the last payment let out
-  useEffect(() => {
-    let live = true;
-    setOuts(null);
-    const read = async () => {
-      let now = await poolOuts(pool);
-      if (!now) return;
-      // The pool is dry and the contract was not told, perhaps because the savers are away: the app tells it.
-      if (now.list.some((x) => x.drySince === null && x.amount > now!.cash) && (await tellPools())) now = (await poolOuts(pool))!;
-      // One offer whose savings are gone would stop the whole payment, so the waiting ones are checked first.
-      const real = await Promise.all(now.list.map(async (x) => x.signed.offer.seller !== address && (x.price === x.amount || (await stillThere(x.signed.offer, now.reserve).catch(() => false)))));
-      if (live) setOuts({ ...now, list: now.list.filter((_, i) => real[i]) });
-    };
-    const go = () => void read().catch(() => {}); // the list is an extra: paying back works without it
-    go();
-    const id = setInterval(go, 20_000);
-    return () => { live = false; clearInterval(id); };
-  }, [pool, address, snap]);
 
   // Open on the pool that actually has debt.
   useEffect(() => {
@@ -88,17 +72,8 @@ export default function Repay() {
   function submit() {
     if (!ready || amount === null) return;
     if (attach && taken.length) {
-      const list = taken.map((x) => x.signed), how: How = { kind: "Repay", pool, amount };
-      setLetOut(list.length);
-      void tx.runWith(async (on) => {
-        try { return await takeOpenOffers(OUT.contract, list, address, how, back, varialSigner, on); }
-        catch (e) { // nothing was sent. If one of the offers is the reason, go on with the others
-          const good = await takeable(OUT.contract, list, address, how);
-          if (!good.length || good.length === list.length) throw e;
-          setLetOut(good.length);
-          return takeOpenOffers(OUT.contract, good, address, how, gainOf(taken.filter((x) => good.includes(x.signed))), varialSigner, on);
-        }
-      }, "repay", `Paid back ${amt(amount, 7, 2)} USDC on ${poolLabel(pool)} and let savers out`);
+      setLetOut(taken.length);
+      void tx.runWith((on) => takeListed(taken, address, { kind: "Repay", pool, amount }, on, (left) => setLetOut(left.length)), "repay", `Paid back ${amt(amount, 7, 2)} USDC on ${poolLabel(pool)} and let savers out`);
       return;
     }
     setLetOut(0);

@@ -1,7 +1,8 @@
 "use client";
 // Save: put USDC in a Blend pool and take it out again, one call to the pool each way, from Varial or a passkey wallet.
 // It goes in as plain savings, not as collateral, so it never touches a loan. After saving, the same panel goes on with the
-// way out: sign it and put it on the public list, for the day the pool has no cash.
+// way out: sign it and put it on the public list, for the day the pool has no cash. When savers wait in the pool, the new
+// money can let them out: the new saver pays their price and gets their savings, in one transaction (contracts/way-out).
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { REQUEST, submitArgs, tokenBalance } from "../../../../../sdk/credit";
@@ -12,6 +13,9 @@ import { depositsIn, type Deposit } from "../../../../../sdk/seat";
 import { POOLS, POOL_A, POOL_B, USDC, poolLabel, useApp } from "../../../lib/app-context";
 import { AmountField, PageHead, Row, TxPanel, amt, useTx } from "../../../lib/ui";
 import { SignWayOut } from "../../../lib/WayOut";
+import { leastRepay } from "../../../../../sdk/way-out";
+import { takeListed, useWaiting } from "../../../lib/use-waiting";
+import { MOST_OFFERS, gainOf, money, pickOffers, saversWord, waiting } from "../../../lib/way-out-state";
 import { walletName } from "../../../lib/wallet";
 
 const trim = (v: bigint) => fmt(v, 7).replace(/0+$/, "").replace(/\.$/, "");
@@ -27,6 +31,8 @@ export default function Save() {
   const [now, setNow] = useState<PoolNow | null>(null);
   const [mine, setMine] = useState<Deposit[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [attach, setAttach] = useState(true), [letOut, setLetOut] = useState(0); // savers the last saving let out
+  const outs = useWaiting(pool, address, snap); // savers of this pool with a way out on the public list
   const tx = useTx(address, async () => { setText(""); await load(); });
 
   useEffect(() => {
@@ -55,10 +61,21 @@ export default function Save() {
   if (amount === null) problems.push("Type an amount like 50");
   else if (amount > most) problems.push(out ? `You can take out at most ${amt(most, 7)} USDC here` : `Your wallet holds ${amt(most, 7)} USDC`);
   if (!out && now?.frozen) problems.push(`${poolLabel(pool)} takes no new savings right now`);
+  // A frozen pool takes no new savings. In a pool lent out to the last cent borrowers owe a little more than savers have, and
+  // Blend lets nobody out until that gap is filled.
+  const gap = outs ? leastRepay(outs.reserve, 0n) : 0n, queue = !out && outs && now && !now.frozen ? waiting(outs.list) : [];
+  const taken = gap ? [] : pickOffers(queue, amount ?? 0n), back = gainOf(taken), places = taken.reduce((s, x) => s + x.amount, 0n);
+  const smallest = queue.length ? queue.reduce((a, b) => (b.amount < a.amount ? b : a)) : null;
   const ready = !!now && !!mine && !!amount && amount > 0n && !problems.length && !short && !tx.running;
 
   function send() {
     if (!ready || !amount) return;
+    setLetOut(0);
+    if (attach && taken.length) {
+      setLetOut(taken.length);
+      void tx.runWith((on) => takeListed(taken, address, { kind: "Save" }, on, (left) => setLetOut(left.length)), "open", `Saved in ${poolLabel(pool)} and let savers out`);
+      return;
+    }
     // Interest keeps arriving, so taking everything out asks for a little more. The pool pays what is there.
     const all = out && amount === place!.amount;
     const type = !out ? REQUEST.Supply : place!.collateral ? REQUEST.WithdrawCollateral : REQUEST.Withdraw;
@@ -83,9 +100,27 @@ export default function Save() {
               <Link href="/app/leave" className="btn btn-primary btn-sm">Way out</Link>
             </div>
           )}
+          {smallest && tx.status !== "confirmed" && (taken.length ? (
+            <label className="suggest ok consent" style={{ cursor: "pointer" }}>
+              <input type="checkbox" checked={attach} disabled={tx.running} onChange={(e) => { setAttach(e.target.checked); tx.reset(); }} />
+              <span style={{ minWidth: 0 }}>
+                <b>{saversWord(queue.length, true)} waiting. {back < 100_000n ? `Your ${money(places)} can let ${taken.length === 1 ? "one" : taken.length} out.` : `Pay ${money(places - back + 99_999n)} and ${money(places)} is saved for you.`}</b>
+                <span className="muted" style={{ display: "block", marginTop: 4, fontSize: 13 }}>
+                  {taken.length === queue.length ? "" : `This lets ${taken.length} of them out${taken.length === MOST_OFFERS ? ", the most in one go" : ""}. `}Your money pays them and their savings become yours, all in one transaction.
+                  {amount! - places >= 100_000n ? ` The other ${money(amount! - places)} you typed stays in your wallet, and you can save it after this.` : ""}
+                </span>
+                <span style={{ display: "block", marginTop: 4, fontSize: 13 }}>You take over the wait too: {poolLabel(pool)} has only {money(outs!.cash)} USDC of cash now.</span>
+              </span>
+            </label>
+          ) : (
+            <div className="suggest"><b>{saversWord(queue.length, true)} waiting in {poolLabel(pool)}.</b>
+              <div className="muted" style={{ fontSize: 13 }}>{gap ? `The pool is lent out to the last cent. Once somebody puts in ${money(gap + 99_999n)} USDC or more, a new saver can take a place and pay a little less for it.` : `Save at least ${money(smallest.amount + 99_999n)} USDC to take one's place and pay a little less for it.`}</div>
+            </div>
+          ))}
           {!out && tx.status !== "confirmed" && <label className="consent" style={{ margin: "4px 0 8px" }}><input type="checkbox" checked={wantOut} disabled={tx.running} onChange={(e) => setWantOut(e.target.checked)} /><span>Then sign my way out, for the day this pool has no cash. It takes a minute, and you can skip it.</span></label>}
-          <button className="btn btn-accent wide" onClick={send} disabled={!ready}>{tx.running ? "Working…" : !amount ? "Enter an amount" : `${out ? "Take out" : "Save"} with ${walletName(address)}`}</button>
-          <TxPanel tx={tx} done={out ? "Your USDC is back in your wallet" : "Saved. It earns from now on"} />
+          <button className="btn btn-accent wide" onClick={send} disabled={!ready}>{tx.running ? "Working…" : !amount ? "Enter an amount" : attach && taken.length ? `Save and let ${saversWord(taken.length)} out` : `${out ? "Take out" : "Save"} with ${walletName(address)}`}</button>
+          <TxPanel tx={tx} done={out ? "Your USDC is back in your wallet" : letOut ? `Saved, and ${saversWord(letOut, true)} out` : "Saved. It earns from now on"} />
+          {tx.err && attach && !!taken.length && <p className="muted" style={{ margin: "10px 0 0", fontSize: 13 }}>To save without the waiting savers, untick the box above.</p>}
           {!out && tx.status === "confirmed" && tx.receipt && (wantOut
             ? <SignWayOut key={tx.receipt.hash} wallet={address} pool={pool} justSaved onSkip={() => setWantOut(false)} />
             : <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 14 }}><span className="muted" style={{ fontSize: 14 }}>No way out signed.</span><button type="button" className="btn btn-ghost btn-sm" onClick={() => setWantOut(true)}>Sign it now</button></div>)}
