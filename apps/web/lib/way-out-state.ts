@@ -6,7 +6,8 @@ import type { OpenOffer } from "../../../sdk/way-out";
 export const DAY = 17_280;
 /** What a saver can choose. The network can remember a used offer for about 180 days, so an offer ends before that. */
 export const GIVE_UP: [string, number][] = [["1%", 100], ["2%", 200]];
-export const GROWS: [string, number][] = [["1 day", DAY], ["1 week", 7 * DAY]];
+/** How long the discount takes to reach that. Real dry spells lasted from seconds to hours: docs/evidence-dry-pools.md. */
+export const GROWS: [string, number][] = [["1 hour", DAY / 24], ["6 hours", DAY / 4], ["1 day", DAY], ["1 week", 7 * DAY]];
 export const OPEN_FOR: [string, number][] = [["30 days", 30 * DAY], ["90 days", 90 * DAY], ["170 days", 170 * DAY]];
 /** The most offers one repayment takes along. */
 export const MOST_OFFERS = 10;

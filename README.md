@@ -136,8 +136,8 @@ More neighbours on Stellar, and how they differ: [leave-a-pool.md](./docs/leave-
 
 - **It needs a borrower who pays back or moves a loan, or a new saver.** Nobody is forced to act. A pool that its operator has frozen takes no new savers.
 - **It does not cure bad debt.** Those who leave escape it, and those who stay carry it.
-- **Somebody has to show that the pool is dry** before the discount can grow. Our keeper does it when somebody opens Save, Pay back, Way out or the list, and from a job that GitHub starts every few hours or sooner. Anyone else may too. An offer whose discount needs a day is worth little in a spell of 43 minutes: [the replay](./docs/evidence-dry-pools.md#would-a-signed-way-out-have-been-worth-taking).
-- **Somebody with a lot of money in the pool can keep it dry** until your discount has grown. You never give up more than you signed.
+- **Somebody has to show that the pool is dry** before the discount can grow. Our keeper does it when somebody opens the app, and from a job that GitHub starts every few hours or sooner. Anyone else may too. You choose how fast the discount grows, from an hour to a week. In a spell of 43 minutes a slow one is worth little: [the replay](./docs/evidence-dry-pools.md#would-a-signed-way-out-have-been-worth-taking).
+- **Somebody with a lot of money in the pool can keep it dry** until your discount has grown, and a fast one makes that cheaper. You never give up more than you signed.
 - **Testnet only and unaudited.** In the demos we play every person.
 
 All of them: [the way out](./docs/leave-together.md#what-it-does-not-do), [the rest of the app](./docs/limits.md), [who is trusted and which holes we know](./docs/security.md).

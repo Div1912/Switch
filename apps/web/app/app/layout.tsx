@@ -210,6 +210,8 @@ function Shell({ children }: { children: ReactNode }) {
   const who = me ? `${me.name}@switch` : short(address);
   // The saved profile's name, from this browser's copy; the profile page and onboarding keep it in step with the database.
   const [name, setName] = useState<string | null>(null);
+  // Whoever opens the app also brings the dry marks up to date, for savers who are away.
+  useEffect(() => { void import("../../lib/way-out-data").then((m) => m.tellPools()).catch(() => {}); }, []);
   useEffect(() => {
     if (!address) return;
     const read = () => setName(cachedProfile(address)?.displayName ?? null);

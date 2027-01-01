@@ -96,6 +96,7 @@ export function SignWayOut({ wallet, pool, deposit, justSaved, onSkip, onDone }:
         <>
           <Choice label="Most I give up" options={GIVE_UP} value={bps} onPick={setBps} disabled={!!busy} />
           <Choice label="Reached after" options={GROWS} value={rise} onPick={setRise} disabled={!!busy} />
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>Pools often run dry for an hour or less, so a short time gives others a reason to come sooner. It also makes it cheaper to empty a pool on purpose for the discount. You never give up more than you picked.</p>
           <Choice label="Open for" options={OPEN_FOR} value={open} onPick={setOpen} disabled={!!busy} />
           {d ? <p style={{ margin: 0 }}>You get back between {money(leastPrice({ amount, maxDiscountBps: bps }))} and {money(amount)} {token}. That is your whole deposit in {poolLabel(pool)}. Signing itself sends nothing.</p>
             : noDeposit ? <p style={{ margin: 0 }}>You have no savings in {poolLabel(pool)} yet. If you just saved, give it a few seconds.</p> : !err && <p className="muted" style={{ margin: 0 }}>Reading your deposit…</p>}

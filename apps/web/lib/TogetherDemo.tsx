@@ -80,7 +80,7 @@ export function TogetherDemo() {
         {stuck && (
           <div className="sd-note bad">
             <b>The pool said no to all three.</b> They saved 500.00 and it has {usdc(cash)} left. Maya showed the contract, so the discount on
-            their ways out now grows from 0 to 1%. Here that takes half a minute, in the app a day or a week.
+            their ways out now grows from 0 to 1%. Here that takes half a minute, in the app from an hour to a week.
           </div>
         )}
         {paid && !moved && (
