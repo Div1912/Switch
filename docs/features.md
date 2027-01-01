@@ -19,7 +19,7 @@ SWITCH is for people who hold XLM and pay in dollars. It has three parts:
 
 1. **[Your account](#your-account).** Lock XLM, borrow USDC, and pay a name, an address or a bank QR. Repay in USDC or XLM. Bring money in, save it, and sign in with your face.
 2. **[Family and business](#family-and-business).** Give others credit that you back: a limit for family, a private card for a teammate or an AI agent, or a salary that is set aside in dollars before the work starts. One lock of XLM stands behind salaries, bills and limits.
-3. **[Move or leave](#move-or-leave).** Move the whole loan to another pool in one signature. When the pool has no cash, leave through [a borrower who pays back](./leave-together.md), or [sell your place](./leave-a-pool.md) to a buyer who pays a little under full value.
+3. **[Move or leave](#move-or-leave).** Move the whole loan to another pool in one signature. When the pool has no cash, leave through [a borrower who pays back or a new saver](./leave-together.md), or [sell your place](./leave-a-pool.md) to a buyer who pays a little under full value.
 
 <img width="400" alt="Example credit account: 40 USDC ready to spend, 1,500 XLM locked, and the three parts" src="../apps/web/public/account-card.svg" />
 
@@ -27,7 +27,7 @@ SWITCH is for people who hold XLM and pay in dollars. It has three parts:
 
 - You pay the pool's interest. If XLM falls a lot, the pool can sell part of what you locked. SWITCH leaves room for a 20% drop and always shows how safe you are.
 - Salaries, bills and limits can share one lock of XLM, and pay always comes first. Your loan, private cards, salary streams and single limits keep XLM of their own, so trouble in one does not touch the others. The Overview shows them all together.
-- Leaving a pool without cash needs a borrower who pays back, or a buyer. While you still owe, only what your loan does not need can come out.
+- Leaving a pool without cash needs a borrower who pays back, a new saver or a buyer. While you still owe, only what your loan does not need can come out.
 - Testnet only. The bank side of a QR payment is simulated.
 
 ## Your account
@@ -47,7 +47,9 @@ Lock XLM and borrow USDC, with room for a 20% price drop. A payment uses your ow
 
 Put USDC in either pool as plain savings, so it never touches a loan, and take it out again. The screen shows what you earn and the cash the pool can pay out now.
 
-You can sign your way out in the same sitting. When the pool runs dry, a borrower who pays back lets you out: [the way out](./leave-together.md). Or [sell your place](./leave-a-pool.md) to a buyer.
+When savers wait in that pool, the screen says so. Your money can let them out: you pay a little under full value and get their savings, in one transaction. You take over their wait.
+
+You can sign your way out in the same sitting. When the pool runs dry, a borrower who pays back or a new saver lets you out: [the way out](./leave-together.md). Or [sell your place](./leave-a-pool.md) to a buyer.
 
 ### Pay a name, an address or a bank QR
 

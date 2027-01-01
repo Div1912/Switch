@@ -52,7 +52,7 @@ The pool was small then, about $37,000 to $53,000 of USDC savings. It ran dry te
 | 9 | Dec 6, 12:10 | 70 s | $208.54 | a deposit |
 | 10 | Dec 6, 12:19 | 52 min | $416.83 | a deposit |
 
-**What it shows.** Small pools run dry often. Here new savers ended nine of the ten spells, and borrowers almost none. A way out that only borrowers can take would have helped little, so [a new saver](./leave-together.md#a-new-saver) can take an offer too.
+**What it shows.** Small pools run dry often. Here new savers ended nine of the ten spells, and borrowers almost none. A way out that only borrowers can take would have helped little, so [a new saver](./leave-together.md#a-new-saver) can take an offer too, from the app's Save screen.
 
 ## The same pool now
 

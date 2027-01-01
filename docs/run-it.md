@@ -10,14 +10,14 @@ Part of [SWITCH](../README.md).
 git clone https://github.com/Div1912/Switch.git
 cd Switch
 npm install
-npm run demo:together      # a pool runs dry, a borrower pays back, the savers are out
+npm run demo:together      # a pool runs dry, borrowers or a new saver act, the savers are out
 npm run demo:seat          # a saver sells their place in a pool that cannot pay
 npm run judge              # every demo and proof check, with one summary
 ```
 
 | Command | What it shows |
 |---|---|
-| `npm run demo:together` | A pool runs dry and one repayment lets the waiting savers out |
+| `npm run demo:together` | A pool runs dry and one repayment lets the waiting savers out. In a second one, a new saver does |
 | `npm run demo:seat` | A saver sells their place in a pool that cannot pay |
 | `npm run demo` | A loan moves from Pool A to Pool B |
 | `npm run demo:pay` | A boss tries every way out of a salary, and the worker is paid |

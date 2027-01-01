@@ -1,6 +1,6 @@
 # The way out of a dry pool
 
-A part of [SWITCH](../README.md). Sign your way out on the day you save. If the pool runs dry, the next borrower who pays back lets you out.
+A part of [SWITCH](../README.md). Sign your way out on the day you save. If the pool runs dry, the next borrower who pays back or the next new saver lets you out.
 
 Try it with no wallet at [/together](https://swift-six-peach.vercel.app/together), or run `npm run demo:together`. Testnet only, unaudited.
 
@@ -88,7 +88,19 @@ Blend itself refuses when the loan on the new pool, or what is left on the old o
 
 ## A new saver
 
-A new saver can take the place too. They pay the price and get the savings. They also take over the wait.
+No borrower has to act. Somebody who comes to save can take the place: they pay the price and get the savings.
+
+Zoe wants to save 200 in a pool where Maya waits, and the discount has grown to 1%.
+
+1. The Save screen tells Zoe that a saver is waiting, and that 200 of savings cost 198 now.
+2. Her 200 goes into the pool and leaves as Maya's withdrawal. Maya gets 198, and 2 goes back to Zoe.
+3. Zoe has 200 saved. The pool has the cash it had.
+
+Why it matters: in the ten dry spells we read, [new deposits ended nine](./evidence-dry-pools.md). Without an offer, that cash goes to whoever asks next. With one, it goes to the saver who signed.
+
+- **Zoe takes over the wait.** The pool is as dry as before. The screen says so before she signs, and she can sign a way out of her own.
+- **Saving without it** is one tick away. Then her money goes in as usual.
+- **Not in a frozen pool,** and not in one lent out to the last cent, until somebody puts in the small gap between what is owed and what is saved.
 
 | Who takes the offer | Where the money comes from | Works in a frozen pool |
 |---|---|---|

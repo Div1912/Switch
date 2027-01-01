@@ -13,7 +13,7 @@ Every row is a real Stellar Testnet transaction; open any hash on Stellar Expert
 
 ## The way out of a dry pool (WayOut and OfferBoard)
 
-`npm run demo:together` runs the first story again with fresh accounts: sign, list, dry pool, pay back, move.
+`npm run demo:together` runs the first story again with fresh accounts: sign, list, dry pool, pay back, move. Then a new saver lets a waiting one out.
 
 | Step | Transaction |
 |---|---|
@@ -23,6 +23,8 @@ Every row is a real Stellar Testnet transaction; open any hash on Stellar Expert
 | A saver puts a signed way out on the public list | [`4caf6b4c…9c74`](https://stellar.expert/explorer/testnet/tx/4caf6b4cbe34cf1c66780cf7a1cdf49b2a8ddd1fe92cebd18bb0d7ceb4be9c74) |
 | The pool cannot pay, and a saver shows it to the contract | [`e4d74113…b418`](https://stellar.expert/explorer/testnet/tx/e4d74113cade8c9fa7a06166f6c21935f419998990eb80b96bba18e5b939b418) |
 | A borrower pays back 300. Two savers leave with 297 in the same transaction, and the borrower gets 3 back | [`3e92f3ca…b376`](https://stellar.expert/explorer/testnet/tx/3e92f3ca891c92c2e4941aa3e1121018c091d086133e57fe1d1e7f273636b376) |
+| No borrower acts. A new saver pays 198 and gets savings of 200, and the waiting saver leaves with the 198 | [`ff7fc7f8…6e92`](https://stellar.expert/explorer/testnet/tx/ff7fc7f86b4e5c0ccfd240a3677fb5dd2e75a18e5c2692734e3ff3af34f96e92) |
+| The same from the app's Save screen: a new saver with a passkey wallet lets three savers out at once | [`b6426a4a…01cc`](https://stellar.expert/explorer/testnet/tx/b6426a4a2e5e3e9b0afaa453f14755409db3b5360978af2940395bdc15ab01cc) |
 | A borrower with no dollars moves a loan of 200 to the other pool, and a saver leaves with 198 | [`e1e82150…f9da`](https://stellar.expert/explorer/testnet/tx/e1e821501b28c83539fc321f1e734e9d641a7211314b8a85a723263654aef9da) |
 | Fifteen savers of 30 leave with one loan of 450 | [`5ae500b5…2271`](https://stellar.expert/explorer/testnet/tx/5ae500b59ae173877c82b85cbf41bb98bf6a774ad580007c22ab557afbd32271) |
 | A second taker for one of those fifteen: rejected, Error #3 | [`61a5888a…07a7`](https://stellar.expert/explorer/testnet/tx/61a5888ab3c88debf0d48da968046868883ecc9578a2bb0799f05dddc57e07a7) |

@@ -4,7 +4,7 @@ How to build, run and check SWITCH. For hackathon judges and AI coding agents.
 
 ## What this is
 
-A place to keep dollars on Stellar with a way out. You save in a lending pool and sign one offer on the same day. If the pool runs dry, the next borrower who pays back lets you out in the same transaction. Around it is a credit account on your crypto: lock XLM, spend USDC, sell nothing. Every feature is listed in `README.md`, with details in `docs/features.md`.
+A place to keep dollars on Stellar with a way out. You save in a lending pool and sign one offer on the same day. If the pool runs dry, the next borrower who pays back, or the next new saver, lets you out in the same transaction. Around it is a credit account on your crypto: lock XLM, spend USDC, sell nothing. Every feature is listed in `README.md`, with details in `docs/features.md`.
 
 - Network: Stellar Testnet. Unaudited.
 - The way out: WayOut `CD7ASYKQTHJ4OXB22VZLA7O53NV3JAMIZP47OV3KCN2XIHCZMO7VW2DO`, its till `CDXLTTMGMJ7QRCCED6BYLFNPGY4DQ6CNJGF7YKLNYPLL2KVNHUPXNO64`, the public list `CB3SP4JG6B4TFRDNKHMZZO4I64DY5FS7WM62576HJSB3NMV5IGQ5HJ6W`
@@ -23,15 +23,16 @@ npm install
 npm run demo:together
 ```
 
-What it does (`sdk/together-demo.ts`), in about a minute and a half:
+What it does (`sdk/together-demo.ts`), in about three minutes:
 
-1. Builds two Blend pools for this run and six fresh Testnet accounts.
+1. Builds two Blend pools for this part and six fresh Testnet accounts.
 2. Three savers put 500 play dollars in Pool A, sign their way out and put it on the public list. Leo and Nina borrow the 500.
 3. The cash leaves and the pool is frozen. Blend refuses all three savers.
 4. One saver shows the contract that the pool cannot pay. The discount grows from 0 to 1%.
 5. Leo pays back 300, and two savers leave in the same transaction.
 6. Nina moves her loan to Pool B with no dollars of her own, and the third saver leaves.
 7. A used offer and a changed offer are refused.
+8. Then two more pools, where no borrower acts. Zoe comes to save 200: her money lets Maya out, and Maya's savings become hers.
 
 Exit code 0 means every amount on chain was checked. Every step prints a Stellar Expert link.
 

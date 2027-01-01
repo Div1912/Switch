@@ -4,7 +4,7 @@
 
 # SWITCH
 
-### Sign your way out on the day you save. If the pool runs dry, the next borrower who pays back lets you out.
+### Sign your way out on the day you save. If the pool runs dry, the next borrower who pays back or the next new saver lets you out.
 
 [**Try it, no wallet**](https://swift-six-peach.vercel.app/together) · [**Open the app**](https://swift-six-peach.vercel.app/) · [Demo video of the account features](https://youtu.be/juvtsiMYCWI)
 
@@ -16,7 +16,7 @@ Built for Stellar Hacks: Full Orbit. Testnet only, unaudited. Do not use real fu
 
 ## Try it in one minute
 
-- **In the browser, no wallet:** open [/together](https://swift-six-peach.vercel.app/together) and press the buttons. A pool runs dry, a borrower acts, the savers are out. Then try to cheat.
+- **In the browser, no wallet:** open [/together](https://swift-six-peach.vercel.app/together) and press the buttons. A pool runs dry, a borrower acts, the savers are out. Then try to cheat, or let a new saver in.
 - **In a terminal, no keys** (Node 22.12 or newer):
 
 ```bash
@@ -42,7 +42,7 @@ Then it is first come, first served. Cash returns when a borrower pays back, and
 | Repaid in that time | $599,407, in 9 repayments by 2 liquidators. $113,411 of it had been withdrawn by the same account six seconds earlier |
 | The next withdrawal by someone else | 13 to 82 seconds after each one |
 
-**It was not one bad day.** Blend's Fixed v2.1 pool ran dry ten times between November 2 and December 6, 2026, while it was small. Only $354 was repaid in those spells. New deposits ended nine of them.
+**It was not one bad day.** Blend's Fixed v2.1 pool ran dry ten times between November 2 and December 6, 2026, while it was small. Only $354 was repaid in those spells. New deposits ended nine of them, so a new saver's money can let you out here too.
 
 **What we cannot show:** who wanted to leave. We found no refused USDC withdrawal on chain in these spells.
 
@@ -72,7 +72,10 @@ sequenceDiagram
 3. **The pool runs dry.** Anyone can show the contract that it cannot pay you, and our keeper does it for the savings in the app's two pools, so you can be asleep. From then on a small discount grows, from zero to the most you signed. When the cash is back, it goes back to zero.
 4. **A borrower pays back.** Their repayment leaves again as your withdrawal, in one transaction. In the picture the discount has grown to 1%.
 
-It also works when a borrower [moves the loan to another pool](./docs/leave-together.md#moving-a-loan), who then needs no dollars, or when [a new saver](./docs/leave-together.md#a-new-saver) takes your place.
+**Two more ways the same offer is taken:**
+
+- **[A new saver](./docs/leave-together.md#a-new-saver) comes in.** The Save screen shows that you are waiting. Their money pays you, and your savings become theirs, a little under full price. No borrower has to act.
+- **A borrower [moves the loan to another pool](./docs/leave-together.md#moving-a-loan).** They need no dollars of their own.
 
 **Why a contract?** A Blend deposit is a record inside the pool. It cannot be sent or sold. The contract ties the repayment and your withdrawal together, so nobody can step in between.
 
@@ -101,6 +104,7 @@ No admin, no fee, no upgrade, and no money kept between calls. The tests run on 
 | A saver puts a signed offer on the public list | [open](https://stellar.expert/explorer/testnet/tx/4caf6b4cbe34cf1c66780cf7a1cdf49b2a8ddd1fe92cebd18bb0d7ceb4be9c74) |
 | Somebody shows the contract that the pool cannot pay | [open](https://stellar.expert/explorer/testnet/tx/e4d74113cade8c9fa7a06166f6c21935f419998990eb80b96bba18e5b939b418) |
 | A borrower pays back, and waiting savers leave in the same transaction | [open](https://stellar.expert/explorer/testnet/tx/3e92f3ca891c92c2e4941aa3e1121018c091d086133e57fe1d1e7f273636b376) |
+| A new saver saves, and the waiting saver leaves in the same transaction | [open](https://stellar.expert/explorer/testnet/tx/ff7fc7f86b4e5c0ccfd240a3677fb5dd2e75a18e5c2692734e3ff3af34f96e92) |
 | A borrower moves a loan to another pool and takes a saver along | [open](https://stellar.expert/explorer/testnet/tx/e1e821501b28c83539fc321f1e734e9d641a7211314b8a85a723263654aef9da) |
 | The same with fifteen savers | [open](https://stellar.expert/explorer/testnet/tx/5ae500b59ae173877c82b85cbf41bb98bf6a774ad580007c22ab557afbd32271) |
 | A second taker comes too late: rejected, Error #3 | [open](https://stellar.expert/explorer/testnet/tx/61a5888ab3c88debf0d48da968046868883ecc9578a2bb0799f05dddc57e07a7) |
@@ -122,7 +126,7 @@ No admin, no fee, no upgrade, and no money kept between calls. The tests run on 
 | Waiting | You try again and hope to be next | Luck, or a bot |
 | An exit rule set in advance, like [Earn Guard](https://github.com/Dydex/earnguard) | It takes you out before the cash is gone | Cash still in the pool |
 | [Fluid's exit from Aave](https://thedefiant.io/news/defi/defi-protocols-launch-joint-escape-hatch-for-aave-eth-lenders-and-loopers), Ethereum, April 2026 | Savers swapped their deposits for staked ETH, and the deposits paid down Fluid's own debt | Deposit tokens that can be sent, and one very large borrower |
-| SWITCH | Your offer, signed ahead, leaves with a repayment | A borrower or a new saver who acts |
+| SWITCH | Your offer, signed ahead, leaves with a repayment or a new saver's money | A borrower or a new saver who acts |
 
 Fluid's exit came before this one and worked at scale: 58,510 aWETH, about $136 million, in its opening 48 hours. SWITCH takes the same idea, that a debt can let a saver out, to pools whose deposits cannot be sent. Here any borrower with a large enough loan can do it, and the saver signs before the trouble starts.
 
@@ -130,7 +134,7 @@ More neighbours on Stellar, and how they differ: [leave-a-pool.md](./docs/leave-
 
 ## Limits
 
-- **It needs a borrower who pays back or moves a loan, or a new saver.** Nobody is forced to act.
+- **It needs a borrower who pays back or moves a loan, or a new saver.** Nobody is forced to act. A pool that its operator has frozen takes no new savers.
 - **It does not cure bad debt.** Those who leave escape it, and those who stay carry it.
 - **Somebody has to show that the pool is dry** before the discount can grow. Our keeper does it when somebody opens the app, and from a job that GitHub starts every few hours or sooner. Anyone else may too. In the app the discount then grows over a day or a week, so it is small in the opening hours.
 - **Somebody with a lot of money in the pool can keep it dry** until your discount has grown. You never give up more than you signed.
@@ -147,7 +151,7 @@ SWITCH is a credit account on your crypto: lock XLM, spend USDC, sell nothing. T
 | **Your account** | |
 | [Borrow and repay](./docs/features.md#borrow-pay-and-repay-without-selling-your-xlm) | Lock XLM, borrow USDC with room for a 20% price drop, and see how safe you are |
 | [Credit account](./docs/features.md#borrow-pay-and-repay-without-selling-your-xlm) | One view of what is locked, owed and safe to use, with a risk monitor |
-| [Save](./docs/features.md#save) | Put USDC in a pool and take it out again |
+| [Save](./docs/features.md#save) | Put USDC in a pool and take it out again. When savers wait there, your money can let them out |
 | [Pay](./docs/features.md#pay-a-name-an-address-or-a-bank-qr) | Pay a `name@switch`, an address or a bank QR. Your cash goes first, and only the rest is borrowed |
 | [Receive and swap](./docs/features.md#swap-buy-or-bridge) | Get paid by name or QR, and swap XLM, USDC and SRT on Stellar's exchange |
 | [Repay with another asset](./docs/features.md#swap-buy-or-bridge) | Clear a loan with XLM or Circle USDC |
@@ -178,7 +182,7 @@ Swaps, buying, names and the bridge use real Testnet services. Not run live yet:
 ## Run it
 
 ```bash
-npm run demo:together      # the way out of a dry pool
+npm run demo:together      # the way out of a dry pool, by borrowers and by a new saver
 npm run judge              # every demo and proof check, with one summary
 cargo test --workspace     # contract tests, on the real Blend V2 pool code
 npm test                   # SDK and server tests
