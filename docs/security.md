@@ -49,4 +49,8 @@ Two parts do have an admin, on Testnet only: the Reflector adapter, which maps a
 - **Passkeys:** the flows were tested with a browser's virtual authenticator. A lost passkey is a lost wallet.
 - **Testnet prices:** the pools and the second price share Reflector as one of their sources.
 
-How the tests were checked: we broke the contracts on purpose, one line at a time, and wrote a test for every break that nothing noticed. For backed pay a tool did that, `cargo mutants -p backed-account -p promise-book`: 429 breaks, 19 of them did not compile, and the tests notice all but 8. Five of those only move a limit by the smallest unit, two change how early storage rent is renewed, and one gives a permission that nothing uses.
+How the tests were checked: we broke the contracts on purpose, one line at a time, and wrote a test for every break that nothing noticed.
+
+For the way out a tool does that, `cargo mutants -p way-out -p way-out-till -p offer-board`: 186 breaks, 12 of them did not compile, and the tests notice all but 3. One sends a transfer of zero. One lets the list accept an offer that is a tiny unit larger than the savings, and that offer cannot be taken. One keeps the list in storage longer than it has to.
+
+For backed pay we did the same, `cargo mutants -p backed-account -p promise-book`: 429 breaks, 19 of them did not compile, and the tests notice all but 8. Five of those only move a limit by the smallest unit, two change how early storage rent is renewed, and one gives a permission that nothing uses.
