@@ -86,12 +86,17 @@ export default function Leave() {
         </section>
         <section className="card">
           <h2 style={{ margin: "0 0 6px" }}>When the answer is no</h2>
+          <p style={{ margin: "0 0 10px" }}>
+            With SWITCH you can sign a way out on the day you save. If the pool cannot pay you later, a borrower who pays back or a new saver
+            can take your offer, and you are paid in the same transaction. It gives up nothing while the pool can pay.
+          </p>
           <p style={{ margin: 0 }}>
-            SWITCH lets you hand your savings to someone who wants to save. You sign one offer. The discount starts at zero and rises until a
-            buyer takes it. The buyer&apos;s money goes to you, the savings go to the buyer, and the pool pays nothing. It runs on Testnet today.
+            Did you not sign one? You can still hand your savings to someone who wants to save. You sign one offer. The discount starts at zero and rises until a
+            buyer takes it. The buyer&apos;s money goes to you, the savings go to the buyer, and the pool pays nothing. Both run on Testnet today.
           </p>
           <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 14 }}>
-            <Link href="/try" className="btn btn-primary">See it happen, no wallet needed</Link>
+            <Link href="/together" className="btn btn-primary">See the way out, no wallet needed</Link>
+            <Link href="/try" className="btn btn-ghost">See savings handed over</Link>
             <Link href="/offer" className="btn btn-ghost">Make an offer</Link>
           </div>
         </section>
