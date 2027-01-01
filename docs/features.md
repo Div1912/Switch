@@ -2,7 +2,7 @@
 
 Every feature of [SWITCH](../README.md), how to use it and its proof. More pages: [the way out](./leave-together.md), [sell your place](./leave-a-pool.md), [backed pay](./backed-pay.md), [contracts](./contracts.md), [how it works](./how-it-works.md), [run it](./run-it.md), [limits](./limits.md), [security](./security.md). Testnet only, unaudited.
 
-[Demo video](https://youtu.be/juvtsiMYCWI) of the account, cards and loan moves.
+[Demo video](https://youtu.be/5K6nkALwWFI) of the account, cards and loan moves.
 
 - **Your account:** [borrow, pay and repay](#borrow-pay-and-repay-without-selling-your-xlm) · [save](#save) · [pay a name or QR](#pay-a-name-an-address-or-a-bank-qr) · [swap, buy, bridge](#swap-buy-or-bridge) · [no wallet needed](#start-without-a-wallet)
 - **Family and business:** [limits](#give-someone-a-spending-limit) · [private cards](#private-cards-for-your-team-or-an-ai-agent) · [backed salaries](#backed-salaries-and-bills) · [payroll, streams, vendors, statements](#run-a-business)

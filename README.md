@@ -8,7 +8,7 @@
 
 Lock XLM, spend USDC, sell nothing. And if your lending pool cannot pay you back, leave with a borrower's repayment, a new saver's money or a buyer.
 
-[**Open the app**](https://swift-six-peach.vercel.app/) · [**Watch a pool run dry, no wallet**](https://swift-six-peach.vercel.app/together) · [**Sell your place, no wallet**](https://swift-six-peach.vercel.app/try) · [**Demo video**](https://youtu.be/juvtsiMYCWI)
+[**Open the app**](https://swift-six-peach.vercel.app/) · [**Watch a pool run dry, no wallet**](https://swift-six-peach.vercel.app/together) · [**Sell your place, no wallet**](https://swift-six-peach.vercel.app/try) · [**Demo video**](https://youtu.be/5K6nkALwWFI)
 
 [Your account](#your-account) · [Family and business](#family-and-business) · [Move or leave](#move-or-leave) · [How it works](#how-it-works) · [Stellar tools](#stellar-tools-used) · [Contracts](#contracts) · [Proof](#proof) · [Run it](#run-it) · [Project layout](#project-layout) · [Limits](#limits)
 
